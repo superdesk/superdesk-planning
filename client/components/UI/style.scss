@@ -73,7 +73,7 @@ time.Datetime {
         }
 
         .icn-mix__sub-icn {
-            color: var(--color-text-lighter);
+            color: var(--color-text-subdued);
         }
     }
 }
@@ -93,7 +93,7 @@ time.Datetime {
         li {
             cursor: not-allowed !important;
             &:hover {
-                color: var(--color-text);
+                color: var(--color-text-default);
                 //background-color: rgba(0,0,0,0.05);
             }
         }
@@ -255,7 +255,7 @@ textarea.sd-line-input__input {
     .sd-list-item--element-grow {
         display: flex;
         align-items: center;
-        gap: $sd-base-increment;
+        gap: var(--gap-1);
     }
 }
 

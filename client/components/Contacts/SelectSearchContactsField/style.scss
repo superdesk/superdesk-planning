@@ -37,7 +37,7 @@
 
 .contact-field {
     &--padding-top {
-        padding-top: 25px;
+        padding-top: var(--space-4);
     }
 }
 
@@ -45,9 +45,9 @@
     flex-grow: 1;
     display: flex;
     align-items: center;
-    gap: var(--gap--small) 0;
-    padding: $sd-base-increment 0;
-    border-radius: var(--b-radius--small);
+    gap: var(--gap-1) 0;
+    padding: var(--space-1) 0;
+    border-radius: var(--radius-sm);
 }
 .contact-info__data {
     display: flex;
@@ -56,7 +56,7 @@
     gap: 0px;
 }
 .contact-info__name {
-    color: var(--color-text);
+    color: var(--color-text-default);
     font-size: 1.4rem;
     font-weight: 500;
     display: flex;
@@ -67,13 +67,13 @@
     .contact-info__job-info {
         font-size: 1.4rem;
         font-weight: 400;
-        color: var(--color-text-light);
+        color: var(--color-text-muted);
     }
 }
 .contact-info__mail {
     font-size: 1.4rem;
     font-weight: 400;
-    color: var(--color-text-light);
+    color: var(--color-text-muted);
     font-style: italic;
 }
 

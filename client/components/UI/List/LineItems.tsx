@@ -17,11 +17,11 @@ export class LineItems extends React.PureComponent<IProps> {
         const [secondLineStart, secondLineEnd] = partitionLineItems(secondLine);
 
         const firstLineStyles: React.CSSProperties = {
-            paddingBlockStart: 'var(--space--1)',
+            paddingBlockStart: 'var(--space-1)',
             flexGrow: 1,
         };
         const secondLineStyles: React.CSSProperties = {
-            paddingBlockEnd: 'var(--space--1)',
+            paddingBlockEnd: 'var(--space-1)',
             flexGrow: 1,
         };
 

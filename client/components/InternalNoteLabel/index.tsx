@@ -74,9 +74,9 @@ export const InternalNoteLabel: React.FC<IInternalNoteLabelProps> = ({
                 <div
                     data-test-id="internal-note-label"
                     style={{
-                        boxShadow: 'var(--sd-shadow--z3)',
-                        padding: 'var(--space--1-5)',
-                        fontSize: 'var(--text-size-small)',
+                        boxShadow: 'var(--shadow-z3)',
+                        padding: 'var(--space-1-5)',
+                        fontSize: 'var(--text-size-sm)',
                         lineHeight: 1.4
                     }}
                 >

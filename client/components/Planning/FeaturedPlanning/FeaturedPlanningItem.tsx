@@ -92,7 +92,7 @@ export const FeaturedPlanningItem: React.FunctionComponent<IProps> = ({
             <Column
                 grow={true}
                 border={false}
-                style={{paddingBlock: 'var(--space--1)'}}
+                style={{paddingBlock: 'var(--space-1)'}}
             >
                 <LineItems
                     firstLine={planningFirstLineConfig.filter(({fieldId}) => fieldId !== 'related_events')}

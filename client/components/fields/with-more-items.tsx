@@ -45,7 +45,7 @@ export class WithMoreItems<T> extends React.PureComponent<IProps<T>> {
                                             h
                                             gap="16"
                                             noWrap
-                                            style={{padding: 'var(--space--1)'}}
+                                            style={{padding: 'var(--space-1)'}}
                                         >
                                             <h4>
                                                 {
@@ -79,8 +79,8 @@ export class WithMoreItems<T> extends React.PureComponent<IProps<T>> {
                                             style={{
                                                 flexShrink: 1,
                                                 overflow: 'auto',
-                                                paddingInline: 'var(--space--1)',
-                                                paddingBlockEnd: 'var(--space--1)'
+                                                paddingInline: 'var(--space-1)',
+                                                paddingBlockEnd: 'var(--space-1)'
                                             }}
                                         >
                                             <Template items={moreItems} />

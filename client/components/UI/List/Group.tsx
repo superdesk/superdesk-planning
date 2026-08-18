@@ -52,7 +52,7 @@ export class Group extends React.PureComponent<IProps> {
                 className={classNames(
                     className,
                     'sd-list-item-group',
-                    shadow ? `sd-shadow--z${shadow}` : null,
+                    shadow ? `shadow--z${shadow}` : null,
                     {
                         'sd-list-item-group--space-between-items': spaceBetween,
                         'sd-list-item-group--vertical-scroll': verticalScroll,

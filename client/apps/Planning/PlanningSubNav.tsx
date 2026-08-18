@@ -10,7 +10,7 @@ import {ITEM_TYPE} from '../../constants';
 import * as selectors from '../../selectors';
 import * as actions from '../../actions';
 
-import {ButtonGroup, Dropdown, NavButton, SubNav, Switch} from 'superdesk-ui-framework/react';
+import {ButtonGroup, Dropdown, NavButton, SubNav, Switch, IconV2} from 'superdesk-ui-framework/react';
 import {ArchiveItem} from '../../components/Archive';
 import {MultiSelectActions} from '../../components';
 import {Button, SearchBox} from '../../components/UI';
@@ -155,6 +155,17 @@ export class PlanningSubNavComponent extends React.PureComponent<IProps> {
                         privileges={this.props.privileges}
                     />
                     <ButtonGroup align="end">
+                        <ButtonGroup align="end">
+                        <button className="btn btn--icon-only btn--icon-only-circle" aria-label="Date picker">
+                            <IconV2 name="calendar-check-2" size="small" />
+                        </button>
+                        <button className="btn btn--icon-only btn--icon-only-circle" aria-label="Date picker">
+                            <IconV2 name="calendar-plus" size="small" />
+                        </button>
+                        <button className="btn btn--icon-only btn--icon-only-circle" aria-label="Date picker">
+                            <IconV2 name="calendar-arrow-up" size="small" />
+                        </button>
+                    </ButtonGroup>
                         <Switch
                             label={{content: gettext('Group by day'), side: 'left'}}
                             value={this.props.groupListBy === GROUP_LIST_BY.DATE}

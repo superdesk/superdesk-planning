@@ -35,7 +35,7 @@ export const SelectItemModal = ({handleHide, modalProps}) => {
                 <div className="sd-list-item-group sd-list-item-group--space-between-items">
                     { modalProps.items.map((item, index) => (
                         <button
-                            className="sd-list-item sd-shadow--z1"
+                            className="sd-list-item shadow--z1"
                             key={index}
                             onClick={() => handleSelect(item.value)}
                         >

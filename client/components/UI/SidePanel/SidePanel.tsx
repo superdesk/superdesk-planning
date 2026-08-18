@@ -34,7 +34,7 @@ export const SidePanel: React.FC<IProps> = ({
                 'side-panel--shadow-right': shadowRight,
                 'side-panel--transparent': transparent,
                 'side-panel--shadow-left': shadowLeft,
-                'side-panel--bg-00': bg00,
+                'side-panel--bg-000': bg00,
             },
             className
         )}

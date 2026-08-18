@@ -1,20 +1,20 @@
 .coverages-popup {
-    background-color: var(--color-dropdown-menu-Bg);
-    border-radius: var(--b-radius--medium);
+    background-color: var(--menu-color-bg);
+    border-radius: var(--radius-md);
     padding: 1.5rem;
-    box-shadow: var(--sd-shadow__dropdown);
+    box-shadow: var(--menu-shadow);
     max-height: 400px;
     overflow: auto;
 }
 
 .coverages-popup__text-light {
-    color: var(--color-text-light);
+    color: var(--color-text-muted);
     font-weight: 400;
     line-height: 1.4rem;
 }
 
 .coverages-popup__text-bold {
-    color: var(--color-text);
+    color: var(--color-text-default);
     font-weight: 500;
     line-height: 1.4rem;
 }

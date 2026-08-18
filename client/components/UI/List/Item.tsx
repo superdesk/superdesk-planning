@@ -76,7 +76,7 @@ export class Item extends React.PureComponent<IProps> {
                         'sd-list-item--no-hover': noHover,
                         'sd-list-item--margin': margin,
                         'sd-list-item--selected': activated,
-                        [`sd-shadow--z${shadow}`]: shadow,
+                        [`shadow--z${shadow}`]: shadow,
                         'sd-list-item--disabled': disabled,
                         'sd-list-item--draggable': draggable,
                     }

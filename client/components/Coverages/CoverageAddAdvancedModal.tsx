@@ -395,7 +395,7 @@ class CoverageAddAdvancedModalComponent extends React.Component<IProps, IState> 
                                         this.rowRefs.set(coverage.rowId, el);
                                     }
                                 }}
-                                className="sd-list-item sd-list-item--no-hover sd-list-item--focusable sd-shadow--z1"
+                                className="sd-list-item sd-list-item--no-hover sd-list-item--focusable shadow--z1"
                             >
                                 <div className="sd-list-item__column">
                                     <Tooltip

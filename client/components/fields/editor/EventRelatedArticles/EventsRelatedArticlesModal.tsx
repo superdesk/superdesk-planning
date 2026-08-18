@@ -298,7 +298,6 @@ export class EventsRelatedArticlesModal extends React.Component<IProps, IState> 
                             open={this.state.previewItem != null}
                             side="right"
                             size="medium"
-                            className="sd-panel-bg--000"
                         >
                             <PanelHeader
                                 title={gettext('Article preview')}

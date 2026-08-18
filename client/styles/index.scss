@@ -13,7 +13,7 @@
 
 .AssignmentsApp {
     @include absolute0;
-    top: $nav-height;
+    inset-block-start: var(--nav-height);
 
     p {
         margin: 0;
