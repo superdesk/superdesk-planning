@@ -37,7 +37,6 @@ time.Datetime {
 
     &.sd-line-input--invalid {
         .sd-line-input__input {
-            background-color: rgba(228, 27, 37, 0.075);
             border-color: $red !important;
         }
     }
@@ -182,7 +181,7 @@ time.Datetime {
         grid-column: 1/2;
         grid-row: 1/2;
         overflow-y: auto;
-        background-color: var(--sd-colour-quickbar-menu);
+        background-color: var(--quickbar-menu-color-bg);
         padding-top: 1.6rem !important;
     }
 

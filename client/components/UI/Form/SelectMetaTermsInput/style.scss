@@ -175,16 +175,31 @@
 // UI prototype
 .select__meta-terms {
     div.sd-line-input__input {
-        border-bottom: 1px solid rgba(0, 0, 0, 0.15);
         height: auto;
-        min-height: 3.2rem !important;
-        padding-left: 3rem !important;
+        min-height: var(--input-height-md);
+        padding-inline-start: 3rem;
+        background-color: var(--input-color-bg-default);
+        border: var(--input-border-width) solid var(--input-color-border-default);
+        border-radius: var(--input-radius);
+        transition: var(--input-transition);
+        &:hover {
+            background-color: var(--input-color-bg-hover);
+            border-color: var(--input-color-border-hover);
+        }
+    
+        &:focus,
+        &:focus-within {
+            outline: none;
+            background-color: var(--input-color-bg-focus);
+            border-color: var(--input-color-border-focus);
+            box-shadow: var(--input-shadow-focus);
+        }
     }
 
     .sd-line-input__plus-btn {
         margin: 0!important;
-        margin-inline-start: 3px !important;
-        margin-block-start: 3px !important;
+        margin-inline-start: var(--space-0-5) !important;
+        margin-block-start: var(--space-0-5) !important;
     }
 
     &--disabled {
@@ -199,7 +214,7 @@
 }
 
 .sd-line-input__plus-btn--disabled {
-    background-color: hsla(214, 13%, 55%, 0.3) !important;
+    background-color: var(--color-surface-muted) !important;
     opacity: 0.5;
     pointer-events: none;
     cursor: default !important;
