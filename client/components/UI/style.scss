@@ -32,7 +32,7 @@ time.Datetime {
 
 .select__meta-terms {
     .sd-line-input__input {
-        background-color: var(--color-input-bg);
+        background-color: var(--input-color-bg-default);
     }
 
     &.sd-line-input--invalid {
@@ -44,7 +44,7 @@ time.Datetime {
 
 .date-time-input__row {
     .sd-line-input__input {
-        background-color: var(--color-input-bg) !important;
+        background-color: var(--input-color-bg-default) !important;
         height: 3.2rem !important;
         padding: 0 0.8rem !important;
     }
@@ -52,7 +52,7 @@ time.Datetime {
 
 .addgeolookup2 {
     .sd-line-input__input {
-        background-color: var(--color-input-bg) !important;
+        background-color: var(--input-color-bg-default) !important;
         height: 3.2rem !important;
         padding-left: 0.8rem !important;
     }
@@ -224,11 +224,11 @@ time.Datetime {
 }
 
 textarea.sd-line-input__input {
-    background-color: var(--color-input-bg) !important;
+    background-color: var(--input-color-bg-default) !important;
     padding: 0.8rem !important;
 
     &:focus {
-        background-color: var(--color-input-bg--focus) !important;
+        background-color: var(--input-color-bg-focus) !important;
     }
 }
 
