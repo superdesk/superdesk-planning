@@ -114,7 +114,7 @@ export class PlanningSubNavComponent extends React.PureComponent<IProps> {
                         hideOpenCoverageAction={this.props.hideOpenCoverageAction}
                     />
                 )}
-                <SubNav>
+                <SubNav boxed={true} color="default" className="my-0">
                     <MultiSelectActions />
                     <SearchBox
                         label={gettext('Search planning')}
@@ -138,7 +138,7 @@ export class PlanningSubNavComponent extends React.PureComponent<IProps> {
                         privileges={this.props.privileges}
                     />
                 </SubNav>
-                <SubNav>
+                <SubNav boxed={true} color="faded" className="my-0">
                     <ButtonGroup align="inline">
                         <NavButton
                             icon="filter-large"

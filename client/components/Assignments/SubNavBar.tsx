@@ -44,7 +44,7 @@ export class SubNavBar extends React.PureComponent<IProps> {
         const {gettext} = superdeskApi.localization;
 
         return (
-            <SubNav>
+            <SubNav boxed={true} className="my-0">
                 {assignmentListSingleGroupView && (
                     <ButtonGroup align="start">
                         <Tooltip
@@ -74,7 +74,6 @@ export class SubNavBar extends React.PureComponent<IProps> {
                     search={changeSearchQuery}
                     allowRemove={true}
                     focusOnMount={true}
-                    border="l"
                 />
             </SubNav>
         );
