@@ -155,17 +155,6 @@ export class PlanningSubNavComponent extends React.PureComponent<IProps> {
                         privileges={this.props.privileges}
                     />
                     <ButtonGroup align="end">
-                        <ButtonGroup align="end">
-                        <button className="btn btn--icon-only btn--icon-only-circle" aria-label="Date picker">
-                            <IconV2 name="calendar-check-2" size="small" />
-                        </button>
-                        <button className="btn btn--icon-only btn--icon-only-circle" aria-label="Date picker">
-                            <IconV2 name="calendar-plus" size="small" />
-                        </button>
-                        <button className="btn btn--icon-only btn--icon-only-circle" aria-label="Date picker">
-                            <IconV2 name="calendar-arrow-up" size="small" />
-                        </button>
-                    </ButtonGroup>
                         <Switch
                             label={{content: gettext('Group by day'), side: 'left'}}
                             value={this.props.groupListBy === GROUP_LIST_BY.DATE}
