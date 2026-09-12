@@ -2,6 +2,7 @@ import React from 'react';
 import {get} from 'lodash';
 import {IContact} from 'superdesk-api';
 import {Spacer} from 'superdesk-ui-framework/react';
+import Icon from '../UI/Icon';
 
 interface IProps {
     contact: IContact;
@@ -27,7 +28,7 @@ export const ContactLabel: React.FunctionComponent<IProps> = ({contact}) => (
                     alignItems: 'center'
                 }}
             >
-                <i style={{color: 'white'}} className={`${contact.first_name ? 'icon-user' : 'icon-business'}`} />
+                <Icon icon={contact.first_name ? 'icon-user' : 'icon-business'} className="icon--white" />
             </div>
             <div className="contact-info__data">
                 <h5 className="contact-info__name">

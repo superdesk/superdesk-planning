@@ -67,6 +67,18 @@
             box-shadow: none !important;
         }
     }
+
+    // The value in the user's timezone, shown when the event is in another one
+    .sd-line-input__local-time {
+        font-size: var(--text-size-xs);
+        color: var(--color-text-muted);
+        padding-top: var(--space-0-5);
+        display: inline-flex;
+    }
+
+    &.sd-line-input--invalid .sd-line-input__local-time {
+        color: var(--color-alert-text);
+    }
 }
 
 .sd-line-input__expand_btn {

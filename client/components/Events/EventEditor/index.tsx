@@ -158,7 +158,6 @@ class EventEditorComponent extends React.PureComponent<IProps> {
                     },
                     dates: {
                         required: true,
-                        showAllDay: this.props.formProfile.editor.dates.all_day.enabled,
                         showTimeZone: true,
                         enabled: appConfig.planning_event_link_method === 'many_secondary'
                             ? true

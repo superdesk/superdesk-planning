@@ -37,6 +37,7 @@ import {LineItems} from '../../components/UI/List/LineItems';
 import {getPlanningSecondLineConfig, planningFirstLineConfig} from '../../config';
 import {getRelatedEventIdsForPlanning} from '../../utils/planning';
 import {ILineConfig} from 'globals';
+import Icon from '../UI/Icon';
 
 interface IState {
     hover: boolean;
@@ -287,7 +288,7 @@ class PlanningItemComponent extends React.Component<IProps, IState> {
                                     }}
                                     data-test-id="menu-button"
                                 >
-                                    <i className="icon-dots-vertical" />
+                                    <Icon icon="ellipsis-vertical" />
                                 </button>
                             </div>
                         )

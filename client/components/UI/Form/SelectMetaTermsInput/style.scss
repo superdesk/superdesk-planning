@@ -80,10 +80,10 @@
                 opacity: 0.5;
             }
             &:hover {
-                background: var(--sd-colour-interactive--alpha-20);
+                background: var(--color-interactive-translucent-subtle);
             }
             &:active {
-                background: var(--sd-colour-interactive--alpha-30);
+                background: var(--color-interactive-translucent-strong);
             }
         }
 

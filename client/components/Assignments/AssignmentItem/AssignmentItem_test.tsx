@@ -97,7 +97,7 @@ describe('assignments', () => {
             it('show item', () => {
                 const wrapper = getMountedWrapper();
 
-                expect(wrapper.find('.icon-time').length).toBe(1);
+                expect(wrapper.find('.icon-time').hostNodes().length).toBe(1);
                 expect(wrapper.find(UserAvatar).length).toBe(1);
                 expect(wrapper.find(AbsoluteDate).length).toBe(1);
             });

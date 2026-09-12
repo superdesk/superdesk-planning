@@ -80,7 +80,7 @@ const ActionsSubnavDropdownComponent = (props) => {
     return (
         items.length > 0 && (
             <Dropdown
-                icon="icon-dots-vertical"
+                icon="ellipsis-vertical"
                 label={gettext('Actions')}
                 items={items}
                 alignRight={true}

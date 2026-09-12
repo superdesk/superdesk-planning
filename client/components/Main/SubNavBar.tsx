@@ -4,7 +4,7 @@ import PropTypes from 'prop-types';
 import {MultiSelectActions} from '../index';
 import {SearchBox, Button} from '../UI';
 import {ActionsSubnavDropdown, CreateNewSubnavDropdown, JumpToDropdown} from './index';
-import {SubNav} from '../UI/SubNav';
+import {SubNav} from 'superdesk-ui-framework/react';
 
 import {gettext} from '../../utils';
 

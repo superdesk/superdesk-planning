@@ -341,7 +341,7 @@ export const convertEventDatesToMoment = (events) => {
 };
 
 export const itemActionExists = (wrapper, label) => {
-    if (wrapper.find('.icon-dots-vertical').length === 0) return false;
+    if (!wrapper.find('use[href="#icon-ellipsis-vertical"]').exists()) return false;
     const itemActions = wrapper.find(ItemActionsMenu);
 
     return !!itemActions.props().actions.find((a) => a.label === label);
@@ -351,7 +351,11 @@ export const clickItemAction = (wrapper, icon) => {
     const itemActions = wrapper.find(ItemActionsMenu);
 
     itemActions.find('.dropdown__toggle').simulate('click');
-    itemActions.find(icon).parent()
+    itemActions.find(icon).hostNodes()
+        .first()
+        .parents()
+        .hostNodes()
+        .first()
         .simulate('click');
 };
 

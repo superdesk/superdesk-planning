@@ -64,7 +64,7 @@ export class GroupEditor extends React.PureComponent<IProps> {
                         {gettext('Details')}
                     </div>
                     <div className="side-panel__sliding-toolbar">
-                        <ButtonGroup align="end">
+                        <ButtonGroup className="sliding-toolbar__right">
                             <Button
                                 text={gettext('Cancel')}
                                 onClick={() => this.props.onCancel()}

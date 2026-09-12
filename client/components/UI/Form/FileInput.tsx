@@ -6,6 +6,7 @@ import {get, isArrayLikeObject} from 'lodash';
 import './style.scss';
 import {IFile} from '../../../interfaces';
 import {KEYCODES} from '../../../constants';
+import {IconV2} from 'superdesk-ui-framework/react';
 
 interface IProps {
     field: string;
@@ -117,7 +118,7 @@ export class FileInput extends React.PureComponent<IProps> {
                             aria-label={gettext('Remove')}
                             onClick={this.onRemove.bind(null, index)}
                         >
-                            <i className="icon-trash" />
+                            <Icon icon="icon-trash" />
                         </a>
                         <a
                             className="file-input__file"
@@ -196,7 +197,7 @@ export class FileInput extends React.PureComponent<IProps> {
                         className="basic-drag-block"
                         onKeyDown={this.handleKeyDown}
                     >
-                        <i className="big-icon--upload-alt" />
+                        <IconV2 name="cloud-upload" size="medium" />                        
                         <span className="basic-drag-block__text">{gettext('Drag files here or') + ' '}</span>
                         <a
                             className="text-link link"

@@ -1,6 +1,20 @@
 @import '~superdesk-ui-framework/app/styles/_mixins.scss';
 @import '~superdesk-ui-framework/app/styles/variables/_colors.scss';
 
+// Anchors the clock icon to the input instead of the whole line-input,
+// so it follows the input when the inline variant sizes it to its text
+.sd-line-input .time-input__control {
+    position: relative;
+
+    .sd-line-input__icon-right.icn-btn {
+        inset-block-start: 0;
+    }
+
+    &--inline {
+        display: inline-flex;
+    }
+}
+
 .time-popup {
     width: 220px;
 
@@ -40,11 +54,11 @@
                 border-radius: 2px;
                 &:hover {
                     background: transparent !important;
-                    box-shadow: 0 0 0 1px var(--sd-colour-interactive) !important;
+                    box-shadow: 0 0 0 1px var(--color-interactive-default) !important;
                     cursor: pointer;
                 }
                 &.active {
-                    background: var(--sd-colour-interactive--alpha-70) !important;
+                    background: var(--color-interactive-translucent-strong) !important;
                     color: $white !important;
                 }
             }

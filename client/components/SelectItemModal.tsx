@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import {Modal} from './index';
 import {Button} from 'react-bootstrap';
 import {superdeskApi} from '../superdeskApi';
+import Icon from './UI/Icon';
 
 export const SelectItemModal = ({handleHide, modalProps}) => {
     const handleClose = () => {
@@ -28,7 +29,7 @@ export const SelectItemModal = ({handleHide, modalProps}) => {
             <Modal.Header>
                 <h3 className="modal__heading">{ modalProps.title || gettext('Select item') }</h3>
                 <a className="icn-btn" aria-label={gettext('Close')} onClick={handleCancel}>
-                    <i className="icon-close-small" />
+                    <Icon icon="icon-close-small" />
                 </a>
             </Modal.Header>
             <Modal.Body>

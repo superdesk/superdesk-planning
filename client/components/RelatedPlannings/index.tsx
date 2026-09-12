@@ -9,6 +9,7 @@ import {WORKFLOW_STATE} from '../../constants/index';
 import {gettext} from '../../utils';
 import {PlanningMetaData} from './PlanningMetaData';
 import * as selectors from '../../selectors';
+import Icon from '../UI/Icon';
 
 export const RelatedPlanningsComponent = ({
     plannings,
@@ -77,7 +78,7 @@ export const RelatedPlanningsComponent = ({
 
                             return (
                                 <li key={_id} className="simple-list__item simple-list__item--with-icon">
-                                    <i className="icon-list-alt" />&nbsp;
+                                    <Icon icon="icon-list-alt" />&nbsp;
                                     {state && state === WORKFLOW_STATE.SPIKED &&
                                         <span className="label label--alert">spiked</span>
                                     }

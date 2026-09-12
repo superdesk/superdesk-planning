@@ -5,6 +5,7 @@ import {ListItem, ListItemColumn, ListItemActionsMenu} from 'superdesk-core/scri
 import {getFormFieldPreviewComponent} from 'superdesk-core/scripts/core/ui/components/generic-form/form-field';
 import {gettext} from '../../utils';
 import {getNameField} from './ManageExportTemplates';
+import Icon from '../UI/Icon';
 
 export class ExportTemplateItem extends React.PureComponent<IPropsGenericFormItemComponent<IPlanningExportTemplate>> {
     render() {
@@ -31,7 +32,7 @@ export class ExportTemplateItem extends React.PureComponent<IPropsGenericFormIte
                             title={gettext('Edit')}
                             data-test-id="edit"
                         >
-                            <i className="icon-pencil" />
+                            <Icon icon="icon-pencil" />
                         </button>
                         <button
                             onClick={(event) => {
@@ -44,7 +45,7 @@ export class ExportTemplateItem extends React.PureComponent<IPropsGenericFormIte
                             title={gettext('Remove')}
                             data-test-id="delete"
                         >
-                            <i className="icon-trash" />
+                            <Icon icon="icon-trash" />
                         </button>
                     </div>
                 </ListItemActionsMenu>

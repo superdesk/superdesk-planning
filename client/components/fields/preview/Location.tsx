@@ -17,7 +17,6 @@ export class PreviewFieldLocation extends React.PureComponent<IListFieldProps> {
             <div>
                 <PreviewFormItem
                     label={superdeskApi.localization.gettext('Location')}
-                    light={true}
                     value={locations.length ? '' : undefined} // otherwise it won't render in preview
                     {...this.props}
                 >

@@ -94,9 +94,7 @@ class SearchBox extends React.Component<IProps, IState> {
         return (
             <div className={searchClass}>
                 <label htmlFor="search-input" className="sd-searchbar__icon">
-                <svg width="18" height="18" focusable="false" className="sd-icon-v2" aria-hidden="true">
-                    <use href="#icon-search" />
-                </svg>
+                    <IconV2 name="search" size="small" />
                 </label>
                 <input
                     type="text"

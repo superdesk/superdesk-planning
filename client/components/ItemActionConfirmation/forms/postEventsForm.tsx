@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
 import * as actions from '../../../actions';
 import {get} from 'lodash';
+import {Alert} from 'superdesk-ui-framework/react';
 import {UpdateMethodSelection} from '../UpdateMethodSelection';
 import {EventScheduleSummary} from '../../Events';
 import {EVENTS} from '../../../constants';
@@ -122,9 +123,9 @@ export class PostEventsComponent extends React.Component {
                     originalEvent={planningItem ? original : null}
                 />
                 {postAll && (
-                    <div className="sd-alert sd-alert--hollow sd-alert--alert sd-alert--flex-direction">
+                    <Alert style="hollow" type="alert" margin="none">
                         {msgTxt}
-                    </div>
+                    </Alert>
                 )}
             </div>
         );

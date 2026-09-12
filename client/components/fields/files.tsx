@@ -2,6 +2,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 
 import {get} from 'lodash';
+import Icon from '../UI/Icon';
 
 
 export const files = ({item}) => {
@@ -9,7 +10,7 @@ export const files = ({item}) => {
         return null;
     }
 
-    return (<i className="icon-attachment" />);
+    return (<Icon icon="icon-attachment" />);
 };
 
 files.propTypes = {

@@ -2,27 +2,34 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import classNames from 'classnames';
 import {values} from 'lodash';
-import {Tooltip} from 'superdesk-ui-framework/react';
+import {Icon as FrameworkIcon, Tooltip} from 'superdesk-ui-framework/react';
 
 import {ICON_COLORS} from './constants';
 
 /**
  * @ngdoc react
  * @name Icon
- * @description Generic Icon component with tooltip
+ * @description Generic Icon component with tooltip. `icon` is a sprite symbol id such as
+ * `ellipsis-vertical`, or an icon-font class list such as `icon-time` or `icon-event icon--blue`
+ * that renders from the SVG sprite wherever the sprite has an equivalent. A class list stays on the
+ * rendered icon, because popups position themselves against it and tests and e2e selectors locate
+ * icons by it; a symbol id adds no class.
  */
 const Icon = ({icon, doubleSize, big, className, tooltip, color}) => {
     const iconElement = (
-        <i
+        <FrameworkIcon
+            name={icon}
+            scale={doubleSize ? '2x' : undefined}
             className={classNames(
-                icon,
                 {
+                    [icon]: icon?.startsWith('icon-'),
                     'icon--2x': doubleSize,
                     'double-size-icn': big,
                     [color]: color,
                 },
                 className
             )}
+            ariaHidden
         />
     );
 

@@ -78,19 +78,19 @@
                         }
                         &:hover {
                             color: var(--color-text-default);
-                            box-shadow: 0 0 0 1px var(--sd-colour-interactive) !important;
+                            box-shadow: 0 0 0 1px var(--color-interactive-default) !important;
                             background: transparent !important;
                         }
                         &.active {
                             color: hsl(0, 0%, 100%) !important;
                             box-shadow: none !important;
-                            background: var(--sd-colour-interactive--alpha-70) !important;
+                            background: var(--color-interactive-translucent-strong) !important;
                         }
 
                         &.btn--primary, &.btn--primary.active {
                             //selected date
                             color: hsl(0, 0%, 100%) !important;
-                            background: var(--sd-colour-interactive) !important;
+                            background: var(--color-interactive-default) !important;
                             .text-muted {
                                 color: hsl(0, 0%, 100%);
                             }

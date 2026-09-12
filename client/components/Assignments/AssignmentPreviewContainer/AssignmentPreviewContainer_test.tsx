@@ -91,7 +91,8 @@ describe('<AssignmentPreviewContainer />', () => {
             const topTools = wrapper.find('.side-panel__top-tools');
             const audit = wrapper.find('.AssignmentPreview__audit');
 
-            expect(topTools.contains(<i className="sd-list-item__inline-icon icon-text" />)).toBe(true);
+            expect(topTools.find('.sd-list-item__inline-icon.icon-text').hostNodes()
+                .exists()).toBe(true);
 
             // Renders Assignment Priority
             expect(topTools.find('.priority-label--1').exists()).toBe(true);

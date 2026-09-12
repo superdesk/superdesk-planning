@@ -8,6 +8,7 @@ import {gettext} from '../../utils/gettext';
 import {IItemAction} from '../../interfaces';
 
 import {Popup, Content} from '../UI/Popup';
+import Icon from '../UI/Icon';
 
 interface IProps {
     closeMenu(event?: React.MouseEvent): void;
@@ -59,7 +60,7 @@ export class ActionsMenuPopup extends React.PureComponent<IProps> {
                                     aria-label={gettext('Close')}
                                     onClick={closeMenu}
                                 >
-                                    <i className="icon-close-small" />
+                                    <Icon icon="icon-close-small" />
                                 </button>
                             </div>
                         </li>
@@ -100,7 +101,7 @@ export class ActionsMenuPopup extends React.PureComponent<IProps> {
                 <li key={'submenu-' + key} onScroll={onEventCapture}>
                     <div className="dropdown dropdown--noarrow">
                         <a className="dropdown__toggle" onClick={this.props.closeMenu.bind(this)}>
-                            {action.icon && (<i className={action.icon} />)}
+                            {action.icon && (<Icon icon={action.icon} />)}
                             {gettext(action.label)}
                         </a>
                         <ul className={'dropdown__menu dropdown__menu--submenu-' + submenuDirection}>
@@ -125,7 +126,7 @@ export class ActionsMenuPopup extends React.PureComponent<IProps> {
                     className={classNames({disabled: inactiveOption})}
                     onClick={!inactiveOption ? trigger : undefined}
                 >
-                    {action.icon && (<i className={action.icon} />)}
+                    {action.icon && (<Icon icon={action.icon} />)}
                     {gettext(action.label)}
                 </button>
             </li>

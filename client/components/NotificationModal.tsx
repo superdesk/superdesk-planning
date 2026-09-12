@@ -4,6 +4,7 @@ import {Modal} from './index';
 import {Button} from 'react-bootstrap';
 import {KEYCODES} from '../constants';
 import {superdeskApi} from '../superdeskApi';
+import Icon from './UI/Icon';
 
 export class NotificationModal extends React.Component {
     constructor(props) {
@@ -43,7 +44,7 @@ export class NotificationModal extends React.Component {
                 <Modal.Header>
                     <h3 className="modal__heading">{ modalProps.title || gettext('Notification') }</h3>
                     <a className="icn-btn" aria-label={gettext('Close')} onClick={this.handleClose}>
-                        <i className="icon-close-small" />
+                        <Icon icon="icon-close-small" />
                     </a>
                 </Modal.Header>
                 <Modal.Body>

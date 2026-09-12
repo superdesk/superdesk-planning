@@ -111,17 +111,17 @@ time.Datetime {
 
 // .sd-collapse-box--autoFocus {
 //     &:focus {
-//         outline: 1px solid var(--sd-colour-interactive);
+//         outline: 1px solid var(--color-interactive-default);
 
 //     }
 // }
 
 .sd-collapse-box {
     &:focus-visible {
-        outline: 1px solid var(--sd-colour-interactive);
+        outline: 1px solid var(--color-interactive-default);
     }
     &:focus {
-        outline: 1px solid var(--sd-colour-interactive) !important;
+        outline: 1px solid var(--color-interactive-default) !important;
         background-color: transparent !important;
     }
 }
@@ -265,12 +265,4 @@ textarea.sd-line-input__input {
             background-color: var(--sd-colour-panel-bg--000);
         }
     }
-}
-
-.subnav--dark-blue-grey {
-    --color-text: hsla(214, 13%, 96%, 1);
-    --color-text-light: hsla(214, 13%, 76%, 1);
-    --color-text-lighter: hsla(214, 13%, 56%, 1);
-    --sd-colour-btn-txt-neutral: hsla(214, 13%, 96%, 1);
-    --color-icon-default: hsla(214, 13%, 64%, 1);
 }

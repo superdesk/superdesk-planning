@@ -2,6 +2,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
 import {get, isEqual, cloneDeep} from 'lodash';
+import {Alert} from 'superdesk-ui-framework/react';
 
 import {appConfig} from 'appConfig';
 import {IEventItem} from '../../../interfaces';
@@ -148,10 +149,10 @@ export class ConvertToRecurringEventComponent extends React.Component <IProps> {
                 />
 
                 {timeUtils.isEventInDifferentTimeZone(original) && (
-                    <div className="sd-alert sd-alert--hollow sd-alert--orange2 sd-alert--flex-direction">
+                    <Alert style="hollow" type="warning" margin="none">
                         <strong>{gettext('This will create new events in the remote ({{timeZone}}) timezone',
                             {timeZone})}</strong>
-                    </div>
+                    </Alert>
                 )}
 
                 <Field

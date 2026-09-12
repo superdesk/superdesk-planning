@@ -9,6 +9,7 @@ import {Item, Column, Row} from '../../UI/List';
 import {CollapseBox} from '../../UI';
 import {PlanningPreviewContent} from '../../Planning';
 import {RelatedPlanningListItem} from './RelatedPlanningListItem';
+import Icon from '../../UI/Icon';
 
 interface IProps {
     plan: DeepPartial<IPlanningItem>;
@@ -54,7 +55,7 @@ export class PlanningMetaData extends React.PureComponent<IProps> {
                     this.props.onEditPlanning();
                 }}
             >
-                <i className="icon-pencil" />
+                <Icon icon="icon-pencil" />
             </button>
         );
 

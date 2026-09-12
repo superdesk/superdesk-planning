@@ -3,10 +3,14 @@ import moment from 'moment-timezone';
 import {superdeskApi} from '../../../superdeskApi';
 import {EditorFieldEndDateTime} from './EndDateTime';
 import {EditorFieldStartDateTime} from './StartDateTime';
-import {Row, TimeZoneInput} from '../../UI/Form';
+import {EditorFieldTreeSelect} from './base/treeSelect';
 import {timeUtils} from '../../../utils';
 import {TO_BE_CONFIRMED_FIELD} from '../../../constants';
 import {IEventScheduleFieldProps} from './EventSchedule.interface';
+
+const TIME_ZONE_OPTIONS = moment.tz.names().map((name) => ({value: name}));
+const getTimeZoneOptions = () => TIME_ZONE_OPTIONS;
+const getTimeZoneName = (name: string) => name;
 
 export class EditorFieldEventSchedule extends React.PureComponent<IEventScheduleFieldProps> {
     constructor(props) {
@@ -236,27 +240,25 @@ export class EditorFieldEventSchedule extends React.PureComponent<IEventSchedule
                     allDay={this.props.item.dates?.all_day === true ||
                         this.props.item.dates?.no_end_time === true}
                 />
-                <Row
-                    flex={true}
-                    noPadding={true}
-                >
-                    {
-                        this.props.showTimeZone &&
-                        this.props.item._startTime &&
-                        this.props.item.dates?.all_day !== true && (
-                            <TimeZoneInput
-                                testId={`${this.props.testId}_timezone`}
-                                field="dates.tz"
-                                label={gettext('Timezone')}
-                                onChange={this.changeTimezone}
-                                halfWidth={this.props.showAllDay}
-                                value={this.props.item.dates?.tz}
-                                marginLeftAuto={this.props.showAllDay}
-                                noPadding={true}
-                            />
-                        )
-                    }
-                </Row>
+                {
+                    this.props.showTimeZone &&
+                    this.props.item._startTime &&
+                    this.props.item.dates?.all_day !== true && (
+                        <EditorFieldTreeSelect
+                            testId={`${this.props.testId}_timezone`}
+                            item={this.props.item}
+                            field="dates.tz"
+                            label={gettext('Timezone')}
+                            getOptions={getTimeZoneOptions}
+                            getId={getTimeZoneName}
+                            getLabel={getTimeZoneName}
+                            onChange={this.changeTimezone}
+                            disabled={this.props.disabled}
+                            errors={this.props.errors}
+                            showErrors={this.props.showErrors}
+                        />
+                    )
+                }
             </React.Fragment>
         );
     }

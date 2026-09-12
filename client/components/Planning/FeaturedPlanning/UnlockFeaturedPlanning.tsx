@@ -8,6 +8,7 @@ import * as actions from '../../../actions';
 import * as selectors from '../../../selectors';
 import {PRIVILEGES, KEYCODES} from '../../../constants';
 import {getItemInArrayById, gettext} from '../../../utils';
+import Icon from '../../UI/Icon';
 
 
 class UnlockFeaturedPlanningComponent extends React.Component {
@@ -65,7 +66,7 @@ class UnlockFeaturedPlanningComponent extends React.Component {
                 <Modal.Header>
                     <h3 className="modal__heading">{gettext('Featured Stories Locked')}</h3>
                     {<a className="icn-btn" aria-label={gettext('Close')} onClick={handleHide}>
-                        <i className="icon-close-small" />
+                        <Icon icon="icon-close-small" />
                     </a>}
                 </Modal.Header>
                 <Modal.Body>

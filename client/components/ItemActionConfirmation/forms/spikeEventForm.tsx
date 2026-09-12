@@ -2,6 +2,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
 import {get} from 'lodash';
+import {Alert} from 'superdesk-ui-framework/react';
 
 import {IEventItem} from '../../../interfaces';
 
@@ -108,10 +109,10 @@ export class SpikeEventComponent extends React.Component {
                 />
 
                 {eventsInUse.length > 0 && (
-                    <div className="sd-alert sd-alert--hollow sd-alert--alert sd-alert--flex-direction">
+                    <Alert style="hollow" type="alert" margin="none" className="sd-alert--flex-direction">
                         <strong>{gettext('The following Events are in use and will not be spiked:')}</strong>
                         <RelatedEvents events={eventsInUse} />
-                    </div>
+                    </Alert>
                 )}
             </div>
         );

@@ -55,8 +55,8 @@ const mapDispatchToProps = (dispatch) => ({
 });
 
 const iconByViewType: {[key in IMainViewType]: string} = {
-    list: 'list-view',
-    'list-compact': 'unordered-list',
+    list: 'layout-list',
+    'list-compact': 'list',
 };
 
 export class PlanningSubNavComponent extends React.PureComponent<IProps> {
@@ -169,7 +169,7 @@ export class PlanningSubNavComponent extends React.PureComponent<IProps> {
                             viewOptions.length > 1 && (
                                 <Dropdown items={viewOptions}>
                                     <button className="sd-navbtn" aria-label={gettext('Change view')}>
-                                        <i className={'icon-' + iconByViewType[viewType]} />
+                                        <IconV2 name={iconByViewType[viewType]} size="small-medium" />
                                     </button>
                                 </Dropdown>
                             )

@@ -14,7 +14,6 @@ export const RepeatEventSummary = ({
             text={forUpdating ? gettext('Current Repeat Summary') :
                 gettext('Repeat Summary')}
             row={true}
-            light={true}
         />
         <p className="sd-text__strong">{eventUtils.getRepeatSummaryForEvent(schedule)}</p>
     </LineInput>

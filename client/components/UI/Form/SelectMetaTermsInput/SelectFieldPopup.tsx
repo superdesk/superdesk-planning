@@ -8,6 +8,7 @@ import './style.scss';
 import {Popup} from '../../Popup';
 import {KEYCODES} from '../../constants';
 import {getVocabularyItemFieldTranslated} from '../../../../utils/vocabularies';
+import Icon from '../../Icon';
 
 interface IProps {
     options: Array<any>;
@@ -462,7 +463,7 @@ export class SelectFieldPopup extends React.Component<IProps, IState> {
                                         )}
                                     </span>
                                     {!this.state.search && this.isOptionAParent(opt) && (
-                                        <i className="icon-chevron-right-thin" />
+                                        <Icon icon="icon-chevron-right-thin" />
                                     )}
                                 </button>
                             </li>

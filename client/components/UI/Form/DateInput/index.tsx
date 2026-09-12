@@ -107,7 +107,10 @@ export class DateInput extends React.Component<IProps, IState> {
     * sets validate-state after text-input of dates
     */
     onInputChange(field, val) {
-        const valMoment = moment(val, appConfig.planning.dateformat, true);
+        // Parse in the event's timezone, like the popup does, so the typed day is kept
+        const valMoment = this.props.remoteTimeZone ?
+            moment.tz(val, appConfig.planning.dateformat, true, this.props.remoteTimeZone) :
+            moment(val, appConfig.planning.dateformat, true);
 
         if (valMoment.isValid()) {
             this.setState({
@@ -236,7 +239,7 @@ export class DateInput extends React.Component<IProps, IState> {
                         }}
                     />
                 )}
-                {displayDateString && <span>{displayDateString}</span>}
+                {displayDateString && <span className="sd-line-input__local-time">{displayDateString}</span>}
                 {this.state.openDatePicker && (
                     <DateInputPopup
                         value={value}

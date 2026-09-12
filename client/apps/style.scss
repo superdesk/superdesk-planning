@@ -53,9 +53,9 @@
     cursor: not-allowed;
 }
 
-// Hack so that content is not rendered underneath the workqueue
-.sd-page-grid--basic .sd-content--margin-b30 {
-    margin-bottom: 30px;
+// Clears the workqueue bar this page renders over its own content.
+.sd-page-grid--basic .sd-content--clears-workqueue {
+    margin-bottom: var(--bottom-bar-height);
 }
 
 // styles related to infinite scroll for list panel component
@@ -200,6 +200,14 @@ a:hover {
 .subnav.subnav-event-planning {
     container-type: inline-size;
     container-name: subnav;
+}
+
+.sd-edit-panel {
+    .side-panel {
+        margin: 0;
+        height: 100%;
+        border-radius: 0;
+    }
 }
 
 @container subnav (max-width: 800px){

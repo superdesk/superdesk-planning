@@ -5,6 +5,7 @@ import {Tooltip} from 'superdesk-ui-framework/react';
 
 import {Menu, Label, Divider, Dropdown as DropMenu} from '../Dropdown';
 import {gettext} from '../utils';
+import Icon from '../Icon';
 
 interface IDropdownAction {
     id: string;
@@ -131,7 +132,7 @@ export class Dropdown extends React.Component<IProps, IState> {
                 }
             >
                 {this.props.icon == undefined ? null : (
-                    <i className={this.props.icon} />
+                    <Icon icon={this.props.icon} />
                 )}
                 {this.props.buttonLabel == undefined ? null : (
                     <React.Fragment>
@@ -157,12 +158,7 @@ export class Dropdown extends React.Component<IProps, IState> {
                     aria-label={item.label}
                 >
                     {!item.icon ? null : (
-                        <i
-                            className={classNames(
-                                {'icon--gray': item.disabled},
-                                item.icon
-                            )}
-                        />
+                        <Icon icon={item.icon} className={classNames({'icon--gray': item.disabled})} />
                     )}
 
                     <span

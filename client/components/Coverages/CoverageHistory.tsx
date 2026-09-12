@@ -10,6 +10,7 @@ import {Item, Column, Row, Border} from '../UI/List';
 import {ContentBlock} from '../UI/SidePanel';
 import {CollapseBox} from '../UI';
 import {CoverageIcons} from './CoverageIcons';
+import Icon from '../UI/Icon';
 
 export class CoverageHistory extends React.Component {
     getHistoryActionElement(historyItem) {
@@ -154,7 +155,7 @@ export class CoverageHistory extends React.Component {
                                 get(historyData, 'planning.g2_content_type', '').replace('_', ' '))}
                         </span>
                         <time>
-                            <i className="icon-time" />
+                            <Icon icon="icon-time" />
                             {coverageDateText}
                         </time>
                     </Row>

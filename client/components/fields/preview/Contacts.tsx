@@ -20,7 +20,6 @@ export class PreviewFieldContacts extends React.PureComponent<IListFieldProps> {
         return (
             <PreviewFormItem
                 label={superdeskApi.localization.gettext('Contacts')}
-                light={true}
                 {...this.props}
             >
                 {children}

@@ -1,5 +1,6 @@
 import React from 'react';
 import {get, memoize, MemoizedFunction} from 'lodash';
+import {Alert} from 'superdesk-ui-framework/react';
 
 import {superdeskApi} from '../../superdeskApi';
 import {IDesk, IUser} from 'superdesk-api';
@@ -429,11 +430,14 @@ export class ListPanel extends React.Component<IProps, IState> {
                             <div className="ListGroup">
                                 <Group>
                                     <Column grow={true}>
-                                        <div
-                                            className="sd-alert sd-alert--hollow sd-alert--primary sd-alert--align"
+                                        <Alert
+                                            style="hollow"
+                                            type="primary"
+                                            margin="none"
+                                            className="sd-alert--align"
                                         >
                                             {gettext('loading more items...')}
-                                        </div>
+                                        </Alert>
                                     </Column>
                                 </Group>
                             </div>

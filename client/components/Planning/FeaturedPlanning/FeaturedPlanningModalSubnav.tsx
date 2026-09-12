@@ -9,7 +9,8 @@ import {appConfig} from 'appConfig';
 import * as selectors from '../../../selectors';
 import * as actions from '../../../actions';
 
-import {SubNav, SlidingToolBar} from '../../UI/SubNav';
+import {SubNav} from 'superdesk-ui-framework/react';
+import {SlidingToolBar} from '../../UI/SubNav';
 import {JumpToDropdown} from '../../Main';
 
 interface IProps {
@@ -27,7 +28,7 @@ export class FeaturedPlanningModalSubnavComponent extends React.Component<IProps
         const {gettext} = superdeskApi.localization;
 
         return (
-            <SubNav className="grid" testId="featured-modal--subnav">
+            <SubNav className="grid" data-test-id="featured-modal--subnav">
                 {!this.props.notifications.length ? (
                     <div className="grid__item" data-test-id="featured-modal--current-date">
                         <JumpToDropdown

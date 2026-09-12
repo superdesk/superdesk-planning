@@ -11,9 +11,6 @@ export class PreviewFormItem extends React.PureComponent<IBasePreviewProps> {
             return null;
         }
 
-        const labelClass = !this.props.light ?
-            'form-label' :
-            'form-label form-label--light';
         const textClass = `sd-text__${this.props.style ?? 'normal'}`;
         let children = this.props.children;
 
@@ -54,8 +51,8 @@ export class PreviewFormItem extends React.PureComponent<IBasePreviewProps> {
         return (
             <div className="form__row" data-test-id={this.props.testId}>
                 {this.props.label == undefined ? null : (
-                    <label className={labelClass}>
-                        {this.props.label}:
+                    <label className="form-label">
+                        {this.props.label}
                     </label>
                 )}
                 {children}

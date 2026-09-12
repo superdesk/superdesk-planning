@@ -2,6 +2,7 @@ import React from 'react';
 import classNames from 'classnames';
 import {KEYCODES} from './constants';
 import {onEventCapture} from './utils';
+import Icon from './Icon';
 
 export interface IUIButtonProps {
     id?: string;
@@ -95,7 +96,7 @@ const Button = ({
             data-test-id={testId}
             {...props}
         >
-            {icon && <i className={icon} />}
+            {icon && <Icon icon={icon} />}
             {!iconOnly && text}
             {children}
         </button>

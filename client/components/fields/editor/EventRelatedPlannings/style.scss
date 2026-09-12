@@ -18,8 +18,8 @@
         transition: all 0.3s cubic-bezier(0.55, 0, 0.55, 0.2);
 
         &:focus {
-            border: 1px solid var(--sd-colour-interactive);
-            box-shadow: 0 0 0 3px var(--sd-colour-interactive--alpha-30);
+            border: 1px solid var(--color-interactive-default);
+            box-shadow: 0 0 0 3px var(--color-interactive-translucent-strong);
         }
     }
 

@@ -34,9 +34,7 @@ export default class actionMenu {
     }
 
     isAvailable() {
-        return this.isMounted && this.element.contains(
-            <i className="icon-dots-vertical" />
-        );
+        return this.isMounted && this.element.find('use[href="#icon-ellipsis-vertical"]').exists();
     }
 
     isOpen() {
@@ -44,7 +42,7 @@ export default class actionMenu {
     }
 
     getActionNodeByLabel(label) {
-        if (this.element.find('.icon-dots-vertical').length === 0) {
+        if (!this.element.find('use[href="#icon-ellipsis-vertical"]').exists()) {
             return null;
         }
 

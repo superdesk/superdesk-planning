@@ -35,7 +35,6 @@ interface IProps<SubnavProps = {}, EditorProps = {}, FilterProps = {}, ListProps
     PreviewPanel?: React.ComponentType<PreviewProps>;
     previewProps?: PreviewProps;
 
-    marginBottom?: boolean; // defaults to true
     editorOpen?: boolean;
     previewOpen?: boolean;
     widePreviewPanel?: boolean;
@@ -65,7 +64,6 @@ export class PageContent<T> extends React.Component<IProps<T>, IState> {
 
     render() {
         const {
-            marginBottom,
             SubNavPanel,
             subNavProps,
             FilterPanel,
@@ -92,7 +90,9 @@ export class PageContent<T> extends React.Component<IProps<T>, IState> {
             {
                 'sd-page-content--slide-in': !splitView,
                 'sd-page-content--split': splitView,
-                'sd-content--margin-b30': marginBottom ?? true,
+                // Only pages that render their own workqueue need to clear it; where the
+                // application shell reserves a footer row instead, this would be dead space.
+                'sd-content--clears-workqueue': showWorkqueue ?? true,
                 'sd-page-content--slide-in--open': mountEditorInMainPage && editorOpen,
             }
         );

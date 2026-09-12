@@ -25,6 +25,7 @@ import {LineItems} from '../../components/UI/List/LineItems';
 import {eventFirstLineConfig, eventSecondLineConfig} from '../../config';
 import {isSameDay} from '../../helpers';
 import {ILineConfig} from 'globals';
+import Icon from '../UI/Icon';
 
 interface IState {
     hover: boolean;
@@ -135,7 +136,7 @@ class EventItemComponent extends React.Component<IProps, IState> {
                                     }}
                                     data-test-id="menu-button"
                                 >
-                                    <i className="icon-dots-vertical" />
+                                    <Icon icon="ellipsis-vertical" />
                                 </button>
                             </div>
                         )

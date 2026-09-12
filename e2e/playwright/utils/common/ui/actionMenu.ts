@@ -17,7 +17,7 @@ export class ActionMenu {
     }
 
     get menuButton(): Locator {
-        return this.parent.locator('.icon-dots-vertical').first();
+        return this.parent.locator('button:has(use[href="#icon-ellipsis-vertical"])').first();
     }
 
     async open(): Promise<ActionMenu> {

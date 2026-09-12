@@ -10,6 +10,7 @@ import {AbsoluteDate} from '../../../AbsoluteDate';
 import {TO_BE_CONFIRMED_FIELD} from '../../../../constants';
 import classNames from 'classnames';
 import {IAssignmentListItemField} from '../../../../components/Assignments/interfaces';
+import Icon from '../../../UI/Icon';
 
 type IProps = IAssignmentListItemField;
 export const DueDateComponent = ({assignment}: IProps) => {
@@ -22,8 +23,14 @@ export const DueDateComponent = ({assignment}: IProps) => {
         <span
             className={classNames('assignment--due-date', 'label-icon', {'label-icon--warning': isOverdue})}
         >
-            {assignedToProvider && <i className="icon-ingest" title={gettext('Assigned to provider')} />}
-            <i className="icon-time" title={gettext('Due Date')} />
+            {assignedToProvider && (
+                <span className="d-contents" title={gettext('Assigned to provider')}>
+                    <Icon icon="icon-ingest" />
+                </span>
+            )}
+            <span className="d-contents" title={gettext('Due Date')}>
+                <Icon icon="icon-time" />
+            </span>
             {planningSchedule ? (
                 <AbsoluteDate
                     date={moment(planningSchedule).format()}

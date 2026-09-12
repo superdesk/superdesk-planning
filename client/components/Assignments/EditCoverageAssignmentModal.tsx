@@ -9,6 +9,7 @@ import {AssignmentEditor} from './AssignmentEditor';
 import {planningApi, superdeskApi} from '../../superdeskApi';
 import * as actions from '../../actions';
 import {isAssignmentDeskValid} from '../../validators/assignments';
+import Icon from '../UI/Icon';
 
 interface IProps {
     handleHide: () => void;
@@ -81,7 +82,7 @@ export class EditCoverageAssignmentModal extends React.Component<IProps, IState>
                     <h3 className="modal__heading">{gettext('Coverage Assignment Details')}</h3>
                     {submitting ? null : (
                         <a className="icn-btn" aria-label={gettext('Close')} onClick={handleHide}>
-                            <i className="icon-close-small" />
+                            <Icon icon="icon-close-small" />
                         </a>
                     )}
                 </Modal.Header>
