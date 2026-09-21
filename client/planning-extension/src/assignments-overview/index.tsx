@@ -10,11 +10,11 @@ import {
 } from 'superdesk-api';
 import {ASSIGNMENT_STATE, IAssignmentItem} from '../../../interfaces';
 import {superdesk} from '../superdesk';
-import {Badge} from 'superdesk-ui-framework/react';
+import {Badge, IconV2} from 'superdesk-ui-framework/react';
 import {AssignmentsOverviewListItem} from './assignments-overview-list-item';
 
 const DropdownTree = superdesk.components.getDropdownTree<IAssignmentItem>();
-const {GroupLabel, IconBig, TopMenuDropdownButton, getLiveQueryHOC, WithLiveResources} = superdesk.components;
+const {GroupLabel, TopMenuDropdownButton, getLiveQueryHOC, WithLiveResources} = superdesk.components;
 const LiveAssignmentsHOC = getLiveQueryHOC<IAssignmentItem>();
 const {gettext} = superdesk.localization;
 
@@ -129,18 +129,11 @@ export class AssignmentsList extends React.PureComponent<IProps, {loading: true}
                                                         disabled={itemsCount < 1}
                                                         pulsate={false}
                                                         data-test-id="toggle-button"
+                                                        className="px-1"
                                                         tooltip={gettext('Assignments')}
                                                     >
                                                         <Badge type="highlight" text={itemsCount.toString()}>
-                                                            <span
-                                                                style={{
-                                                                    color: isOpen
-                                                                        ? 'var(--sd-slugline-color)'
-                                                                        : 'var(--color-bg-00)'
-                                                                }}
-                                                            >
-                                                                <IconBig name="tasks" />
-                                                            </span>
+                                                            <IconV2 name="square-check-big" size="small-medium" />
                                                         </Badge>
                                                     </TopMenuDropdownButton>
                                                 )
@@ -153,7 +146,11 @@ export class AssignmentsList extends React.PureComponent<IProps, {loading: true}
                                                     onClick={closeDropdown}
                                                 />
                                             )}
-                                            wrapperStyles={{whiteSpace: 'nowrap', padding: '0 16 16'}}
+                                            wrapperStyles={{
+                                                whiteSpace: 'nowrap',
+                                                paddingInline: 'var(--space-2)',
+                                                paddingBlockEnd: 'var(--space-2)',
+                                            }}
                                         />
                                     );
                                 }}
