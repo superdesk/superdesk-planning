@@ -7,8 +7,9 @@ import {contactsLoading, contactsTotal, contactsPage} from '../../../selectors/g
 import {CONTACTS} from '../../../constants';
 import {uiUtils, onEventCapture, gettext} from '../../../utils';
 import {KEYCODES} from '../../../constants';
-import {SearchField, Button} from '../../UI';
+import {SearchField} from '../../UI';
 import {IContact} from 'superdesk-api';
+import {Button} from 'superdesk-ui-framework/react';
 import {Popup} from '../../UI/Popup';
 import {ContactLabel} from '../ContactLabel';
 import './style.scss';
@@ -229,6 +230,7 @@ export class SelectListPopupComponent extends React.Component<IProps, IState> {
                 />
                 {this.state.openFilterList && (
                     <Popup
+                        className="contacts-search-popup"
                         close={this.closeSearchList}
                         target={this.props.target}
                         onKeyDown={this.onKeyDown}
@@ -264,14 +266,14 @@ export class SelectListPopupComponent extends React.Component<IProps, IState> {
                                 }
 
                                 {this.props.onAdd && (
-                                    <li>
+                                    <li className="mt-1">
                                         <Button
-                                            size="small"
-                                            expanded={true}
+                                            expand
                                             onClick={this.onAdd}
-                                            text={this.props.onAddText}
-                                            icon={this.props.onAddText ? null : 'icon-plus-large'}
+                                            text={this.props.onAddText ?? gettext('Add new contact')}
+                                            iconV2="plus"
                                             iconOnly={!this.props.onAddText}
+                                            type="tertiary"
                                         />
                                     </li>
                                 )}

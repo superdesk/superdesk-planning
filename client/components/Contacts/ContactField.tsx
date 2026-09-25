@@ -13,7 +13,6 @@ import {IContact, Omit} from 'superdesk-api';
 import {showModal} from '@sourcefabric/common';
 import {IContactFieldProps, IContactReduxStateProps, IContactReduxDispatchProps} from './ContactField.interface';
 import {Row} from './../../components/UI/Form';
-import {Spacer} from 'superdesk-ui-framework/react';
 
 const mapStateToProps = (state) => ({
     contacts: selectors.general.contacts(state),
@@ -129,36 +128,31 @@ class ContactFieldComponent extends React.Component<IContactFieldProps> {
                     className={paddingTop ? 'contact-field--padding-top' : null}
                     data-test-id={this.props.testId}
                 >
-                    <Spacer v gap="8" noWrap>
-                        <div style={{width: '100%'}}>
-                            <SelectSearchContactsField
-                                field={field}
-                                label={label}
-                                onChange={this.onChange}
-                                value={value}
-                                required={required}
-                                message={message}
-                                invalid={invalid}
-                                onAdd={privileges.contacts ? this.onContactEdit : undefined}
-                                onAddText={privileges.contacts ? gettext('Add Contact') : undefined}
-                                onFocus={onFocus}
-                                readOnly={readOnly}
-                                onPopupOpen={onPopupOpen}
-                                onPopupClose={onPopupClose}
-                                noMargin
-                            />
-                        </div>
-
+                    <div className="d-flex flex-col gap-1">
+                        <SelectSearchContactsField
+                            field={field}
+                            label={label}
+                            onChange={this.onChange}
+                            value={value}
+                            required={required}
+                            message={message}
+                            invalid={invalid}
+                            onAdd={privileges.contacts ? this.onContactEdit : undefined}
+                            onAddText={privileges.contacts ? gettext('Add new contact') : undefined}
+                            onFocus={onFocus}
+                            readOnly={readOnly}
+                            onPopupOpen={onPopupOpen}
+                            onPopupClose={onPopupClose}
+                            noMargin
+                        />
                         {value.length > 0 && (
-                            <div style={{width: '100%'}}>
-                                <ContactsPreviewList
-                                    contactIds={value}
-                                    onEditContact={privileges.contacts ? this.onContactEdit : null}
-                                    onRemoveContact={this.removeContact}
-                                />
-                            </div>
+                            <ContactsPreviewList
+                                contactIds={value}
+                                onEditContact={privileges.contacts ? this.onContactEdit : null}
+                                onRemoveContact={this.removeContact}
+                            />
                         )}
-                    </Spacer>
+                    </div>
                 </div>
             </Row>
         );
