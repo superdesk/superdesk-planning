@@ -85,19 +85,20 @@ export class ContactEditor extends React.Component<IProps, IState> {
                 closeOnEscape
                 size="medium"
                 visible
-                headerTemplate={gettext('Add Contact')}
+                headerTemplate={currentContact._id == null ? gettext('Add new contact') : gettext('Edit contact')}
                 footerTemplate={(
                     <Spacer gap="4" alignItems="end" justifyContent="end" h noGrow>
                         <Button
                             onClick={this.props.closeModal}
                             text={gettext('Cancel')}
                         />
+                        {/* Stays enabled when invalid: the form refuses the save and lists what to fix. */}
                         <Button
                             style="filled"
                             type="primary"
                             onClick={this.triggerSave}
                             text={gettext('Save')}
-                            disabled={!this.state.valid || !this.state.dirty}
+                            disabled={!this.state.dirty}
                         />
                     </Spacer>
                 )}
