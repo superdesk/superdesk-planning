@@ -18,7 +18,7 @@ export const ContactLabel: React.FunctionComponent<IProps> = ({contact}) => (
         <Spacer h gap="16" justifyContent="center">
             <div
                 style={{
-                    backgroundColor: 'var(--sd-colour-success)',
+                    backgroundColor: 'var(--color-success-default)',
                     borderRadius: '50%',
                     padding: 4,
                     width: 32,
