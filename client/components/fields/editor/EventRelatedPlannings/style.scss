@@ -4,7 +4,7 @@
     .planning-item {
         border: 1px solid var(--color-line-x-light);
         border-radius: 2px;
-        background-color: var(--sd-colour-panel-bg--100);
+        background-color: var(--color-surface-muted);
         display: flex;
         flex-direction: column;
         margin-bottom: 1.6rem;
@@ -37,7 +37,7 @@
         border-radius: 2px;
         display: flex;
         flex-direction: column;
-        background-color: var(--sd-colour-panel-bg--200);
+        background-color: var(--color-surface-subdued);
 
         .sd-list-item-group {
             margin: 0 !important;
@@ -64,7 +64,7 @@
 
         .coverage-form__body {
             padding: 1.6rem;
-            background-color: var(--sd-colour-panel-bg--100);
+            background-color: var(--color-surface-muted);
             display: flex;
             flex-direction: column;
         }
