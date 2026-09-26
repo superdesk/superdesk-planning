@@ -21,7 +21,7 @@ export class FieldTemplate extends React.PureComponent<IPropsAuthoringFieldTempl
                 return (
                     <div
                         style={{
-                            color: 'var(--color-label-text)',
+                            color: 'var(--color-text-muted)',
                             fontSize: '1.1rem',
                             textTransform: 'uppercase',
                             fontWeight: 500,
@@ -42,7 +42,7 @@ export class FieldTemplate extends React.PureComponent<IPropsAuthoringFieldTempl
                                 style={{
                                     fontSize: '1.6rem',
                                     fontWeight: 'bold',
-                                    color: 'var(--color-text)',
+                                    color: 'var(--color-text-default)',
                                 }}
                             >
                                 {field.name}

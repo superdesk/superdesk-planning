@@ -24,9 +24,9 @@
     }
 
     .info-box--dashed {
-        border: 1px dashed var(--color-input-border);
+        border: 1px dashed var(--color-line-light);
         height: 4.8rem;
-        color: var(--color-label-text);
+        color: var(--color-text-muted);
         display: flex;
         align-items: center;
         justify-content: center;
