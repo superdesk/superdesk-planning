@@ -16,7 +16,7 @@ export interface IUIButtonProps {
     hollow?: boolean;
     iconOnly?: boolean;
     expanded?: boolean;
-    color?: 'primary' | 'success' | 'warning' | 'alert' | 'highlight' | 'sd-green' | 'ui-dark' | 'default';
+    color?: 'primary' | 'success' | 'warning' | 'alert' | 'highlight' | 'ui-dark' | 'default';
     size?: 'small' | 'large';
     tabIndex?: number;
     enterKeyIsClick?: boolean;

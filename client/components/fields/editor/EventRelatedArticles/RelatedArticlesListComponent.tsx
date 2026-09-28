@@ -174,7 +174,7 @@ export class RelatedArticlesListComponent extends React.PureComponent<IProps, IS
                                                 text={article.state as string}
                                                 style="filled"
                                                 size="small"
-                                                type="sd-green"
+                                                type="primary"
                                             />
                                         </Spacer>
                                     ),
