@@ -470,7 +470,7 @@ export class EditorHeader extends React.Component<IProps> {
         return (
             <Header
                 className="subnav"
-                color={states.isEvent ? 'blueGreyDarker' : 'darker'}
+                color={states.isEvent ? 'emphasis-strong' : 'muted'}
                 data-test-id="editor-header"
             >
                 {this.renderIcon(states)}

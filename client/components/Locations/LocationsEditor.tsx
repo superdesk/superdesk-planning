@@ -182,7 +182,7 @@ export class LocationsEditorComponent extends React.Component<IProps, IState> {
             >
                 <Header
                     className="subnav"
-                    color="darker"
+                    color="muted"
                 >
                     <h3 className="side-panel__heading">
                         {item.location?._id == null ?

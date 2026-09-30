@@ -2,7 +2,7 @@ import React from 'react';
 import classNames from 'classnames';
 
 // Mirrors the `color` and `theme` props of the ui-framework's PanelHeader
-type IHeaderColor = 'light' | 'darker' | 'blueGrey' | 'blueGreyDarker';
+type IHeaderColor = 'base' | 'muted' | 'emphasis' | 'emphasis-strong';
 
 interface IProps {
     children?: React.ReactNode;
@@ -13,7 +13,7 @@ interface IProps {
 }
 
 // These backgrounds stay dark under either theme, so the subtree is flipped to dark-ui
-const DARK_COLORS: Array<IHeaderColor> = ['blueGrey', 'blueGreyDarker'];
+const DARK_COLORS: Array<IHeaderColor> = ['emphasis', 'emphasis-strong'];
 
 export const Header: React.FC<IProps> = ({
     children,
