@@ -54,7 +54,7 @@
         }
 
         &.coverage-form--initial:hover {
-            border-color: $sd-blue;
+            border-color: var(--color-interactive-default);
         }
 
         .coverage-form__header {

@@ -109,8 +109,8 @@
     }
 
     &--focus {
-        border-top: 1px solid $sd-blue;
-        box-shadow: 0 -1px 0 0 $sd-blue;
+        border-top: 1px solid var(--color-interactive-default);
+        box-shadow: 0 -1px 0 0 var(--color-interactive-default);
     }
 }
 
