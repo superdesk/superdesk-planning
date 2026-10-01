@@ -38,10 +38,10 @@ test.describe('Planning.Events: editor bookmarks', () => {
 
         await editor.clickBookmark('attachments');
         await expect(
-            editor.getFormGroup('attachments').locator('.basic-drag-block')
+            editor.getFormGroup('attachments').locator('.sd-dropzone__input')
         ).toBeVisible();
         await expect(
-            editor.getFormGroup('attachments').locator('.basic-drag-block')
+            editor.getFormGroup('attachments').locator('.sd-dropzone__input')
         ).toBeFocused();
 
         await editor.clickBookmark('links');

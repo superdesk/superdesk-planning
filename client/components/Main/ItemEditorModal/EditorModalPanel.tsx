@@ -61,7 +61,7 @@ export class EditorModalPanel extends React.Component<IProps, IState> {
 
     onDragEvents(e) {
         e.preventDefault();
-        if (e.target.className.indexOf('basic-drag-block') < 0) {
+        if (e.target.closest?.('.sd-dropzone__drop-target') == null) {
             e.dataTransfer.effectAllowed = 'none';
             e.dataTransfer.dropEffect = 'none';
         }

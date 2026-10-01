@@ -226,7 +226,7 @@ export class CoverageFormComponent extends React.Component<IProps, IState> {
             )});
     }
 
-    onAddXmpFile(fileList: FileList) {
+    onAddXmpFile(fileList: FileList | Array<File>) {
         const {gettext} = superdeskApi.localization;
 
         if (get(fileList, 'length', 0) > 1) {
@@ -255,7 +255,7 @@ export class CoverageFormComponent extends React.Component<IProps, IState> {
         this.onRemoveFile(file, true);
     }
 
-    onAddFiles(fileList: FileList, xmpFile: boolean = false) {
+    onAddFiles(fileList: FileList | Array<File>, xmpFile: boolean = false) {
         const files = Array.from(fileList).map((f) => [f]);
         const changeFullFilePath = xmpFile ? this.xmpFullFilePath : this.fullFilePath;
 
