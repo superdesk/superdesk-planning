@@ -2,17 +2,15 @@
 
 .related-plannings {
     .planning-item {
-        border: 1px solid var(--color-line-x-light);
-        border-radius: 2px;
+        border-radius: var(--radius-sm);
         background-color: var(--color-surface-muted);
         display: flex;
         flex-direction: column;
-        margin-bottom: 1.6rem;
-        padding: 0.8rem;
+        margin-bottom: var(--spacing-2);
 
         .sd-list-item-group {
             margin: 0 !important;
-            margin-bottom: 0.8rem !important;
+            margin-bottom: var(--spacing-1) !important;
         }
 
         transition: all 0.3s cubic-bezier(0.55, 0, 0.55, 0.2);
@@ -25,7 +23,7 @@
 
     .info-box--dashed {
         border: 1px dashed var(--color-line-light);
-        height: 4.8rem;
+        height: var(--spacing-6);
         color: var(--color-text-muted);
         display: flex;
         align-items: center;
@@ -34,7 +32,7 @@
 
     .coverage-form {
         border: 1px solid var(--color-line-light);
-        border-radius: 2px;
+        border-radius: var(--radius-sm);
         display: flex;
         flex-direction: column;
         background-color: var(--color-surface-subdued);
@@ -58,19 +56,19 @@
         }
 
         .coverage-form__header {
-            padding: 0.8rem 1.6rem;
+            padding: var(--spacing-1) var(--spacing-2);
             border-bottom: 1px solid var(--color-line-light);
         }
 
         .coverage-form__body {
-            padding: 1.6rem;
+            padding: var(--spacing-2);
             background-color: var(--color-surface-muted);
             display: flex;
             flex-direction: column;
         }
 
         .coverage-form__footer {
-            padding: 0.8rem 1.6rem;
+            padding: var(--spacing-1) var(--spacing-2);
             border-top: 1px solid var(--color-line-light);
             display: flex;
         }
