@@ -1,4 +1,5 @@
 import React from 'react';
+import classNames from 'classnames';
 import {connect} from 'react-redux';
 import {get, isEqual} from 'lodash';
 import moment from 'moment';
@@ -41,6 +42,7 @@ import Icon from '../UI/Icon';
 
 interface IState {
     hover: boolean;
+    actionsLoaded: boolean;
     showCoverageModal: boolean;
     lockedItem: IPlanningListItemProps['item'] | null; // Store the locked item with updated _etag
 }
@@ -57,11 +59,12 @@ interface IProps extends IPlanningListItemProps, IReduxStateProps {
 class PlanningItemComponent extends React.Component<IProps, IState> {
     constructor(props) {
         super(props);
-        this.state = {hover: false, showCoverageModal: false, lockedItem: null};
+        this.state = {hover: false, actionsLoaded: false, showCoverageModal: false, lockedItem: null};
 
         this.onAddCoverageButtonClick = this.onAddCoverageButtonClick.bind(this);
         this.onItemHoverOn = this.onItemHoverOn.bind(this);
         this.onItemHoverOff = this.onItemHoverOff.bind(this);
+        this.loadActions = this.loadActions.bind(this);
         this.renderItemActions = this.renderItemActions.bind(this);
     }
 
@@ -115,6 +118,7 @@ class PlanningItemComponent extends React.Component<IProps, IState> {
     shouldComponentUpdate(nextProps: Readonly<IProps>, nextState: Readonly<IState>) {
         return isItemDifferent(this.props, nextProps) ||
             this.state.hover !== nextState.hover ||
+            this.state.actionsLoaded !== nextState.actionsLoaded ||
             this.state.showCoverageModal !== nextState.showCoverageModal ||
             !isEqual(
                 planningUtils.getAgendaNames(this.props.item, this.props.agendas),
@@ -127,7 +131,12 @@ class PlanningItemComponent extends React.Component<IProps, IState> {
     }
 
     onItemHoverOn() {
-        this.setState({hover: true});
+        this.setState({hover: true, actionsLoaded: true});
+    }
+
+    // The menu items are built on first hover or focus, not for every row up front.
+    loadActions() {
+        this.setState({actionsLoaded: true});
     }
 
     onItemHoverOff() {
@@ -204,10 +213,6 @@ class PlanningItemComponent extends React.Component<IProps, IState> {
     };
 
     renderItemActions() {
-        if (!this.state.hover && !this.props.active) {
-            return null;
-        }
-
         const {gettext} = superdeskApi.localization;
         const {session, privileges, item, lockedItems, hideItemActions, agendas, contentTypes} = this.props;
         const itemActionsCallBack = {
@@ -255,7 +260,12 @@ class PlanningItemComponent extends React.Component<IProps, IState> {
         };
         const event = get(item, 'event');
 
-        const itemActions = hideItemActions ? [] :
+        if (hideItemActions) {
+            return null;
+        }
+
+        const actionsLoaded = this.state.actionsLoaded || this.props.active === true;
+        const itemActions = !actionsLoaded ? [] :
             planningUtils.getPlanningActionsForUiFrameworkMenu({
                 item: item,
                 events: [event], // TAG: MULTIPLE_PRIMARY_EVENTS
@@ -267,7 +277,7 @@ class PlanningItemComponent extends React.Component<IProps, IState> {
                 callBacks: itemActionsCallBack,
             });
 
-        if (get(itemActions, 'length', 0) === 0) {
+        if (actionsLoaded && itemActions.length === 0) {
             return null;
         }
 
@@ -278,11 +288,16 @@ class PlanningItemComponent extends React.Component<IProps, IState> {
                         (toggle) => (
                             <div
                                 style={{display: 'flex', height: '100%'}}
-                                className="sd-list-item__action-menu sd-list-item__action-menu--direction-row"
+                                className={classNames(
+                                    'sd-list-item__action-menu',
+                                    'sd-list-item__action-menu--direction-row',
+                                    'sd-list-item__action-menu--always-visible',
+                                )}
                             >
                                 <button
                                     className="icn-btn dropdown__toggle actions-menu-button"
                                     aria-label={gettext('Actions')}
+                                    onFocus={this.loadActions}
                                     onClick={(e) => {
                                         toggle(e);
                                     }}

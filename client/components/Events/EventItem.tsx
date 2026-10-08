@@ -1,7 +1,7 @@
 import React from 'react';
+import classNames from 'classnames';
 import {connect} from 'react-redux';
 import moment from 'moment';
-import {get} from 'lodash';
 import {Menu} from 'superdesk-ui-framework/react';
 import {superdeskApi} from '../../superdeskApi';
 import {IEventListItemProps, GROUP_LIST_BY, PLANNING_VIEW, SORT_FIELD} from '../../interfaces';
@@ -29,6 +29,7 @@ import Icon from '../UI/Icon';
 
 interface IState {
     hover: boolean;
+    actionsLoaded: boolean;
 }
 
 interface IProps extends IEventListItemProps {
@@ -38,15 +39,17 @@ interface IProps extends IEventListItemProps {
 class EventItemComponent extends React.Component<IProps, IState> {
     constructor(props) {
         super(props);
-        this.state = {hover: false};
+        this.state = {hover: false, actionsLoaded: false};
         this.onItemHoverOn = this.onItemHoverOn.bind(this);
         this.onItemHoverOff = this.onItemHoverOff.bind(this);
+        this.loadActions = this.loadActions.bind(this);
         this.renderItemActions = this.renderItemActions.bind(this);
     }
 
     shouldComponentUpdate(nextProps: Readonly<IProps>, nextState: Readonly<IState>) {
         return isItemDifferent(this.props, nextProps) ||
             this.state.hover !== nextState.hover ||
+            this.state.actionsLoaded !== nextState.actionsLoaded ||
             this.props.minTimeWidth !== nextProps.minTimeWidth ||
             this.props.lockedItems != nextProps.lockedItems ||
             (this.props.relatedEventsUI && this.props.relatedEventsUI.visible != nextProps.relatedEventsUI.visible) ||
@@ -54,7 +57,12 @@ class EventItemComponent extends React.Component<IProps, IState> {
     }
 
     onItemHoverOn() {
-        this.setState({hover: true});
+        this.setState({hover: true, actionsLoaded: true});
+    }
+
+    // The menu items are built on first hover or focus, not for every row up front.
+    loadActions() {
+        this.setState({actionsLoaded: true});
     }
 
     onItemHoverOff() {
@@ -62,10 +70,6 @@ class EventItemComponent extends React.Component<IProps, IState> {
     }
 
     renderItemActions() {
-        if (!this.state.hover && !this.props.active) {
-            return null;
-        }
-
         const {gettext} = superdeskApi.localization;
         const {session, privileges, item, lockedItems, calendars} = this.props;
         const callBacks = {
@@ -106,7 +110,8 @@ class EventItemComponent extends React.Component<IProps, IState> {
             [EVENTS.ITEM_ACTIONS.MARK_AS_COMPLETED.actionName]:
                 this.props[EVENTS.ITEM_ACTIONS.MARK_AS_COMPLETED.actionName].bind(null, item),
         };
-        const itemActions = eventUtils.getEventActionsForUiFrameworkMenu({
+        const actionsLoaded = this.state.actionsLoaded || this.props.active === true;
+        const itemActions = !actionsLoaded ? [] : eventUtils.getEventActionsForUiFrameworkMenu({
             item,
             session,
             privileges,
@@ -115,7 +120,7 @@ class EventItemComponent extends React.Component<IProps, IState> {
             calendars,
         });
 
-        if (get(itemActions, 'length', 0) === 0) {
+        if (actionsLoaded && itemActions.length === 0) {
             return null;
         }
 
@@ -126,11 +131,16 @@ class EventItemComponent extends React.Component<IProps, IState> {
                         (toggle) => (
                             <div
                                 style={{display: 'flex', height: '100%'}}
-                                className="sd-list-item__action-menu sd-list-item__action-menu--direction-row"
+                                className={classNames(
+                                    'sd-list-item__action-menu',
+                                    'sd-list-item__action-menu--direction-row',
+                                    'sd-list-item__action-menu--always-visible',
+                                )}
                             >
                                 <button
                                     className="icn-btn dropdown__toggle actions-menu-button"
                                     aria-label={gettext('Actions')}
+                                    onFocus={this.loadActions}
                                     onClick={(e) => {
                                         toggle(e);
                                     }}
