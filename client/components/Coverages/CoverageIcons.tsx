@@ -8,21 +8,21 @@ import {superdeskApi} from '../../superdeskApi';
 import {
     AvatarGroup,
     ContentDivider,
-    Icon,
-    WithPopover,
+    IconV2,
+    getSpriteIcon,
     Avatar,
     AvatarPlaceholder,
-    Spacer,
+    SimpleList,
+    SimpleListItem,
+    Tooltip,
 } from 'superdesk-ui-framework/react';
-import {IPropsAvatarPlaceholder} from 'superdesk-ui-framework/react/components/avatar/avatar-placeholder';
-import {IPropsAvatar} from 'superdesk-ui-framework/react/components/avatar/avatar';
+import {IPropsAvatarPlaceholder} from 'superdesk-ui-framework/react/components/Avatar/AvatarPlaceholder';
+import {IPropsAvatar} from 'superdesk-ui-framework/react/components/Avatar/Avatar';
 import {trimStartExact} from 'superdesk-core/scripts/core/helpers/utils';
 import {getItemWorkflowStateLabel, planningUtils} from '../../utils';
 import {getVocabularyItemFieldTranslated} from '../../utils/vocabularies';
 import {getUserInterfaceLanguageFromCV} from '../../utils/users';
 import './coverage-icons.scss';
-import classNames from 'classnames';
-import {noop} from 'lodash';
 
 interface IProps {
     coverages: Array<DeepPartial<IPlanningCoverageItem>>;
@@ -89,190 +89,137 @@ export function getAvatarForCoverage(
 }
 
 export class CoverageIcons extends React.PureComponent<IProps> {
-    render() {
-        const {coverages, users} = this.props;
+    renderPopoverItem(coverage: DeepPartial<IPlanningCoverageItem>, key: number) {
+        const {users, desks, contentTypes} = this.props;
         const {gettext} = superdeskApi.localization;
 
+        const language = coverage.planning?.language ?? getUserInterfaceLanguageFromCV();
+        const desk = desks.find((d) => d._id === coverage.assigned_to?.desk);
+        const dateFormat = appConfig.planning.dateformat;
+        const timeFormat = appConfig.planning.timeformat;
+
+        const assignmentStr = desk ?
+            gettext('Desk: {{ desk }}', {desk: desk.name}) :
+            gettext('Status: Unassigned');
+        let scheduledStr = coverage.planning?.scheduled != null && dateFormat && timeFormat ?
+            moment(coverage.planning.scheduled).format(dateFormat + ' ' + timeFormat) :
+            null;
+
+        if (coverage._time_to_be_confirmed) {
+            scheduledStr = moment(coverage.planning.scheduled).format(dateFormat + ` @ ${gettext('TBC')}`);
+        }
+
+        const slugline = coverage.planning?.slugline ?? '';
+        const contentType = getVocabularyItemFieldTranslated(
+            contentTypes.find((type) => type.qcode === coverage.planning?.g2_content_type),
+            'name',
+            language,
+        );
+        const maybeAvatar = getAvatarForCoverage(coverage, users, contentTypes, true);
+        const state = getItemWorkflowStateLabel(coverage.assigned_to);
+
+        const iconTooltipInfo: Array<string> = [
+            gettext('Type: {{ type }}', {type: contentType}),
+        ];
+
+        if (desk != null) {
+            iconTooltipInfo.push(gettext('Status: {{ state }}', {state: state.label}));
+        }
+
+        const iconName = planningUtils.getCoverageIcon(
+            planningUtils.getCoverageContentType(coverage, contentTypes) || coverage.planning?.g2_content_type,
+            coverage,
+        );
+
         return (
-            <WithPopover
-                placement="auto-end"
-                component={() => (
-                    <div className="coverages-popup">
-                        <Spacer v gap="16">
-                            {this.props.coverages.map((coverage, i) => {
-                                const language = coverage.planning?.language ?? getUserInterfaceLanguageFromCV();
-                                const desk = this.props.desks.find(
-                                    (d) => d._id === coverage.assigned_to?.desk,
-                                );
-                                const dateFormat = appConfig.planning.dateformat;
-                                const timeFormat = appConfig.planning.timeformat;
+            <SimpleListItem key={key} gap="large">
+                <Tooltip
+                    content={() => (
+                        <span className="d-flex flex-col">
+                            {iconTooltipInfo.map((line) => <span key={line}>{line}</span>)}
+                        </span>
+                    )}
+                >
+                    {({attributes}) => (
+                        <span {...attributes} className="d-flex flex-shrink-0">
+                            <IconV2
+                                name={getSpriteIcon(iconName) ?? trimStartExact(iconName, 'icon-')}
+                                size="medium"
+                                color={planningUtils.getCoverageIconColor(coverage)}
+                            />
+                        </span>
+                    )}
+                </Tooltip>
 
-                                const assignmentStr = desk ?
-                                    gettext('Desk: {{ desk }}', {desk: desk.name}) :
-                                    gettext('Status: Unassigned');
-                                let scheduledStr = coverage.planning?.scheduled != null && dateFormat && timeFormat ?
-                                    moment(coverage.planning.scheduled).format(dateFormat + ' ' + timeFormat) :
-                                    null;
+                <div className="d-flex flex-col flex-grow text-sm">
+                    <span className="text-color-muted">
+                        {gettext('Due:')} <span className="font-medium text-color-default">{scheduledStr}</span>
+                    </span>
 
-                                if (coverage._time_to_be_confirmed) {
-                                    scheduledStr = moment(coverage.planning.scheduled)
-                                        .format(dateFormat + ` @ ${gettext('TBC')}`);
-                                }
-                                const slugline = coverage.planning?.slugline ?? '';
-                                const contentType = getVocabularyItemFieldTranslated(
-                                    this.props.contentTypes.find(
-                                        (type) => type.qcode === coverage.planning?.g2_content_type
-                                    ),
-                                    'name',
-                                    language
-                                );
+                    {(coverage.scheduled_updates ?? []).map((update, i) => (
+                        update.planning?.scheduled == null ? null : (
+                            <span key={i} className="text-color-muted">
+                                {gettext('Update Due:')}
+                                {' '}
+                                <span className="font-medium text-color-default">
+                                    {dateFormat && timeFormat ?
+                                        moment(update.planning.scheduled).format(dateFormat + ' ' + timeFormat) :
+                                        null}
+                                </span>
+                            </span>
+                        )
+                    ))}
 
-                                const maybeAvatar = getAvatarForCoverage(
-                                    coverage,
-                                    users,
-                                    this.props.contentTypes,
-                                    true,
-                                );
-                                const state = getItemWorkflowStateLabel(coverage.assigned_to);
+                    <div className="d-flex items-center">
+                        <span>{assignmentStr}</span>
 
-                                const iconTooltipInfo: Array<string> = [
-                                    gettext('Type: {{ type }}', {type: contentType}),
-                                ];
-
-                                if (desk != null) {
-                                    iconTooltipInfo.push(gettext('Status: {{ state }}', {state: state.label}));
-                                }
-
-                                return (
-                                    <Spacer h gap="8" noWrap key={i}>
-                                        <Spacer h gap="8" justifyContent="start" noWrap>
-                                            <div>
-                                                <span
-                                                    title={iconTooltipInfo.join(', ')}
-                                                >
-                                                    <Icon
-                                                        size="small"
-                                                        name={trimStartExact(
-                                                            planningUtils.getCoverageIcon(
-                                                                planningUtils.getCoverageContentType(
-                                                                    coverage, this.props.contentTypes
-                                                                ) || coverage.planning?.g2_content_type,
-                                                                coverage,
-                                                            ),
-                                                            'icon-',
-                                                        )}
-                                                        color={planningUtils.getCoverageIconColor(coverage)}
-                                                    />
-                                                </span>
-                                            </div>
-
-                                            <div>
-                                                <div>
-                                                    <span className="coverages-popup__text-light sd-font-size--small">
-                                                        {gettext('Due:')}
-                                                        <span
-                                                            className={classNames(
-                                                                'coverages-popup__text-bold',
-                                                                'sd-margin-r--1',
-                                                                'sd-font-size--x-small'
-                                                            )}
-                                                        >
-                                                            {scheduledStr}
-                                                        </span>
-                                                    </span>
-                                                </div>
-
-                                                {(coverage.scheduled_updates ?? []).map((s) => {
-                                                    if (s.planning?.scheduled != null) {
-                                                        const scheduledStr2 = dateFormat && timeFormat ?
-                                                            moment(s.planning.scheduled)
-                                                                .format(dateFormat + ' ' + timeFormat) :
-                                                            null;
-
-                                                        return (
-                                                            <div>
-                                                                <span
-                                                                    className={classNames(
-                                                                        'coverages-popup__text-light',
-                                                                        'sd-font-size--small',
-                                                                    )}
-                                                                >
-                                                                    {gettext('Update Due:')}
-                                                                    <span
-                                                                        className={classNames(
-                                                                            'coverages-popup__text-bold',
-                                                                            'sd-margin-r--1',
-                                                                            'sd-font-size--x-small',
-                                                                        )}
-                                                                    >
-                                                                        {scheduledStr2}
-                                                                    </span>
-                                                                </span>
-                                                            </div>
-                                                        );
-                                                    }
-
-                                                    return null;
-                                                })}
-
-                                                <Spacer h gap="4" noWrap>
-                                                    <div>{assignmentStr}</div>
-
-                                                    <div style={{flexShrink: 1}}>
-                                                        <ContentDivider
-                                                            margin="x-small"
-                                                            orientation="vertical"
-                                                            type="dashed"
-                                                        />
-                                                    </div>
-
-                                                    {!slugline ? null : (
-                                                        <div>
-                                                            <span className="sd-text__slugline">
-                                                                {slugline}
-                                                            </span>
-                                                        </div>
-                                                    )}
-                                                </Spacer>
-                                            </div>
-                                        </Spacer>
-
-                                        <div>
-                                            {
-                                                isAvatarPlaceholder(maybeAvatar)
-                                                    ? (
-                                                        <AvatarPlaceholder {...maybeAvatar} size="x-small" />
-                                                    )
-                                                    : (
-                                                        <Avatar {...maybeAvatar} size="x-small" />
-                                                    )
-                                            }
-                                        </div>
-                                    </Spacer>
-                                );
-                            })}
-                        </Spacer>
+                        {!slugline ? null : (
+                            <>
+                                <ContentDivider margin="x-small" orientation="vertical" type="dashed" />
+                                <span className="sd-text__slugline">{slugline}</span>
+                            </>
+                        )}
                     </div>
-                )}
-            >
-                {(onToggle) => (
-                    <div
-                        data-test-id="coverage-icons"
-                        onClick={(event) => {
-                            event.stopPropagation();
-                            onToggle(event.target as HTMLElement);
-                        }}
-                    >
-                        <AvatarGroup
-                            size="x-small"
-                            items={coverages.map(
-                                (coverage) => getAvatarForCoverage(coverage, users, this.props.contentTypes),
-                            )}
-                            onClick={noop} // can move code from onClick, because event is not available
-                        />
-                    </div>
-                )}
-            </WithPopover>
+                </div>
+
+                <span className="flex-shrink-0">
+                    {isAvatarPlaceholder(maybeAvatar) ? (
+                        <AvatarPlaceholder {...maybeAvatar} size="medium" />
+                    ) : (
+                        <Avatar {...maybeAvatar} size="medium" />
+                    )}
+                </span>
+            </SimpleListItem>
+        );
+    }
+
+    render() {
+        const {coverages, users} = this.props;
+
+        return (
+            <div data-test-id="coverage-icons">
+                <AvatarGroup
+                    size="small"
+                    items={coverages.map(
+                        (coverage) => getAvatarForCoverage(coverage, users, this.props.contentTypes),
+                    )}
+                    popoverTrigger="group"
+                    popoverPlacement="auto-end"
+                    popoverContent={() => (
+                        <div className="coverages-popup">
+                            <SimpleList
+                                density="comfortable"
+                                border
+                                borderTop={false}
+                                borderBottom={false}
+                                paddingBottom={false}
+                            >
+                                {coverages.map((coverage, i) => this.renderPopoverItem(coverage, i))}
+                            </SimpleList>
+                        </div>
+                    )}
+                />
+            </div>
         );
     }
 }
