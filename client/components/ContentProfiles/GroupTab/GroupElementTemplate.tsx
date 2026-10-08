@@ -22,6 +22,7 @@ export default class GroupElementTemplate extends React.PureComponent<IProps, an
 
         return (
             <List.Item
+                zIndex={2000}
                 className={`mt-1 ${this.props.selectedGroup?._id === group._id ? 'sd-list-item--selected' : ''}`}
                 shadow={1}
                 flexRow
