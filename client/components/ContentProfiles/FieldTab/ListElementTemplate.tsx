@@ -43,12 +43,11 @@ export default class ProfileFieldTemplate extends React.PureComponent<IProps> {
 
         return (
             <List.Item
-                zIndex={2000}
                 flexRow
                 testId={`content-list--field-${fieldEntry.name}`}
                 shadow={1}
                 activated={this.props.selectedField === fieldEntry.name}
-                className={`mt-1 ${this.props.selectedField === fieldEntry.name ? 'sd-list-item--selected' : ''}`}
+                className={this.props.selectedField === fieldEntry.name ? 'sd-list-item--selected' : undefined}
                 onClick={(e) => {
                     // don't trigger editor if click went to a three dot menu
                     // or other button inside the list item

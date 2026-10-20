@@ -1,11 +1,18 @@
 .sortable-list__item {
     list-style-type: none;
-    cursor: move;
-    z-index: 2000;  // Make sure the items are visible in Modals too
     background-color: #fff;
 
     &--no-padding {
         padding: 0 0 0 10px !important;
+    }
+}
+
+.sortable-list__item--custom {
+    list-style-type: none;
+
+    // The custom element brings its own margin and shadow, so the wrapper's drag shadow would frame it.
+    &.reorderable-list__item.reorderable-list__item--dragging {
+        box-shadow: none;
     }
 }
 

@@ -1,12 +1,12 @@
 import * as React from 'react';
+import classNames from 'classnames';
 
 import {IEditorProfile, IEditorProfileGroup, IProfileFieldEntry} from '../../../interfaces';
 
 import {getProfileGroupNameTranslated} from '../../../utils/contentProfiles';
 import {superdeskApi} from '../../../superdeskApi';
 
-import {ToggleBox} from 'superdesk-ui-framework/react';
-import {arrayMove, WithSortable} from '@sourcefabric/common';
+import {SortableList, ToggleBox} from 'superdesk-ui-framework/react';
 import AddFieldsMenu from './AddFieldsMenu';
 import * as List from '../../UI/List';
 import ProfileFieldTemplate from './ListElementTemplate';
@@ -46,35 +46,31 @@ export class FieldList extends React.PureComponent<IProps> {
             </div>
         ) : (
             <List.Group spaceBetween>
-                <WithSortable
+                <SortableList
                     items={this.props.fields}
-                    getId={(item) => item.name}
-                    itemTemplate={(item) => (
-                        <ProfileFieldTemplate
-                            vocabularies={this.props.customVocabularies}
-                            group={this.props.group}
-                            selectedField={this.props.selectedField}
-                            systemRequiredFields={this.props.systemRequiredFields}
-                            fieldEntry={item.item}
-                            fields={this.props.fields}
-                            insertField={this.props.insertField}
-                            onClick={this.props.onClick}
-                            removeField={this.props.removeField}
-                            unusedFields={this.props.unusedFields}
-                            getFieldName={this.props.getFieldName}
-                        />
+                    getId={(fieldEntry) => fieldEntry.name}
+                    onReorder={this.props.onSortChange}
+                    renderItem={(fieldEntry, {itemProps, handleProps}) => (
+                        <div
+                            {...itemProps}
+                            {...handleProps}
+                            className={classNames(itemProps.className, 'mt-1')}
+                        >
+                            <ProfileFieldTemplate
+                                vocabularies={this.props.customVocabularies}
+                                group={this.props.group}
+                                selectedField={this.props.selectedField}
+                                systemRequiredFields={this.props.systemRequiredFields}
+                                fieldEntry={fieldEntry}
+                                fields={this.props.fields}
+                                insertField={this.props.insertField}
+                                onClick={this.props.onClick}
+                                removeField={this.props.removeField}
+                                unusedFields={this.props.unusedFields}
+                                getFieldName={this.props.getFieldName}
+                            />
+                        </div>
                     )}
-                    options={{
-                        distance: 10,
-                        onSortEnd: ({
-                            oldIndex,
-                            newIndex
-                        }) => {
-                            const itemsSorted = arrayMove(this.props.fields, oldIndex, newIndex);
-
-                            this.props.onSortChange(itemsSorted);
-                        }
-                    }}
                 />
             </List.Group>
         );

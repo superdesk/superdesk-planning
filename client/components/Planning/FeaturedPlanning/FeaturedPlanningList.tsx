@@ -143,10 +143,6 @@ class FeaturedPlanningListComponent extends React.PureComponent<IProps> {
                                                 items={this.props.items}
                                                 getListElement={this.renderItem}
                                                 useCustomStyle={true}
-                                                lockAxis="y"
-                                                lockToContainerEdges={true}
-                                                distance={5}
-                                                helperClass="FeatureListDraggableItem"
                                             />
                                         )
                                     }
