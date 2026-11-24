@@ -1,5 +1,6 @@
 /* eslint-disable react/no-multi-comp */
 import React from 'react';
+import {get} from 'lodash';
 
 import {IVocabularyItem} from 'superdesk-api';
 
@@ -81,12 +82,13 @@ registerEditorField(
         field: 'priority',
         allowMultiple: false,
         valueAsString: true,
+        required: props.schema?.required,
         getId: (item: any) => item.qcode,
         getLabel: (item: any) => item.name,
         getOptions: () => [],
         valueAdapter: {
             getValue: (item: any, field: string) => {
-                const value = item[field];
+                const value = get(item, field);
 
                 return (value !== null && value !== undefined && value !== '') ? [value] : [];
             },
@@ -125,12 +127,13 @@ registerEditorField(
         field: 'urgency',
         allowMultiple: false,
         valueAsString: true,
+        required: props.schema?.required,
         getId: (item: any) => item.qcode,
         getLabel: (item: any) => item.name,
         getOptions: () => [],
         valueAdapter: {
             getValue: (item, field) => {
-                const value = item[field];
+                const value = get(item, field);
 
                 return (value !== null && value !== undefined && value !== '') ? [value] : [];
             },
@@ -181,6 +184,7 @@ registerEditorField(
         return {
             field: 'anpa_category',
             label: superdeskApi.localization.gettext('ANPA Category'),
+            required: props.schema?.required,
             allowMultiple: !(props.singleSelect ?? (vocabulary.selection_type !== 'multi selection')),
             getId: (item: IVocabularyItem) => item.qcode,
             getLabel: (item: IVocabularyItem) => (

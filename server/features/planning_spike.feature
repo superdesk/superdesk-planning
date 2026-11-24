@@ -35,10 +35,7 @@ Feature: Planning Spike
                     "internal_note": "Cover something please!"
                 },
                 "workflow_status": "draft",
-                "news_coverage_status": {
-                    "qcode": "ncostat:int",
-                    "name": "Coverage intended"
-                }
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"}
             }]
 
         }]
@@ -65,11 +62,17 @@ Feature: Planning Spike
             "revert_state": "draft"
         }
         """
-        When we get "/planning_history?where={\"planning_id\": \"#planning._id#\"}"
-        Then we get list with 1 items
+        When we get "/planning_history?where={\"item_id\": \"#planning._id#\"}"
+        Then we get list with 2 items
         """
         {"_items": [{
-            "planning_id": "#planning._id#",
+            "item_id": "#planning._id#",
+            "item_type": "planning",
+            "operation": "create",
+            "update": {"state": "draft"}
+        }, {
+            "item_id": "#planning._id#",
+            "item_type": "planning",
             "operation": "spiked",
             "update": {"state" : "spiked", "revert_state": "draft"}
             }
@@ -109,11 +112,17 @@ Feature: Planning Spike
             "state": "draft"
         }
         """
-        When we get "/planning_history?where={\"planning_id\": \"#planning._id#\"}"
-        Then we get list with 1 items
+        When we get "/planning_history?where={\"item_id\": \"#planning._id#\"}"
+        Then we get list with 2 items
         """
         {"_items": [{
-            "planning_id": "#planning._id#",
+            "item_id": "#planning._id#",
+            "item_type": "planning",
+            "operation": "create",
+            "update": {"state": "spiked"}
+        }, {
+            "item_id": "#planning._id#",
+            "item_type": "planning",
             "operation": "unspiked",
             "update": {"state" : "draft"}}
         ]}
@@ -250,6 +259,7 @@ Feature: Planning Spike
         When we patch "/planning/#planning._id#"
         """
         {"coverages": [{
+            "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
             "planning": {
                 "ednote": "test coverage, I want 250 words",
                 "headline": "test headline",
@@ -334,6 +344,7 @@ Feature: Planning Spike
         When we patch "/planning/#planning._id#"
         """
         {"coverages": [{
+            "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
             "planning": {
                 "ednote": "test coverage, I want 250 words",
                 "headline": "test headline",

@@ -32,8 +32,8 @@ Feature: Assignment with multiple linked content
                     "desk": "#desks._id#",
                     "user": "#CONTEXT_USER_ID#"
                 },
-                "news_coverage_status": {"qcode": "ncostat:int"},
-                "workflow_status": "assigned"
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
+                "workflow_status": "active"
             }, {
                 "coverage_id": "txt-multi",
                 "planning": {
@@ -45,8 +45,8 @@ Feature: Assignment with multiple linked content
                     "desk": "#desks._id#",
                     "user": "#CONTEXT_USER_ID#"
                 },
-                "news_coverage_status": {"qcode": "ncostat:int"},
-                "workflow_status": "assigned"
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
+                "workflow_status": "active"
             }]
         }]
         """

@@ -5,7 +5,7 @@ from bson import ObjectId
 
 from superdesk.core.resources import AsyncResourceService
 from superdesk.utc import utcnow
-from planning.types import EventResourceModel, PlanningResourceModel, AssignmentResourceModel
+from planning.types import UnifiedPlanningResource, AssignmentResourceModel
 from planning.tests import TestCase
 
 
@@ -22,9 +22,9 @@ class FixAnpaCategorySchemeTestCase(TestCase):
         self.assertEqual(set([item["_id"] async for item in self.data_update.iterate_items(service)]), item_ids)
 
     async def test_upgrade_events(self):
-        service = EventResourceModel.get_service()
+        service = UnifiedPlanningResource.get_service()
         dates = {"start": now, "end": now + timedelta(hours=1)}
-        self.app.data.insert(
+        await self.app.data.insert_async(
             "events",
             [
                 {"_id": "e1", "dates": dates},
@@ -42,7 +42,7 @@ class FixAnpaCategorySchemeTestCase(TestCase):
         )
 
         await self.assertItemsToFix(service, {"e2", "e3"})
-        await self.data_update._fix_events()
+        await self.data_update._fix_unified_planning()
         await self.assertItemsToFix(service, set())
         events = await service.get_all_map_raw()
         self.assertDictContains(events["e2"], {"anpa_category": [{"qcode": "a", "name": "A", "scheme": None}]})
@@ -58,8 +58,8 @@ class FixAnpaCategorySchemeTestCase(TestCase):
         )
 
     async def test_upgrade_planning(self):
-        service = PlanningResourceModel.get_service()
-        self.app.data.insert(
+        service = UnifiedPlanningResource.get_service()
+        await self.app.data.insert_async(
             "planning",
             [
                 {"_id": "p1", "planning_date": now},
@@ -75,6 +75,11 @@ class FixAnpaCategorySchemeTestCase(TestCase):
                     "coverages": [
                         {
                             "coverage_id": "c1",
+                            "news_coverage_status": {
+                                "qcode": "ncostat:int",
+                                "name": "coverage intended",
+                                "label": "Planned",
+                            },
                             "planning": {
                                 "anpa_category": [{"qcode": "b", "name": "B", "scheme": "categories"}],
                             },
@@ -87,6 +92,11 @@ class FixAnpaCategorySchemeTestCase(TestCase):
                     "coverages": [
                         {
                             "coverage_id": "c2",
+                            "news_coverage_status": {
+                                "qcode": "ncostat:int",
+                                "name": "coverage intended",
+                                "label": "Planned",
+                            },
                             "planning": {
                                 "anpa_category": [{"qcode": "c", "name": "C", "scheme": "categories"}],
                             },
@@ -97,7 +107,7 @@ class FixAnpaCategorySchemeTestCase(TestCase):
         )
 
         await self.assertItemsToFix(service, {"p2", "p3", "p4"})
-        await self.data_update._fix_planning()
+        await self.data_update._fix_unified_planning()
         await self.assertItemsToFix(service, set())
 
         planning = await service.get_all_map_raw()

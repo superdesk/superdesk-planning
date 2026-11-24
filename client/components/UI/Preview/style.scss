@@ -1,4 +1,10 @@
 .sd-text__expandable-link {
     cursor: pointer;
     user-select: none;
+    color: var(--color-interactive-default);
+    text-decoration: underline;
+
+    &:hover {
+        text-decoration: none;
+    }
 }

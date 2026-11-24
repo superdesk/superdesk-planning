@@ -8,9 +8,14 @@
 # AUTHORS and LICENSE files distributed with this source code, or
 # at https://www.sourcefabric.org/superdesk/license
 
-DEFAULT_ADVANCED_SEARCH_PROFILE = {
-    "name": "advanced_search",
-    "editor": {
+from planning.types import PlanningProfileResource, PlanningProfileType, DEFAULT_PROFILE_ID
+
+
+DEFAULT_ADVANCED_SEARCH_PROFILE = PlanningProfileResource(
+    id=DEFAULT_PROFILE_ID,
+    name=PlanningProfileType.ADVANCED_SEARCH.value,
+    item_type=PlanningProfileType.ADVANCED_SEARCH,
+    editor={
         "event": {
             # Common Fields
             "full_text": {
@@ -160,6 +165,34 @@ DEFAULT_ADVANCED_SEARCH_PROFILE = {
             "location": {
                 "enabled": True,
                 "index": 4,
+                "group": "events",
+                "search_enabled": True,
+                "filter_enabled": True,
+            },
+            "no_coverage": {
+                "enabled": True,
+                "index": 5,
+                "group": "events",
+                "search_enabled": True,
+                "filter_enabled": True,
+            },
+            "with_coverage": {
+                "enabled": True,
+                "index": 6,
+                "group": "events",
+                "search_enabled": True,
+                "filter_enabled": True,
+            },
+            "g2_content_type": {
+                "enabled": True,
+                "index": 7,
+                "group": "events",
+                "search_enabled": True,
+                "filter_enabled": True,
+            },
+            "coverage_assignment_status": {
+                "enabled": True,
+                "index": 8,
                 "group": "events",
                 "search_enabled": True,
                 "filter_enabled": True,
@@ -318,44 +351,51 @@ DEFAULT_ADVANCED_SEARCH_PROFILE = {
                 "search_enabled": True,
                 "filter_enabled": True,
             },
-            "g2_content_type": {
+            "with_coverage": {
                 "enabled": True,
                 "index": 4,
                 "group": "planning",
                 "search_enabled": True,
                 "filter_enabled": True,
             },
-            "urgency": {
+            "g2_content_type": {
                 "enabled": True,
                 "index": 5,
                 "group": "planning",
                 "search_enabled": True,
                 "filter_enabled": True,
             },
+            "urgency": {
+                "enabled": True,
+                "index": 6,
+                "group": "planning",
+                "search_enabled": True,
+                "filter_enabled": True,
+            },
             "coverage_assignment_status": {
-                "enabled": True,
-                "index": 6,
-                "group": "planning",
-                "search_enabled": True,
-                "filter_enabled": True,
-            },
-            "ad_hoc_planning": {
-                "enabled": True,
-                "index": 6,
-                "group": "planning",
-                "search_enabled": True,
-                "filter_enabled": True,
-            },
-            "featured": {
                 "enabled": True,
                 "index": 7,
                 "group": "planning",
                 "search_enabled": True,
                 "filter_enabled": True,
             },
-            "include_scheduled_updates": {
+            "ad_hoc_planning": {
+                "enabled": True,
+                "index": 7,
+                "group": "planning",
+                "search_enabled": True,
+                "filter_enabled": True,
+            },
+            "featured": {
                 "enabled": True,
                 "index": 8,
+                "group": "planning",
+                "search_enabled": True,
+                "filter_enabled": True,
+            },
+            "include_scheduled_updates": {
+                "enabled": True,
+                "index": 9,
                 "group": "planning",
                 "search_enabled": True,
                 "filter_enabled": True,
@@ -508,6 +548,34 @@ DEFAULT_ADVANCED_SEARCH_PROFILE = {
                 "search_enabled": True,
                 "filter_enabled": True,
             },
+            "no_coverage": {
+                "enabled": True,
+                "index": 2,
+                "group": "planning",
+                "search_enabled": True,
+                "filter_enabled": True,
+            },
+            "with_coverage": {
+                "enabled": True,
+                "index": 3,
+                "group": "planning",
+                "search_enabled": True,
+                "filter_enabled": True,
+            },
+            "g2_content_type": {
+                "enabled": True,
+                "index": 4,
+                "group": "planning",
+                "search_enabled": True,
+                "filter_enabled": True,
+            },
+            "coverage_assignment_status": {
+                "enabled": True,
+                "index": 5,
+                "group": "planning",
+                "search_enabled": True,
+                "filter_enabled": True,
+            },
         },
         "assignments": {
             # Common Fields
@@ -526,5 +594,4 @@ DEFAULT_ADVANCED_SEARCH_PROFILE = {
             "subject": {"enabled": False},
         },
     },
-    "schema": {},
-}
+)

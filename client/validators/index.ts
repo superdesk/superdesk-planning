@@ -171,6 +171,7 @@ export const validators = {
         place: [formProfile],
         reference: [formProfile],
         related_plannings: [formProfile],
+        coverages: [planningValidators.validateCoverages],
     },
     planning: {
         planning_date: [formProfile, planningValidators.validatePlanningScheduleDate],
@@ -202,6 +203,7 @@ export const validators = {
         slugline: [formProfile],
         scheduled_updates: [planningValidators.validateScheduledUpdatesDate],
         language: [formProfile],
+        anpa_category: [formProfile],
     },
     assignment: {
         _all: [validateAssignment],

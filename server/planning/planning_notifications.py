@@ -13,7 +13,8 @@ import logging
 
 from quart_babel import gettext as _
 
-from superdesk.core import get_app_config, get_current_app
+from superdesk.core import get_app_config, get_current_app, get_config
+from superdesk.core.emails import send_email_async, EmailAttachment
 from superdesk.resource_fields import ID_FIELD
 from superdesk.flask import render_template
 
@@ -23,11 +24,12 @@ from jinja2 import Template, TemplateNotFound
 from superdesk.errors import SuperdeskApiError
 from superdesk.celery_app import celery
 from planning.common import WORKFLOW_STATE, get_assignment_acceptance_email_address
-from superdesk.emails import send_email
-from flask_mail import Attachment
 from apps.archive.common import get_user
-from planning.common import get_assginment_name
+from planning.common import get_assginment_name, get_coverage_type_name
 from superdesk.preferences import get_user_notification_preferences
+from superdesk.utc import utc_to_local
+
+from planning.types.unified import UnifiedPlanningResource, CoverageItem
 
 try:
     from slackclient import SlackClient
@@ -205,6 +207,50 @@ class PlanningNotifications:
     async def _notify_email(self, target_user, contact_id, source, meta_message, data):
         await _send_user_email(target_user, contact_id, source, meta_message, data)
 
+    async def on_coverage_updated(
+        self, item: UnifiedPlanningResource, original_coverage: CoverageItem, updated_coverage: CoverageItem
+    ) -> None:
+        if not updated_coverage.assigned_to:
+            # There is no one to notify
+            return
+
+        target_user = updated_coverage.assigned_to.user
+        target_desk = updated_coverage.assigned_to.desk
+
+        contact_id = updated_coverage.assigned_to.contact
+
+        # If the internal note has changed send a notification, except if it's been cancelled
+        if (
+            updated_coverage.planning.internal_note != original_coverage.planning.internal_note
+            and updated_coverage.news_coverage_status.qcode != "ncostat:notint"
+        ):
+            await PlanningNotifications().notify_assignment(
+                coverage_status=updated_coverage.workflow_status,
+                target_desk=target_desk if target_user is None else None,
+                target_user=target_user,
+                contact_id=contact_id,
+                message="assignment_internal_note_msg",
+                coverage_type=get_coverage_type_name(updated_coverage.planning.g2_content_type),
+                slugline=updated_coverage.planning.slugline,
+                internal_note=updated_coverage.planning.internal_note,
+            )
+
+        # If the scheduled time for the coverage changes
+        if updated_coverage.planning.scheduled.strftime("%c") != original_coverage.planning.scheduled.strftime("%c"):
+            await PlanningNotifications().notify_assignment(
+                coverage_status=updated_coverage.workflow_status,
+                target_desk=target_desk if target_user is None else None,
+                target_user=target_user,
+                contact_id=contact_id,
+                message="assignment_due_time_msg",
+                due=utc_to_local(
+                    get_config(str, "DEFAULT_TIMEZONE"),
+                    updated_coverage.planning.scheduled,
+                ).strftime("%c"),
+                coverage_type=get_coverage_type_name(updated_coverage.planning.g2_content_type),
+                slugline=updated_coverage.planning.slugline,
+            )
+
 
 def _get_slack_client(token):
     return SlackClient(token=token)
@@ -348,7 +394,7 @@ async def _send_user_email(user_id, contact_id, source, meta_message, data):
             event_file = superdesk.get_resource_service("events_files").find_one(req=None, _id=file_id)
             media = app.media.get(event_file["media"], resource="events_files")
             fp = media.read()
-            attachments.append(Attachment(filename=media.name, content_type=media.content_type, data=fp))
+            attachments.append(EmailAttachment(filename=media.name, content_type=media.content_type, data=fp))
 
     if data.get("assignment") and (data["assignment"].get("planning", {})).get("files"):
         for file_id in data["assignment"]["planning"]["files"]:
@@ -357,7 +403,7 @@ async def _send_user_email(user_id, contact_id, source, meta_message, data):
             if assignment_file:
                 media = app.media.get(assignment_file["media"], resource="planning_files")
                 fp = media.read()
-                attachments.append(Attachment(filename=media.name, content_type=media.content_type, data=fp))
+                attachments.append(EmailAttachment(filename=media.name, content_type=media.content_type, data=fp))
             else:
                 logger.error(
                     "File {} attached to assignment {} not found".format(file_id, data["assignment"]["assignment_id"])
@@ -370,7 +416,7 @@ async def _send_user_email(user_id, contact_id, source, meta_message, data):
         if xmp_file:
             media = app.media.get(xmp_file["media"], resource="planning_files")
             fp = media.read()
-            attachments.append(Attachment(filename=media.name, content_type=media.content_type, data=fp))
+            attachments.append(EmailAttachment(filename=media.name, content_type=media.content_type, data=fp))
         else:
             logger.error(
                 "XMP File {} attached to assignment {} not found".format(
@@ -382,9 +428,9 @@ async def _send_user_email(user_id, contact_id, source, meta_message, data):
         ics = data["assignment"]["planning"]["ics_data"]
         if ics:
             name = get_assginment_name(data.get("assignment"))
-            attachments.append(Attachment(filename=name, content_type="text/calendar", data=ics))
+            attachments.append(EmailAttachment(filename=name, content_type="text/calendar", data=ics))
 
-    await send_email(
+    await send_email_async(
         subject=data["subject"],
         sender=admins[0],
         recipients=[email_address],

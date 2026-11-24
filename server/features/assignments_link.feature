@@ -1,5 +1,12 @@
 Feature: Assignment link
     Background: Initial setup
+        Given "users"
+        """
+        [
+            {"_id": "507f191e810c19729de870eb", "name": "test user", "email": "test-user@example.com", "username": "test_user"},
+            {"_id": "54fe3b8c10245412eac572bd", "name": "other user", "email": "other-user@example.com", "username": "other_test_user"}
+        ]
+        """
         Given the "validators"
         """
         [
@@ -55,6 +62,7 @@ Feature: Assignment link
         """
         {
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "planning": {
                     "ednote": "test coverage, I want 250 words",
                     "slugline": "test slugline"
@@ -109,11 +117,11 @@ Feature: Assignment link
         """
         {"_items": [
             {
-                "assignment_id": "#firstassignment#",
+                "item_id": "#firstassignment#",
                 "operation": "create"
             },
             {
-                "assignment_id": "#firstassignment#",
+                "item_id": "#firstassignment#",
                 "operation": "content_link"
             }
         ]}
@@ -150,13 +158,14 @@ Feature: Assignment link
         """
         {
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "planning": {
                     "ednote": "test coverage, I want 250 words",
                     "headline": "test headline",
                     "slugline": "test slugline"
                 },
                 "assigned_to": {
-                    "desk": "#desk._id#",
+                    "desk": "#desks._id#",
                     "user": "#CONTEXT_USER_ID#",
                     "state": "in_progress"
                 }
@@ -180,24 +189,6 @@ Feature: Assignment link
 
     @auth
     Scenario: Content item must not have an existing delivery record
-        Given "vocabularies"
-        """
-        [{
-            "_id": "newscoveragestatus",
-            "display_name": "News Coverage Status",
-            "type": "manageable",
-            "unique_field": "qcode",
-            "items": [
-                {"is_active": true, "qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
-                {"is_active": true, "qcode": "ncostat:notdec", "name": "coverage not decided yet",
-                    "label": "On merit"},
-                {"is_active": true, "qcode": "ncostat:notint", "name": "coverage not intended",
-                    "label": "Not planned"},
-                {"is_active": true, "qcode": "ncostat:onreq", "name": "coverage upon request",
-                    "label": "On request"}
-            ]
-        }]
-        """
         When we post to "/archive"
         """
         [{
@@ -234,9 +225,7 @@ Feature: Assignment link
                     "user": "#CONTEXT_USER_ID#"
                 },
                 "workflow_status": "active",
-                "news_coverage_status": {
-                    "qcode": "ncostat:int"
-                }
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"}
             }]
         }
         """
@@ -279,9 +268,7 @@ Feature: Assignment link
                         "assignment_id": "#firstassignment#"
                     },
                     "workflow_status": "active",
-                    "news_coverage_status": {
-                        "qcode": "ncostat:int"
-                    }
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"}
                 },
                 {
                     "planning": {
@@ -294,9 +281,7 @@ Feature: Assignment link
                         "user": "#CONTEXT_USER_ID#"
                     },
                     "workflow_status": "active",
-                    "news_coverage_status": {
-                        "qcode": "ncostat:int"
-                    }
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"}
                 }
             ]
         }
@@ -345,6 +330,7 @@ Feature: Assignment link
         """
         {
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "planning": {
                     "ednote": "test coverage, I want 250 words",
                     "headline": "test headline",
@@ -470,6 +456,7 @@ Feature: Assignment link
         """
         {
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "planning": {
                     "ednote": "test coverage, I want 250 words",
                     "headline": "test headline",
@@ -587,6 +574,7 @@ Feature: Assignment link
         """
         {
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "planning": {
                     "ednote": "test coverage, I want 250 words",
                     "headline": "test headline",
@@ -765,6 +753,7 @@ Feature: Assignment link
         """
         {
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "planning": {
                     "ednote": "test coverage, I want 250 words",
                     "headline": "test headline",
@@ -837,6 +826,7 @@ Feature: Assignment link
         """
         {
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "planning": {
                     "ednote": "test coverage, I want 250 words",
                     "slugline": "test slugline"
@@ -925,6 +915,7 @@ Feature: Assignment link
         """
         {
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "planning": {
                     "ednote": "test coverage, I want 250 words",
                     "headline": "test headline",
@@ -1053,33 +1044,6 @@ Feature: Assignment link
         """
         [{"name": "Sports", "content_expiry": 60}]
         """
-        And "vocabularies"
-        """
-        [{
-            "_id": "newscoveragestatus",
-            "display_name": "News Coverage Status",
-            "type": "manageable",
-            "unique_field": "qcode",
-            "items": [
-                {"is_active": true, "qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
-                {"is_active": true, "qcode": "ncostat:notdec", "name": "coverage not decided yet",
-                    "label": "On merit"},
-                {"is_active": true, "qcode": "ncostat:notint", "name": "coverage not intended",
-                    "label": "Not planned"},
-                {"is_active": true, "qcode": "ncostat:onreq", "name": "coverage upon request",
-                    "label": "On request"}
-            ]
-        }, {
-              "_id": "g2_content_type",
-              "display_name": "Coverage content types",
-              "type": "manageable",
-              "unique_field": "qcode",
-              "selection_type": "do not show",
-              "items": [
-                  {"is_active": true, "name": "Text", "qcode": "text", "content item type": "text"}
-              ]
-        }]
-        """
         When we post to "/archive" with success
         """
         [{"guid": "123", "type": "text", "headline": "test", "state": "fetched",
@@ -1166,9 +1130,7 @@ Feature: Assignment link
             "coverages": [
                 {
                     "workflow_status": "draft",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "slugline": "test slugline",
@@ -1188,7 +1150,7 @@ Feature: Assignment link
                 "slugline": "test slugline",
                 "scheduled": "2029-10-12T14:00:00.000"
             },
-            "news_coverage_status": {"qcode": "ncostat:int"},
+            "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
             "assigned_to": {
                 "desk": "#desks._id#",
                 "user": "#CONTEXT_USER_ID#",
@@ -1416,16 +1378,14 @@ Feature: Assignment link
             "coverages": [
                 {
                     "workflow_status": "draft",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
                         "slugline": "test slugline"
                     },
                     "assigned_to": {
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb",
                         "state": "draft"
                     }
@@ -1455,7 +1415,7 @@ Feature: Assignment link
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb",
                         "state": "draft"
                     }
@@ -1475,9 +1435,7 @@ Feature: Assignment link
                 {
                     "coverage_id": "#firstcoverage#",
                     "workflow_status": "draft",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -1486,20 +1444,18 @@ Feature: Assignment link
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb"
                     },
                     "scheduled_updates": [{
                         "assigned_to": {
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
                             "state": "draft"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "draft",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-27T14:00:00.000Z"
@@ -1507,15 +1463,13 @@ Feature: Assignment link
                     },
                     {
                         "assigned_to": {
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
                             "state": "draft"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "draft",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-28T14:00:00+0000"
@@ -1552,13 +1506,13 @@ Feature: Assignment link
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb"
                     },
                     "scheduled_updates": [{
                         "assigned_to": {
                             "assignment_id": "#firstscheduledassignment#",
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
                             "state": "draft"
                         },
@@ -1575,7 +1529,7 @@ Feature: Assignment link
                     {
                         "assigned_to": {
                             "assignment_id": "#secondscheduledassignment#",
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
                             "state": "draft"
                         },
@@ -1600,9 +1554,7 @@ Feature: Assignment link
                 {
                     "coverage_id": "#firstcoverage#",
                     "workflow_status": "active",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -1611,22 +1563,20 @@ Feature: Assignment link
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb"
                     },
                     "scheduled_updates": [{
                         "scheduled_update_id": "#firstscheduled#",
                         "assigned_to": {
                             "assignment_id": "#firstscheduledassignment#",
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
-                            "state": "active"
+                            "state": "assigned"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "active",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-27T14:00:00.000Z"
@@ -1636,15 +1586,13 @@ Feature: Assignment link
                         "scheduled_update_id": "#secondscheduled#",
                         "assigned_to": {
                             "assignment_id": "#secondscheduledassignment#",
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
-                            "state": "active"
+                            "state": "assigned"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "active",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-28T14:00:00+0000"
@@ -1703,16 +1651,14 @@ Feature: Assignment link
             "coverages": [
                 {
                     "workflow_status": "draft",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
                         "slugline": "test slugline"
                     },
                     "assigned_to": {
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb",
                         "state": "draft"
                     }
@@ -1742,7 +1688,7 @@ Feature: Assignment link
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb",
                         "state": "draft"
                     }
@@ -1762,9 +1708,7 @@ Feature: Assignment link
                 {
                     "coverage_id": "#firstcoverage#",
                     "workflow_status": "draft",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -1773,20 +1717,18 @@ Feature: Assignment link
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb"
                     },
                     "scheduled_updates": [{
                         "assigned_to": {
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
                             "state": "draft"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "draft",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-27T14:00:00.000Z"
@@ -1794,15 +1736,13 @@ Feature: Assignment link
                     },
                     {
                         "assigned_to": {
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
                             "state": "draft"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "draft",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-28T14:00:00+0000"
@@ -1839,13 +1779,13 @@ Feature: Assignment link
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb"
                     },
                     "scheduled_updates": [{
                         "assigned_to": {
                             "assignment_id": "#firstscheduledassignment#",
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
                             "state": "draft"
                         },
@@ -1862,7 +1802,7 @@ Feature: Assignment link
                     {
                         "assigned_to": {
                             "assignment_id": "#secondscheduledassignment#",
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
                             "state": "draft"
                         },
@@ -1887,9 +1827,7 @@ Feature: Assignment link
                 {
                     "coverage_id": "#firstcoverage#",
                     "workflow_status": "active",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -1898,22 +1836,20 @@ Feature: Assignment link
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb"
                     },
                     "scheduled_updates": [{
                         "scheduled_update_id": "#firstscheduled#",
                         "assigned_to": {
                             "assignment_id": "#firstscheduledassignment#",
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
-                            "state": "active"
+                            "state": "assigned"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "active",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-27T14:00:00.000Z"
@@ -1923,15 +1859,13 @@ Feature: Assignment link
                         "scheduled_update_id": "#secondscheduled#",
                         "assigned_to": {
                             "assignment_id": "#secondscheduledassignment#",
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
-                            "state": "active"
+                            "state": "assigned"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "active",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-28T14:00:00+0000"
@@ -2017,16 +1951,14 @@ Feature: Assignment link
             "coverages": [
                 {
                     "workflow_status": "draft",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
                         "slugline": "test slugline"
                     },
                     "assigned_to": {
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb",
                         "state": "draft"
                     }
@@ -2056,7 +1988,7 @@ Feature: Assignment link
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb",
                         "state": "draft"
                     }
@@ -2076,9 +2008,7 @@ Feature: Assignment link
                 {
                     "coverage_id": "#firstcoverage#",
                     "workflow_status": "draft",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -2087,20 +2017,18 @@ Feature: Assignment link
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb"
                     },
                     "scheduled_updates": [{
                         "assigned_to": {
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
                             "state": "draft"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "draft",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-27T14:00:00.000Z"
@@ -2108,15 +2036,13 @@ Feature: Assignment link
                     },
                     {
                         "assigned_to": {
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
                             "state": "draft"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "draft",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-28T14:00:00+0000"
@@ -2153,13 +2079,13 @@ Feature: Assignment link
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb"
                     },
                     "scheduled_updates": [{
                         "assigned_to": {
                             "assignment_id": "#firstscheduledassignment#",
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
                             "state": "draft"
                         },
@@ -2176,7 +2102,7 @@ Feature: Assignment link
                     {
                         "assigned_to": {
                             "assignment_id": "#secondscheduledassignment#",
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
                             "state": "draft"
                         },
@@ -2201,9 +2127,7 @@ Feature: Assignment link
                 {
                     "coverage_id": "#firstcoverage#",
                     "workflow_status": "active",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -2212,22 +2136,20 @@ Feature: Assignment link
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb"
                     },
                     "scheduled_updates": [{
                         "scheduled_update_id": "#firstscheduled#",
                         "assigned_to": {
                             "assignment_id": "#firstscheduledassignment#",
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
-                            "state": "active"
+                            "state": "assigned"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "active",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-27T14:00:00.000Z"
@@ -2237,15 +2159,13 @@ Feature: Assignment link
                         "scheduled_update_id": "#secondscheduled#",
                         "assigned_to": {
                             "assignment_id": "#secondscheduledassignment#",
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
-                            "state": "active"
+                            "state": "assigned"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "active",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-28T14:00:00+0000"
@@ -2346,16 +2266,14 @@ Feature: Assignment link
             "coverages": [
                 {
                     "workflow_status": "draft",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
                         "slugline": "test slugline"
                     },
                     "assigned_to": {
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb",
                         "state": "draft"
                     }
@@ -2385,7 +2303,7 @@ Feature: Assignment link
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb",
                         "state": "draft"
                     }
@@ -2405,9 +2323,7 @@ Feature: Assignment link
                 {
                     "coverage_id": "#firstcoverage#",
                     "workflow_status": "draft",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -2416,7 +2332,7 @@ Feature: Assignment link
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb"
                     },
                     "scheduled_updates": [{
@@ -2427,9 +2343,7 @@ Feature: Assignment link
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "draft",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-27T14:00:00.000Z"
@@ -2437,15 +2351,13 @@ Feature: Assignment link
                     },
                     {
                         "assigned_to": {
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
                             "state": "draft"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "draft",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-28T14:00:00+0000"
@@ -2482,7 +2394,7 @@ Feature: Assignment link
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb"
                     },
                     "scheduled_updates": [{
@@ -2505,7 +2417,7 @@ Feature: Assignment link
                     {
                         "assigned_to": {
                             "assignment_id": "#secondscheduledassignment#",
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
                             "state": "draft"
                         },
@@ -2530,9 +2442,7 @@ Feature: Assignment link
                 {
                     "coverage_id": "#firstcoverage#",
                     "workflow_status": "active",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -2541,7 +2451,7 @@ Feature: Assignment link
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb"
                     },
                     "scheduled_updates": [{
@@ -2550,13 +2460,11 @@ Feature: Assignment link
                             "assignment_id": "#firstscheduledassignment#",
                             "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
-                            "state": "active"
+                            "state": "assigned"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "active",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-27T14:00:00.000Z"
@@ -2566,15 +2474,13 @@ Feature: Assignment link
                         "scheduled_update_id": "#secondscheduled#",
                         "assigned_to": {
                             "assignment_id": "#secondscheduledassignment#",
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
-                            "state": "active"
+                            "state": "assigned"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "active",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-28T14:00:00+0000"
@@ -2673,16 +2579,14 @@ Feature: Assignment link
             "coverages": [
                 {
                     "workflow_status": "draft",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
                         "slugline": "test slugline"
                     },
                     "assigned_to": {
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb",
                         "state": "draft"
                     }
@@ -2712,7 +2616,7 @@ Feature: Assignment link
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb",
                         "state": "draft"
                     }
@@ -2732,9 +2636,7 @@ Feature: Assignment link
                 {
                     "coverage_id": "#firstcoverage#",
                     "workflow_status": "draft",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -2743,7 +2645,7 @@ Feature: Assignment link
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb"
                     },
                     "scheduled_updates": [{
@@ -2754,9 +2656,7 @@ Feature: Assignment link
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "draft",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-27T14:00:00.000Z"
@@ -2764,15 +2664,13 @@ Feature: Assignment link
                     },
                     {
                         "assigned_to": {
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
                             "state": "draft"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "draft",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-28T14:00:00+0000"
@@ -2809,7 +2707,7 @@ Feature: Assignment link
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb"
                     },
                     "scheduled_updates": [{
@@ -2832,7 +2730,7 @@ Feature: Assignment link
                     {
                         "assigned_to": {
                             "assignment_id": "#secondscheduledassignment#",
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
                             "state": "draft"
                         },
@@ -2857,9 +2755,7 @@ Feature: Assignment link
                 {
                     "coverage_id": "#firstcoverage#",
                     "workflow_status": "active",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -2868,7 +2764,7 @@ Feature: Assignment link
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb"
                     },
                     "scheduled_updates": [{
@@ -2877,13 +2773,11 @@ Feature: Assignment link
                             "assignment_id": "#firstscheduledassignment#",
                             "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
-                            "state": "active"
+                            "state": "assigned"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "active",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-27T14:00:00.000Z"
@@ -2893,15 +2787,13 @@ Feature: Assignment link
                         "scheduled_update_id": "#secondscheduled#",
                         "assigned_to": {
                             "assignment_id": "#secondscheduledassignment#",
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
-                            "state": "active"
+                            "state": "assigned"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "active",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-28T14:00:00+0000"
@@ -3015,16 +2907,14 @@ Feature: Assignment link
             "coverages": [
                 {
                     "workflow_status": "draft",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
                         "slugline": "test slugline"
                     },
                     "assigned_to": {
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb",
                         "state": "draft"
                     }
@@ -3054,7 +2944,7 @@ Feature: Assignment link
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb",
                         "state": "draft"
                     }
@@ -3074,9 +2964,7 @@ Feature: Assignment link
                 {
                     "coverage_id": "#firstcoverage#",
                     "workflow_status": "draft",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -3085,7 +2973,7 @@ Feature: Assignment link
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb"
                     },
                     "scheduled_updates": [{
@@ -3096,9 +2984,7 @@ Feature: Assignment link
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "draft",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-27T14:00:00.000Z"
@@ -3106,15 +2992,13 @@ Feature: Assignment link
                     },
                     {
                         "assigned_to": {
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
                             "state": "draft"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "draft",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-28T14:00:00+0000"
@@ -3151,7 +3035,7 @@ Feature: Assignment link
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb"
                     },
                     "scheduled_updates": [{
@@ -3174,7 +3058,7 @@ Feature: Assignment link
                     {
                         "assigned_to": {
                             "assignment_id": "#secondscheduledassignment#",
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
                             "state": "draft"
                         },
@@ -3199,9 +3083,7 @@ Feature: Assignment link
                 {
                     "coverage_id": "#firstcoverage#",
                     "workflow_status": "active",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -3210,7 +3092,7 @@ Feature: Assignment link
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
+                        "desk": "#desks._id#",
                         "user": "507f191e810c19729de870eb"
                     },
                     "scheduled_updates": [{
@@ -3219,13 +3101,11 @@ Feature: Assignment link
                             "assignment_id": "#firstscheduledassignment#",
                             "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
-                            "state": "active"
+                            "state": "assigned"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "active",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-27T14:00:00.000Z"
@@ -3235,15 +3115,13 @@ Feature: Assignment link
                         "scheduled_update_id": "#secondscheduled#",
                         "assigned_to": {
                             "assignment_id": "#secondscheduledassignment#",
-                            "desk": "desk_123",
+                            "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
-                            "state": "active"
+                            "state": "assigned"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "active",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-28T14:00:00+0000"
@@ -3353,6 +3231,7 @@ Feature: Assignment link
         """
         {
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "planning": {
                     "ednote": "text coverage, I want 250 words",
                     "slugline": "test slugline",
@@ -3363,6 +3242,7 @@ Feature: Assignment link
                     "user": "#CONTEXT_USER_ID#"
                 }
             }, {
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "planning": {
                     "ednote": "photo coverage, I want 250 words",
                     "slugline": "test slugline",

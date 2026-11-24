@@ -7,13 +7,15 @@ import {
     IAssignmentPriority,
     ICoverageProvider,
     ICoverageType,
+    IEventFormProfile,
+    IPlanningFormProfile,
     IEventItem,
+    IEventOrPlanningItem,
     IFile,
     IG2ContentType,
     IGenre,
     IInputArrayHocModeOptions,
     IPlanningCoverageItem,
-    IPlanningItem,
     IPlanningNewsCoverageStatus,
 } from '../../interfaces';
 import {IArticle, IDesk, IUser} from 'superdesk-api';
@@ -24,13 +26,14 @@ import * as selectors from '../../selectors';
 import {InputArray} from '../UI/Form';
 import {CoverageEditor, CoverageEditorComponent} from './CoverageEditor';
 import {CoverageAddButton} from './CoverageAddButton';
+import {CoverageAddInlineForm} from './CoverageAddInlineForm';
 import planningActions from '../../actions/planning/api';
 
 
 interface IOwnProps {
     field: string;
     addButtonText?: string; // defaults to 'Add a coverage'
-    item: IPlanningItem;
+    item: IEventOrPlanningItem;
     value: Array<IPlanningCoverageItem>;
     disabled: boolean;
     addNewsItemToPlanning?: IArticle;
@@ -57,6 +60,8 @@ interface IOwnProps {
 }
 
 interface IReduxStateProps {
+    eventProfile: IEventFormProfile;
+    planningProfile: IPlanningFormProfile;
     users: Array<IUser>;
     desks: Array<IDesk>;
     genres: Array<IGenre>;
@@ -88,6 +93,8 @@ const mapStateToProps = (state): IReduxStateProps => ({
     newsCoverageStatus: selectors.general.newsCoverageStatus(state),
     coverageAddAdvancedMode: selectors.general.coverageAddAdvancedMode(state),
     defaultDesk: selectors.general.defaultDesk(state),
+    eventProfile: selectors.forms.eventProfile(state),
+    planningProfile: selectors.forms.planningProfile(state),
 });
 
 const mapDispatchToProps = (dispatch): IReduxDispatchProps => ({
@@ -178,6 +185,8 @@ class CoverageArrayInputComponent extends React.Component<IProps, IState> {
             navigation,
             useLocalNavigation,
             event,
+            eventProfile,
+            planningProfile,
             testId,
             editorType,
             children,
@@ -192,6 +201,20 @@ class CoverageArrayInputComponent extends React.Component<IProps, IState> {
         const {desks, users, coverageAddAdvancedMode} = this.props;
         const language = this.props.item.language;
         const createCoverage = this.createCoverage;
+        const itemProfile = this.props.item.type === 'planning' ? planningProfile : eventProfile;
+        const inlineFormEnabled = itemProfile.editor?.coverages?.inline_form === true;
+        const showInlineForm = inlineFormEnabled && !disabled; // && item.type === 'event';
+        const inlineFormElement = !showInlineForm ? null : (
+            <CoverageAddInlineForm
+                contentTypes={contentTypes}
+                newsCoverageStatus={newsCoverageStatus}
+                desks={desks}
+                users={users}
+                event={item as IEventItem}
+                createCoverage={createCoverage}
+                onAdd={(newCoverages) => onChange(field, [...(value ?? []), ...newCoverages])}
+            />
+        );
 
         return (
             <InputArray
@@ -221,6 +244,7 @@ class CoverageArrayInputComponent extends React.Component<IProps, IState> {
                     editorType: editorType,
                     eventLanguages: event?.languages ?? [],
                     disabled: disabled,
+                    item: item,
                 }}
                 element={CoverageEditor}
                 createCoverage={createCoverage}
@@ -241,6 +265,7 @@ class CoverageArrayInputComponent extends React.Component<IProps, IState> {
                 openCoverageIds={this.state.openCoverageIds}
                 getRef={this.props.getRef}
                 editorType={editorType}
+                inlineFormElement={inlineFormElement}
                 {...props}
             >
                 {children}

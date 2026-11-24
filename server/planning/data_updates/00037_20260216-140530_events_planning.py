@@ -13,28 +13,21 @@ from motor.motor_asyncio import AsyncIOMotorCollection, AsyncIOMotorDatabase
 from superdesk.core.resources import AsyncResourceService
 from superdesk.commands.data_updates import BaseDataUpdate
 
-from planning.types import EventResourceModel, PlanningResourceModel, AssignmentResourceModel
+from planning.types import UnifiedPlanningResource, AssignmentResourceModel
 
 
 class DataUpdate(BaseDataUpdate):
     """Remove ``anpa_category.scheme`` from the database"""
 
-    resource = "events"
+    resource = "unified_planning"
     use_async_resources = True
 
     async def forwards(self, _collection: AsyncIOMotorCollection, _database: AsyncIOMotorDatabase) -> None:
-        await self._fix_events()
-        await self._fix_planning()
+        await self._fix_unified_planning()
         await self._fix_assignments()
 
-    async def _fix_events(self) -> None:
-        service = EventResourceModel.get_service()
-        async for item in self.iterate_items(service):
-            if self._remove_scheme(item):
-                await service.system_update(item["_id"], {"anpa_category": item["anpa_category"]})
-
-    async def _fix_planning(self) -> None:
-        service = PlanningResourceModel.get_service()
+    async def _fix_unified_planning(self) -> None:
+        service = UnifiedPlanningResource.get_service()
         async for item in self.iterate_items(service):
             updates: dict = {}
             if self._remove_scheme(item):
@@ -63,11 +56,9 @@ class DataUpdate(BaseDataUpdate):
             return {"exists": {"field": f"{field_prefix}anpa_category.scheme"}}
 
         query: dict
-        if service.resource_name == "events":
-            query = {"query": {"bool": {"must": _get_query()}}}
-        elif service.resource_name == "assignments":
+        if service.resource_name == "assignments":
             query = {"query": {"bool": {"must": _get_query("planning.")}}}
-        elif service.resource_name == "planning":
+        elif service.resource_name == "unified_planning":
             query = {
                 "query": {
                     "bool": {

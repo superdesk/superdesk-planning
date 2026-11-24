@@ -83,17 +83,18 @@ Feature: Events Reschedule
             "state_reason": "Changed to the next day!"
         }
         """
-        When we get "/events_history"
-        Then we get list with 3 items
+        When we get "/planning_history"
+        Then we get list with 4 items
         """
         {"_items": [
-            {"operation": "reschedule", "event_id": "event1", "update": {
+            {"operation": "create", "item_id": "event1", "item_type": "event", "update": {"state": "scheduled"}},
+            {"operation": "reschedule", "item_id": "event1", "item_type": "event", "update": {
                 "reschedule_to": "#DUPLICATE.id#"
             }},
-            {"operation": "reschedule_from", "event_id": "#DUPLICATE.id#", "update": {
+            {"operation": "reschedule_from", "item_id": "#DUPLICATE.id#", "item_type": "event", "update": {
                 "reschedule_from": "event1"
             }},
-            {"operation": "post", "event_id": "event1"}
+            {"operation": "post", "item_id": "event1", "item_type": "event"}
         ]}
         """
 
@@ -103,25 +104,7 @@ Feature: Events Reschedule
         Given we have sessions "/sessions"
         Given "desks"
         """
-        [{"_id": "desk_123", "name": "Politic Desk"}]
-        """
-        Given "vocabularies"
-        """
-        [{
-          "_id": "newscoveragestatus",
-          "display_name": "News Coverage Status",
-          "type": "manageable",
-          "unique_field": "qcode",
-          "items": [
-              {"is_active": true, "qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
-              {"is_active": true, "qcode": "ncostat:notdec", "name": "coverage not decided yet",
-                  "label": "On merit"},
-              {"is_active": true, "qcode": "ncostat:notint", "name": "coverage not intended",
-                  "label": "Not planned"},
-              {"is_active": true, "qcode": "ncostat:onreq", "name": "coverage upon request",
-                  "label": "On request"}
-          ]
-        }]
+        [{"name": "Politic Desk"}]
         """
         Given "events"
         """
@@ -163,11 +146,7 @@ Feature: Events Reschedule
                     "user": "#CONTEXT_USER_ID#",
                     "state": "assigned"
                 },
-                "news_coverage_status" : {
-                "qcode" : "ncostat:int",
-                "label" : "Planned",
-                "name" : "coverage intended"
-            }
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"}
             }],
             "planning_date": "2016-01-02"
         }]
@@ -236,7 +215,7 @@ Feature: Events Reschedule
             "assigned_to" : {
                 "state" : "cancelled",
                 "user" : "#CONTEXT_USER_ID#",
-                "desk" : "desk_123"
+                "desk" : "#desks._id#"
             },
             "planning" : {
                 "news_coverage_status" : {
@@ -300,7 +279,7 @@ Feature: Events Reschedule
         }]
         """
         Then we get OK response
-        When we post to "/events/#EVENT2._id#/lock" with success
+        When we post to "planning/#EVENT2._id#/lock" with success
         """
         {"lock_action": "reschedule"}
         """
@@ -461,7 +440,7 @@ Feature: Events Reschedule
         ]}
         """
         When we reset notifications
-        When we post to "/events/#EVENT1._id#/lock" with success
+        When we post to "planning/#EVENT1._id#/lock" with success
         """
         {"lock_action": "reschedule"}
         """
@@ -548,14 +527,14 @@ Feature: Events Reschedule
             }
         ]}
         """
-        When we get "/events_history"
+        When we get "/planning_history"
         Then we get list with 7 items
         """
         {"_items": [
-            {"operation": "create", "event_id": "#EVENT1._id#"},
-            {"operation": "create", "event_id": "#EVENT2._id#"},
-            {"operation": "create", "event_id": "#EVENT3._id#"},
-            {"operation": "reschedule", "event_id": "#EVENT1._id#", "update": {
+            {"operation": "create", "item_id": "#EVENT1._id#", "item_type": "event"},
+            {"operation": "create", "item_id": "#EVENT2._id#", "item_type": "event"},
+            {"operation": "create", "item_id": "#EVENT3._id#", "item_type": "event"},
+            {"operation": "reschedule", "item_id": "#EVENT1._id#", "item_type": "event", "update": {
                 "dates": {
                     "start": "2035-11-23T12:00:00+0000",
                     "end": "2035-11-23T14:00:00+0000",
@@ -569,7 +548,7 @@ Feature: Events Reschedule
                     }
                 }
             }},
-            {"operation": "reschedule", "event_id": "#EVENT2._id#", "update": {
+            {"operation": "reschedule", "item_id": "#EVENT2._id#", "item_type": "event", "update": {
                 "dates": {
                     "start": "2035-11-30T12:00:00+0000",
                     "end": "2035-11-30T14:00:00+0000",
@@ -583,7 +562,7 @@ Feature: Events Reschedule
                     }
                 }
             }},
-            {"operation": "reschedule", "event_id": "#EVENT3._id#", "update": {
+            {"operation": "reschedule", "item_id": "#EVENT3._id#", "item_type": "event", "update": {
                 "dates": {
                     "start": "2035-12-07T12:00:00+0000",
                     "end": "2035-12-07T14:00:00+0000",
@@ -597,7 +576,7 @@ Feature: Events Reschedule
                     }
                 }
             }},
-            {"operation": "create", "event_id": "__any_value__", "update": {
+            {"operation": "create", "item_id": "__any_value__", "item_type": "event", "update": {
                 "dates": {
                     "start": "2035-12-14T12:00:00+0000",
                     "end": "2035-12-14T14:00:00+0000",
@@ -668,7 +647,7 @@ Feature: Events Reschedule
         Then we store "EVENT3" with 3 item
         Then we store "EVENT4" with 4 item
         Then we store "EVENT5" with 5 item
-        When we post to "/events/#EVENT3._id#/lock" with success
+        When we post to "planning/#EVENT3._id#/lock" with success
         """
         {"lock_action": "reschedule"}
         """
@@ -790,7 +769,7 @@ Feature: Events Reschedule
         """
         Then we get OK response
         Then we store "EVENT1" with first item
-        When we post to "/events/#EVENT1._id#/lock" with success
+        When we post to "planning/#EVENT1._id#/lock" with success
         """
         {"lock_action": "reschedule"}
         """
@@ -905,7 +884,7 @@ Feature: Events Reschedule
                         "scheduled": "2035-11-23T14:00:00.000Z",
                         "g2_content_type": "text"
                     },
-                    "news_coverage_status": {"qcode": "ncostat:int"},
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "workflow_status" : "draft"
                 }],
                 "planning_date": "2035-01-04"
@@ -955,7 +934,7 @@ Feature: Events Reschedule
             "pubstatus": "usable"
         }
         """
-        When we post to "/events/#EVENT1._id#/lock" with success
+        When we post to "planning/#EVENT1._id#/lock" with success
         """
         {"lock_action": "postpone"}
         """
@@ -1007,7 +986,7 @@ Feature: Events Reschedule
                         "workflow_status_reason": "Postponed this event!",
                         "headline": "test headline",
                         "slugline": "test slugline",
-                        "scheduled": "2035-11-23T14:00:00+00:00",
+                        "scheduled": "2035-11-23T14:00:00+0000",
                         "g2_content_type": "text"
                     },
                     "news_coverage_status": { "qcode": "ncostat:int" }
@@ -1021,7 +1000,7 @@ Feature: Events Reschedule
             }
         ]}
         """
-        When we post to "/events/#EVENT1._id#/lock" with success
+        When we post to "planning/#EVENT1._id#/lock" with success
         """
         {"lock_action": "reschedule"}
         """
@@ -1171,7 +1150,7 @@ Feature: Events Reschedule
                 "tz": "Australia/Sydney"
             },
             "lock_user": "#CONTEXT_USER_ID#",
-            "lock_session": "session123",
+            "lock_session": "#FAKE_SESSION_ID#",
             "lock_action": "reschedule",
             "lock_time": "#DATE#"
         }, {
@@ -1182,8 +1161,8 @@ Feature: Events Reschedule
                 "end": "2029-11-21T14:00:00.000Z",
                 "tz": "Australia/Sydney"
             },
-            "lock_user": "user123",
-            "lock_session": "session456",
+            "lock_user": "#FAKE_USER_ID#",
+            "lock_session": "#FAKE_SESSION_ID#",
             "lock_action": "reschedule",
             "lock_time": "#DATE#"
         }, {
@@ -1430,12 +1409,19 @@ Feature: Events Reschedule
 
         }
         """
-        When we get "/events_history"
-        Then we get list with 1 items
+        When we get "/planning_history"
+        Then we get list with 2 items
         """
         {"_items": [
             {
-                "event_id": "event1",
+                "item_id": "event1",
+                "item_type": "event",
+                "operation": "create",
+                "update": {"state": "postponed"}
+            },
+            {
+                "item_id": "event1",
+                "item_type": "event",
                 "operation": "reschedule",
                 "update": {
                   "state_reason": "Changed to the next day!",
@@ -1573,8 +1559,8 @@ Feature: Events Reschedule
         """
         [
             {
-                "_id": "event_reschedule",
                 "name": "event_reschedule",
+                "type": "event_reschedule",
                 "schema": {
                     "reason": {
                         "required": true
@@ -1674,17 +1660,18 @@ Feature: Events Reschedule
             "state_reason": "Changed to the next day!"
         }
         """
-        When we get "/events_history"
-        Then we get list with 3 items
+        When we get "/planning_history"
+        Then we get list with 4 items
         """
         {"_items": [
-            {"operation": "reschedule", "event_id": "event1", "update": {
+            {"operation": "create", "item_id": "event1", "item_type": "event", "update": {"state": "scheduled"}},
+            {"operation": "reschedule", "item_id": "event1", "item_type": "event", "update": {
                 "reschedule_to": "#DUPLICATE.id#"
             }},
-            {"operation": "reschedule_from", "event_id": "#DUPLICATE.id#", "update": {
+            {"operation": "reschedule_from", "item_id": "#DUPLICATE.id#", "item_type": "event", "update": {
                 "reschedule_from": "event1"
             }},
-            {"operation": "post", "event_id": "event1"}
+            {"operation": "post", "item_id": "event1", "item_type": "event"}
         ]}
         """
 
@@ -1722,7 +1709,7 @@ Feature: Events Reschedule
             "coverages": [{
                 "coverage_id": "plan1_cov1",
                 "workflow_status": "draft",
-                "news_coverage_status": {"qcode" : "ncostat:int"}
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"}
             }]
         }, {
             "guid": "plan2",
@@ -1732,7 +1719,7 @@ Feature: Events Reschedule
             "coverages": [{
                 "coverage_id": "plan2_cov1",
                 "workflow_status": "draft",
-                "news_coverage_status": {"qcode" : "ncostat:int"}
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"}
             }]
         }]
         """

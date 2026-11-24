@@ -5,6 +5,7 @@ import {
     ISearchSpikeState,
     IEventSearchParams,
     IEventItem,
+    IFile,
     IPlanningItem,
     IEventTemplate,
     IEventUpdateMethod,
@@ -27,6 +28,7 @@ import {
     isPublishedItemId,
     gettext,
 } from '../../utils';
+import {uploadFileWithRetry} from '../../utils/upload';
 
 import planningApis from '../planning/api';
 import eventsUi from './ui';
@@ -371,6 +373,9 @@ const rescheduleEvent = (original, updates) => (
             'events_reschedule',
             original,
             {
+                ...(has(updates, TO_BE_CONFIRMED_FIELD) ? {
+                    [TO_BE_CONFIRMED_FIELD]: updates[TO_BE_CONFIRMED_FIELD],
+                } : {}),
                 update_method: get(updates, 'update_method.value', EVENTS.UPDATE_METHODS[0].value),
                 dates: updates.dates,
                 reason: get(updates, 'reason', null),
@@ -452,8 +457,8 @@ const updateEventTime = (original, updates) => (
                 update_method: get(updates, 'update_method.value', EVENTS.UPDATE_METHODS[0].value),
                 dates: {
                     ...updates.dates,
-                    no_end_time: false,
-                    all_day: false,
+                    no_end_time: updates.dates?.no_end_time === true,
+                    all_day: updates.dates?.all_day === true,
                 },
                 [TO_BE_CONFIRMED_FIELD]: false,
             }
@@ -512,8 +517,8 @@ const setEventPlannings = (event_id, planning_ids) => ({
 const fetchEventHistory = (eventId) => (
     (dispatch, getState, {api}) => (
         // Query the API and sort by created
-        api('events_history').query({
-            where: {event_id: eventId},
+        api('planning_history').query({
+            where: {item_id: eventId, item_type: 'event'},
             max_results: 200,
             sort: '[(\'_created\', 1)]',
         })
@@ -540,16 +545,15 @@ const uploadFiles = (event) => (
         }
 
         return Promise.all(filesToUpload.map((file) => (
-            upload.start({
-                method: 'POST',
-                url: appConfig.server.url + '/events_files/',
-                headers: {'Content-Type': 'multipart/form-data'},
-                data: {media: [file]},
-                arrayKey: '',
-            })
+            uploadFileWithRetry<IFile>(
+                upload,
+                '/events_files/',
+                file,
+                {retries: 2},
+            )
         )))
             .then((results) => {
-                const files = results.map((res) => res.data);
+                const files = results;
 
                 if (get(files, 'length', 0) > 0) {
                     dispatch({

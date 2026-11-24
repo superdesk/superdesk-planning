@@ -14,26 +14,13 @@ from datetime import datetime
 from .content_profiles import ContentFieldSchema, ContentFieldEditor, BaseProfile, ContentProfile, CoverageProfile
 
 from .base import BasePlanningModel
-from .common import (
-    PlanningSchedule,
-    PlanningCoverage,
-    CoverageAssignedTo,
-    SubjectListType,
-    SlugLineField,
-    Place,
-    NewsCoverageStatus,
-    MatchingProduct,
-    KeywordQCodeName,
-)
+from .common import MatchingProduct
 from .delivery import DeliveryResourceModel
-from .event import EventResourceModel
 from .history import (
     HistoryResourceModel,
-    EventsHistoryResourceModel,
-    PlanningHistoryResourceModel,
+    UnifiedPlanningHistoryResource,
     AssignmentsHistoryResourceModel,
 )
-from .planning import PlanningResourceModel
 from .assignment import AssignmentResourceModel, CoverageProvider
 from .published import PublishedPlanningModel
 from .enums import (
@@ -47,37 +34,40 @@ from .enums import (
     SearchWeekDay,
     SearchDateRange,
     LinkType,
+    AssignmentWorkflowState,
 )
 from .agendas import AgendasResourceModel, AgendaItem
-from .planning_types import PlanningTypesResourceModel
+from .planning_types import PlanningProfileResource, PlanningProfileType, DEFAULT_PROFILE_ID
 from .planning_featured import PlanningFeaturedResourceModel
-from .autosave import EventAutosaveResourceModel, PlanningAutosaveResourceModel
+from .autosave import AutosaveResourceModel
+from .planning_featured_lock import PlanningFeaturedLockResource
 from .locations import LocationResourceModel
 from .filters import EventPlanningFilter
 from . import ninjs3
+from .unified import (
+    UnifiedPlanningResource,
+    PlanningItemType,
+    LockFields,
+    CoverageItem,
+    ItemDates,
+    RecurringFrequency,
+    ItemRecurringDates,
+)
+from .template import PlanningTemplateResource
 
 
 __all__ = [
     "BasePlanningModel",
     "DeliveryResourceModel",
-    "EventResourceModel",
-    "EventsHistoryResourceModel",
     "HistoryResourceModel",
-    "PlanningResourceModel",
-    "PlanningHistoryResourceModel",
+    "UnifiedPlanningHistoryResource",
     "AssignmentResourceModel",
     "CoverageProvider",
     "PublishedPlanningModel",
-    "PlanningTypesResourceModel",
-    "PlanningSchedule",
-    "PlanningCoverage",
-    "CoverageAssignedTo",
-    "SubjectListType",
-    "SlugLineField",
-    "Place",
-    "NewsCoverageStatus",
+    "PlanningProfileResource",
+    "PlanningProfileType",
+    "DEFAULT_PROFILE_ID",
     "MatchingProduct",
-    "KeywordQCodeName",
     "PostStates",
     "UpdateMethods",
     "WorkflowState",
@@ -87,6 +77,8 @@ __all__ = [
     "SearchScheduleFrequency",
     "SearchWeekDay",
     "SearchDateRange",
+    "LinkType",
+    "AssignmentWorkflowState",
     "ContentFieldSchema",
     "ContentFieldEditor",
     "BaseProfile",
@@ -96,15 +88,25 @@ __all__ = [
     "AgendasResourceModel",
     "AgendaItem",
     "PlanningFeaturedResourceModel",
-    "EventAutosaveResourceModel",
-    "PlanningAutosaveResourceModel",
+    "AutosaveResourceModel",
+    "PlanningFeaturedLockResource",
     "LocationResourceModel",
     "EventPlanningFilter",
     "AssignmentsHistoryResourceModel",
     "ninjs3",
+    "UnifiedPlanningResource",
+    "PlanningItemType",
+    "LockFields",
+    "CoverageItem",
+    "ItemDates",
+    "RecurringFrequency",
+    "ItemRecurringDates",
+    "AssignmentEventOrPlanning",
+    "PlanningTemplateResource",
 ]
 
 
+type AssignmentEventOrPlanning = AssignmentResourceModel | UnifiedPlanningResource
 UPDATE_METHOD = Literal["single", "future", "all"]
 PLANNING_RELATED_EVENT_LINK_TYPE = Literal["primary", "secondary"]
 PLANNING_EVENT_LINK_METHOD = Literal["one_primary", "many_secondary", "one_primary_many_secondary"]

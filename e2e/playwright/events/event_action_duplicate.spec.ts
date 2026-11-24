@@ -2,7 +2,7 @@ import {test} from '@playwright/test';
 import moment from 'moment/moment';
 
 import {setup, login, waitForPageLoad, UiFrameworkModal, SubNavBar, CLIENT_FORMAT} from '../utils/common';
-import {PlanningList, PlanningPreview, EventEditor} from '../utils/planning';
+import {PlanningList, PlanningPreview, EventEditor} from '../page-object-models/planning';
 
 test.describe('Planning.Events: duplicate event', () => {
     let event: {[key: string]: any};
@@ -49,7 +49,11 @@ test.describe('Planning.Events: duplicate event', () => {
         await waitForPageLoad.planning(page);
     });
 
-    test('can duplicate an event', async() => {
+    test('can duplicate an event', {
+        annotation: [
+            {type: 'confluence', description: '1311835120 complete'}, // Duplicate event
+        ],
+    }, async() => {
         // 1. Duplicate from the list
         await subnav.createEvent();
         await editor.createAndClose(event);

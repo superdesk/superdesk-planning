@@ -29,7 +29,8 @@ Feature: Coverages are updated when an Assignment is updated
                     "desk": "#SPORTS_DESK._id#",
                     "priority": 3
                 },
-                "workflow_status": "active"
+                "workflow_status": "active",
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"}
             }]
         }]
         """
@@ -102,7 +103,8 @@ Feature: Coverages are updated when an Assignment is updated
                     "desk": "#SPORTS_DESK._id#",
                     "priority": 3
                 },
-                "workflow_status": "active"
+                "workflow_status": "active",
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"}
             }]
         }]
         """
@@ -172,7 +174,7 @@ Feature: Coverages are updated when an Assignment is updated
         }]}
         """
 
-    @auth
+    @auth @planning_cvs
     Scenario: Update Planning autosave when making changes to an Assignment
         Given we have sessions "/sessions"
         When we post to "/planning"
@@ -187,7 +189,8 @@ Feature: Coverages are updated when an Assignment is updated
                     "desk": "#SPORTS_DESK._id#",
                     "priority": 3
                 },
-                "workflow_status": "active"
+                "workflow_status": "active",
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"}
             }]
         }]
         """
@@ -203,10 +206,12 @@ Feature: Coverages are updated when an Assignment is updated
         """
         {
             "_id": "#planning._id#",
+            "type": "planning",
             "state": "draft",
             "slugline": "test slugline",
             "planning_date": "2035-06-30T14:00:00+0000",
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "coverage_id": "#COVERAGE_ID#",
                 "planning": {
                     "g2_content_type": "text",

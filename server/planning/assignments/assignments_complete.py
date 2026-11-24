@@ -19,14 +19,15 @@ from superdesk.notification import push_notification
 from superdesk.errors import SuperdeskApiError
 from apps.archive.common import get_user, get_auth
 
+from planning.history.assignments import AssignmentsHistoryService
 from .assignments import AssignmentsResource, assignments_schema, AssignmentsService
-from .assignments_history_async import AssignmentsHistoryAsyncService
 from planning.common import (
     ASSIGNMENT_WORKFLOW_STATE,
     remove_lock_information,
     get_coverage_type_name,
     get_next_assignment_status,
     get_coverage_for_assignment,
+    assignment_allows_multiple_content_linked,
 )
 from planning.planning_notifications import PlanningNotifications
 from planning.coverage_assignments import update_planning_from_assignment_changes
@@ -58,7 +59,9 @@ class AssignmentsCompleteService(AsyncBaseService):
         AssignmentsService.set_type(updates, original)
         assignments_service = get_resource_service("assignments")
         await assignments_service.validate_assignment_action(original)
-        text_assignment = await assignments_service.is_text_assignment(original)
+        text_assignment = await assignments_service.is_text_assignment(
+            original
+        ) and not assignment_allows_multiple_content_linked(original)
 
         if text_assignment:
             if original.get("scheduled_update_id"):
@@ -113,7 +116,9 @@ class AssignmentsCompleteService(AsyncBaseService):
 
         assignments_service = get_resource_service("assignments")
         # If we are confirming availability, save the revert state for revert action
-        text_assignment = await assignments_service.is_text_assignment(original)
+        text_assignment = await assignments_service.is_text_assignment(
+            original
+        ) and not assignment_allows_multiple_content_linked(original)
         if not text_assignment:
             updates["assigned_to"]["revert_state"] = updates["assigned_to"]["state"]
 
@@ -131,7 +136,7 @@ class AssignmentsCompleteService(AsyncBaseService):
         await assignments_service.publish_planning(original["planning_item"])
 
         # Save history if user initiates complete
-        assignments_history_service = AssignmentsHistoryAsyncService()
+        assignments_history_service = AssignmentsHistoryService()
         if text_assignment:
             await assignments_history_service.on_item_complete(updates, original)
         else:

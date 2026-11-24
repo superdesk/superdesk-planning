@@ -24,7 +24,9 @@ import {
     IItemAction,
     ICoverageType,
     IAssignmentItem,
-    ICoverageContentProfile,
+    IPlanningContentProfile,
+    IEventOrPlanningItem,
+    PLANNING_VIEW,
 } from '../interfaces';
 
 import {stripHtmlRaw} from 'superdesk-core/scripts/apps/authoring/authoring/helpers';
@@ -38,6 +40,7 @@ import {
     POST_STATE,
     COVERAGES,
     TIME_COMPARISON_GRANULARITY,
+    MAIN,
 } from '../constants';
 import {
     getItemWorkflowState,
@@ -69,8 +72,8 @@ import {IMenuItem} from 'superdesk-ui-framework/react/components/Menu';
 import {isItemAction, isMenuDivider} from '../helpers';
 import {confirmAddingRelatedItems} from './confirmAddingRelatedItems';
 import {getOpenEditorType} from './editor';
-import {coverageProfiles} from '../selectors/coverageProfiles';
-import {getEndDate} from './events';
+import {coverageProfiles} from '../selectors/forms';
+import eventUtils, {getEndDate} from './events';
 
 export const isCoverageAssigned = (coverage: IPlanningCoverageItem) => coverage.assigned_to?.desk != null;
 
@@ -381,6 +384,8 @@ function canCancelCoverage(
         );
 }
 
+// Exported but never called. The `? :` below also binds looser than the `&&` chain, so the
+// draft and assigned checks are dropped whenever `ignoreAutoAssignConfig` is unset.
 function canAddCoverageToWorkflow(
     coverage: IPlanningCoverageItem,
     planning: Partial<IPlanningItem>,
@@ -451,6 +456,31 @@ export function mapCoverageByDate(coverages: Array<IPlanningCoverageItem> = []):
         g2_content_type: c.planning.g2_content_type || '',
         assigned_to: get(c, 'assigned_to'),
     }));
+}
+
+/**
+ * Coverages to show on a list row: filtered by the list language filter and by the
+ * day group the row is rendered under (planning items linked to an event show all
+ * their coverages in the combined view)
+ */
+export function filterCoveragesForList(
+    item: IEventOrPlanningItem,
+    coverages: Array<IPlanningCoverageItem>,
+    options: {date?: string; activeFilter: PLANNING_VIEW; filterLanguage?: string},
+): Array<IPlanningCoverageItem> {
+    const {date, activeFilter, filterLanguage} = options;
+    const showAllDates = item.type === 'planning'
+        && activeFilter === MAIN.FILTERS.COMBINED
+        && getRelatedEventIdsForPlanning(item).length > 0;
+    const isSameDay = (scheduled) => scheduled && (date == null || moment(scheduled).format('YYYY-MM-DD') === date);
+
+    return mapCoverageByDate(coverages).filter((coverage) => {
+        if (filterLanguage && coverage.planning.language != filterLanguage) {
+            return false;
+        }
+
+        return showAllDates || isSameDay(coverage.planning?.scheduled);
+    });
 }
 
 // ad hoc plan created directly from planning list and not from an event
@@ -561,6 +591,39 @@ export function addRelatedPlannings(
         warnings: warnings,
         canBeAdded: canBeAdded,
     };
+}
+
+export function hasDraftCoverages(item: IEventOrPlanningItem): boolean {
+    return (item.coverages ?? []).some((coverage) => coverage.workflow_status === WORKFLOW_STATE.DRAFT);
+}
+
+/**
+ * Whether the bulk "Add to workflow" action applies to the selected items.
+ * Coverages on an item that auto assigns to workflow are already in it, so the action has
+ * nothing to do. An item that sets the override flag is left out of auto assign, so adding
+ * its coverages by hand stays the only way in.
+ * Every item must allow editing its coverages, the same as the "Edit Coverages" action,
+ * and at least one must have a coverage not yet in workflow.
+ */
+export function canBulkAddCoveragesToWorkflow(
+    items: Array<(IPlanningItem & {event?: IEventItem}) | IEventItem>,
+    session: ISession,
+    privileges: IPrivileges,
+    lockedItems: ILockedItems,
+): boolean {
+    return items.some(hasDraftCoverages) && items.every((item) => (
+        (
+            appConfig.planning_auto_assign_to_workflow !== true ||
+            item.flags?.overide_auto_assign_to_workflow === true
+        ) &&
+        item.lock_action == null &&
+        (
+            item.type === 'event' ?
+                eventUtils.canEditEventCoverages(item, session, privileges, lockedItems) :
+                canModifyPlanning(item, item.event == null ? [] : [item.event], privileges, lockedItems) &&
+                    !isItemExpired(item)
+        )
+    ));
 }
 
 /**
@@ -939,29 +1002,29 @@ export function modifyForClient<T extends IPlanningItem | Partial<IPlanningItem>
     return plan;
 }
 
-function modifyForServer(plan: Partial<IPlanningItem>): Partial<IPlanningItem> {
-    delete plan?.event;
-
-    const modifyGenre = (coverage) => {
-        if (!get(coverage, 'planning.genre', null)) {
-            coverage.planning.genre = null;
-        } else if (!isArray(coverage.planning.genre)) {
-            coverage.planning.genre = [coverage.planning.genre];
+export function modifyCoverageForServer(coverage: DeepPartial<IPlanningCoverageItem>): void {
+    const modifyGenre = (item) => {
+        if (!get(item, 'planning.genre', null)) {
+            item.planning.genre = null;
+        } else if (!isArray(item.planning.genre)) {
+            item.planning.genre = [item.planning.genre];
         }
     };
 
+    modifyGenre(coverage);
+    delete coverage.planning._scheduledTime;
+
+    get(coverage, 'scheduled_updates', []).forEach((s) => {
+        delete s.planning._scheduledTime;
+        modifyGenre(s);
+    });
+}
+
+function modifyForServer(plan: Partial<IPlanningItem>): Partial<IPlanningItem> {
+    delete plan?.event;
     delete plan._agendas;
 
-    get(plan, 'coverages', []).forEach((coverage, i) => {
-        modifyGenre(coverage);
-
-        delete coverage.planning._scheduledTime;
-
-        get(coverage, 'scheduled_updates', []).forEach((s) => {
-            delete s.planning._scheduledTime;
-            modifyGenre(s);
-        });
-    });
+    get(plan, 'coverages', []).forEach((coverage) => modifyCoverageForServer(coverage));
 
     return plan;
 }
@@ -1012,7 +1075,7 @@ function createNewPlanningFromNewsItem(
     newsCoverageStatus: Array<IPlanningNewsCoverageStatus>,
     desk: IDesk['_id'],
     contentTypes: Array<IG2ContentType>,
-    coverageProfilesMap: Record<ICoverageType, ICoverageContentProfile>,
+    coverageProfilesMap: Record<ICoverageType, IPlanningContentProfile>,
 ) {
     const newCoverage = self.createCoverageFromNewsItem(
         addNewsItemToPlanning,
@@ -1058,7 +1121,7 @@ function createCoverageFromNewsItem(
     newsCoverageStatus: Array<IPlanningNewsCoverageStatus>,
     desk: IDesk['_id'],
     contentTypes: Array<IG2ContentType>,
-    coverageProfilesMap: Record<ICoverageType, ICoverageContentProfile>,
+    coverageProfilesMap: Record<ICoverageType, IPlanningContentProfile>,
 ): Partial<IPlanningCoverageItem> {
     const contentType = contentTypes.find(
         (ctype) => get(ctype, 'content item type') === addNewsItemToPlanning.type
@@ -1112,9 +1175,13 @@ function createCoverageFromNewsItem(
     }
 
     // Add assignment to coverage
+    // Prefer the original journalist/assignee from the assignment if available
+    // Otherwise fall back to the version_creator (last editor/publisher)
+    const assignedUser = addNewsItemToPlanning?.assignment?.user ?? addNewsItemToPlanning?.version_creator;
+
     newCoverage.assigned_to = {
         desk: get(addNewsItemToPlanning, 'task.desk', desk),
-        user: get(addNewsItemToPlanning, 'version_creator'),
+        user: assignedUser,
     };
 
     self.modifyCoverageForClient(newCoverage);
@@ -1576,15 +1643,18 @@ function getDefaultCoverageStatus(
 
 function defaultCoverageValues(
     newsCoverageStatus: Array<IPlanningNewsCoverageStatus>,
-    planningItem?: DeepPartial<IPlanningItem>,
-    eventItem?: IEventItem, // TAG: MULTIPLE_PRIMARY_EVENTS
+    planningItem?: DeepPartial<IEventOrPlanningItem>,
+    relatedEvent?: IEventItem, // TAG: MULTIPLE_PRIMARY_EVENTS
     g2contentType?: ICoverageType,
     defaultDesk?: IDesk,
     preferredCoverageDesks?: {[key: string]: IDesk['_id']},
-    coverageProfile?: ICoverageContentProfile,
+    coverageProfile?: IPlanningContentProfile,
 ): DeepPartial<IPlanningCoverageItem> {
     const {contentProfiles} = planningApi;
     const profile = coverageProfile ?? contentProfiles.get('coverage');
+    const isParentItemEvent = planningItem?.type === 'event';
+    const eventItem = relatedEvent ?? (isParentItemEvent ? planningItem as IEventItem : undefined);
+    const srcItemType = isParentItemEvent ? 'event' : 'planning';
     const defaultValues = contentProfiles.getDefaultValues(profile) as DeepPartial<IPlanningCoverageItem>;
 
     // if new profile hasn't been created for the type don't set to anything, backend also accepts objectid only
@@ -1595,27 +1665,29 @@ function defaultCoverageValues(
         planning: Object.assign(
             {
                 slugline: stringUtils.convertStringFieldForProfileFieldType(
-                    'planning',
+                    srcItemType,
                     'coverage',
                     'slugline',
                     'slugline',
                     planningItem?.slugline
                 ),
                 internal_note: stringUtils.convertStringFieldForProfileFieldType(
-                    'planning',
+                    srcItemType,
                     'coverage',
                     'internal_note',
                     'internal_note',
                     planningItem?.internal_note
                 ),
                 ednote: stringUtils.convertStringFieldForProfileFieldType(
-                    'planning',
+                    srcItemType,
                     'coverage',
                     'ednote',
                     'ednote',
                     planningItem?.ednote
                 ),
-                scheduled: planningItem?.planning_date || moment(),
+                scheduled: (planningItem as DeepPartial<IPlanningItem>)?.planning_date
+                    || eventItem?.dates?.start
+                    || moment(),
                 g2_content_type: g2contentType,
                 language: planningItem?.language ?? eventItem?.language,
             },
@@ -1640,9 +1712,9 @@ function defaultCoverageValues(
 
     if (planningItem) {
         const getCoverageDueDateStrategy = appConfig.coverage?.getDueDateStrategy || getDefaultCoverageDueDate;
-        const coverageTime = getCoverageDueDateStrategy(planningItem as IPlanningItem, eventItem);
+        const coverageTime = getCoverageDueDateStrategy(planningItem as IEventOrPlanningItem, eventItem);
 
-        if (coverageTime) {
+        if (coverageTime?.isValid()) {
             newCoverage.planning.scheduled = coverageTime;
         }
 
@@ -1681,13 +1753,14 @@ function getCoverageTimeFromEvent(eventItem: IEventItem): moment.Moment {
 }
 
 function getDefaultCoverageDueDate(
-    planningItem: IPlanningItem,
+    planningItem: IEventOrPlanningItem,
     eventItem?: IEventItem,
 ): moment.Moment | null {
     let coverageTime: moment.Moment;
-    const primaryEventIds = getRelatedEventIdsForPlanning(planningItem, 'primary');
 
-    if (primaryEventIds.length === 0) {
+    if (planningItem.type === 'event') {
+        coverageTime = getCoverageTimeFromEvent(planningItem);
+    } else if (getRelatedEventIdsForPlanning(planningItem, 'primary').length === 0) {
         if (planningItem.all_day && appConfig.planning?.all_day) {
             coverageTime = getCoverageTimeForAllDay(planningItem.planning_date);
         } else if (planningItem.planning_date) {
@@ -1930,7 +2003,7 @@ function showXMPFileUIControl(item: IAssignmentItem | IPlanningCoverageItem): bo
 function duplicateCoverage(
     item: DeepPartial<IPlanningItem>,
     coverage: DeepPartial<IPlanningCoverageItem>,
-    coverageProfilesMap: Record<ICoverageType, ICoverageContentProfile>,
+    coverageProfilesMap: Record<ICoverageType, IPlanningContentProfile>,
     duplicateAs?: ICoverageType,
     event?: IEventItem, // TAG: MULTIPLE_PRIMARY_EVENTS
 ): DeepPartial<IPlanningItem['coverages']> {
@@ -2029,6 +2102,7 @@ const self = {
     canEditPlanning,
     canUpdatePlanning,
     mapCoverageByDate,
+    filterCoveragesForList,
     isPlanAdHoc,
     modifyCoverageForClient,
     isCoverageCancelled,

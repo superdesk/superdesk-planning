@@ -13,6 +13,7 @@
 from typing import Dict, Any
 from copy import deepcopy
 import logging
+from contextvars import ContextVar
 
 from bson import ObjectId
 from icalendar import Calendar, Event
@@ -35,18 +36,16 @@ from superdesk.metadata.item import (
 )
 from superdesk.resource import not_analyzed
 from superdesk.notification import push_notification
-from superdesk.utc import utcnow
 from superdesk.users.services import current_user_has_privilege
 
 from apps.archive.common import get_user, get_auth
 from apps.duplication.archive_move import ITEM_MOVE
 from apps.publish.content.common import ITEM_PUBLISH, ITEM_CORRECT, ITEM_KILL, ITEM_TAKEDOWN, ITEM_UNPUBLISH
-from apps.common.components.utils import get_component
 from apps.content import push_content_notification
+from apps.item_lock.components.item_lock import LOCK_SESSION, LOCK_ACTION
 
 from planning.errors import AssignmentApiError
 from planning.planning.planning_schema import coverage_schema, planning_schema
-from planning.item_lock import LockService, LOCK_USER, LOCK_ACTION, LOCK_SESSION
 from planning.common import (
     ASSIGNMENT_WORKFLOW_STATE,
     assignment_workflow_state,
@@ -68,11 +67,10 @@ from planning.common import (
     set_original_creator,
 )
 
-from planning.types import EventResourceModel
+from planning.types import AssignmentResourceModel, UnifiedPlanningResource, WorkflowState
 from planning.planning_notifications import PlanningNotifications
 from planning.common import format_address, get_assginment_name, assignment_allows_multiple_content_linked
-from .assignments_history import ASSIGNMENT_HISTORY_ACTIONS
-from .assignments_history_async import AssignmentsHistoryAsyncService
+from planning.history.assignments import AssignmentsHistoryService, AssignmentHistoryActions
 from planning.utils import (
     get_event_formatted_dates,
     get_formatted_contacts,
@@ -83,10 +81,16 @@ from planning.utils import (
     get_first_event_item_for_planning_id,
 )
 from planning.coverage_assignments import update_planning_from_assignment_changes
+from planning.unified.coverages import remove_assignment_from_coverage, set_assignment_xmp_file_info
+from planning.locks.unlock import unlock_item
 
 logger = logging.getLogger(__name__)
-planning_type = deepcopy(superdesk.Resource.rel("planning", type="string", required=True))
-planning_type["mapping"] = not_analyzed
+
+# Disable data relation validation for now
+planning_type = {"type": "string", "required": True}
+# planning_type = deepcopy(superdesk.Resource.rel("planning", type="string", required=True))
+# planning_type["mapping"] = not_analyzed
+notification_source_ctx: ContextVar[str | None] = ContextVar("assignment_notification_source", default=None)
 
 
 class AssignmentsService(AsyncBaseService):
@@ -210,7 +214,7 @@ class AssignmentsService(AsyncBaseService):
             await self._send_assignment_creation_notification(doc)
             await self._update_planning_coverages_from_assignment(doc)
 
-        await AssignmentsHistoryAsyncService().on_item_created(docs)
+        await AssignmentsHistoryService().on_item_created(docs)
 
     async def _send_assignment_creation_notification(self, doc):
         assignment_state = doc["assigned_to"].get("state")
@@ -218,7 +222,7 @@ class AssignmentsService(AsyncBaseService):
             self.notify("assignments:created", doc, {})
 
             if assignment_state != ASSIGNMENT_WORKFLOW_STATE.COMPLETED:
-                await get_resource_service("planning").set_xmp_file_info(doc)
+                await set_assignment_xmp_file_info(doc)
                 await self.send_assignment_notification(doc, {})
 
     async def on_update_async(self, updates, original):
@@ -261,11 +265,11 @@ class AssignmentsService(AsyncBaseService):
 
     async def validate_assignment_action(self, assignment: dict) -> None:
         if assignment.get("_to_delete"):
-            plan = await get_resource_service("planning").find_one_async(req=None, _id=assignment.get("planning_item"))
+            plan = await UnifiedPlanningResource.get_service().find_by_id_raw(assignment.get("planning_item"))
             state = "unposted" if (plan or {}).get("state") == WORKFLOW_STATE.KILLED else (plan or {}).get("state")
             raise SuperdeskApiError.forbiddenError(gettext("Action failed. Related planning item is {}").format(state))
 
-    def notify(self, event_name, updates, original):
+    def notify(self, event_name, updates, original, source: str | None = None):
         # No notifications for 'draft' assignments
         if self.is_assignment_draft(updates, original):
             return
@@ -298,13 +302,17 @@ class AssignmentsService(AsyncBaseService):
             "session": get_auth().get("_id"),
         }
 
+        if source is not None:
+            kwargs["source"] = source
+
         if event_name == "assignments:updated" and not updates.get("assigned_to") and updates.get("priority"):
             kwargs["priority"] = doc.get("priority")
 
         push_notification(event_name, **kwargs)
 
     async def on_updated_async(self, updates, original):
-        self.notify("assignments:updated", updates, original)
+        source = notification_source_ctx.get()
+        self.notify("assignments:updated", updates, original, source=source)
         await self.send_assignment_notification(updates, original)
 
         assignment = deepcopy(original)
@@ -332,15 +340,25 @@ class AssignmentsService(AsyncBaseService):
 
         return False
 
-    async def system_update_async(self, id, updates, original, skip_planning_sync: bool = False, **kwargs):
+    async def system_update_async(
+        self,
+        id,
+        updates,
+        original,
+        skip_planning_sync: bool = False,
+        notification_source: str | None = None,
+        **kwargs,
+    ):
         self._skip_planning_sync = skip_planning_sync
+        updates_to_apply = deepcopy(updates)
+        notification_source_token = notification_source_ctx.set(notification_source)
         try:
-            rtn = await super().system_update_async(id, updates, original, **kwargs)
+            rtn = await super().system_update_async(id, updates_to_apply, original, **kwargs)
             if self.is_assignment_being_activated(updates, original):
                 doc = deepcopy(original)
                 doc.update(updates)
                 await self._send_assignment_creation_notification(doc)
-                await AssignmentsHistoryAsyncService().on_item_add_to_workflow(updates, original)
+                await AssignmentsHistoryService().on_item_add_to_workflow(updates, original)
             elif (
                 original.get(LOCK_ACTION) != "content_edit"
                 and updates.get("assigned_to")
@@ -349,6 +367,7 @@ class AssignmentsService(AsyncBaseService):
                 app = get_current_app().as_any()
                 await app.on_updated_assignments.call_async(updates, original)
         finally:
+            notification_source_ctx.reset(notification_source_token)
             self._skip_planning_sync = False
         return rtn
 
@@ -443,7 +462,7 @@ class AssignmentsService(AsyncBaseService):
                 ),
             )
 
-        event_item = get_first_event_item_for_planning_id(planning_id, "primary")
+        event_item = await get_first_event_item_for_planning_id(planning_id, "primary")
         if event_item:
             contacts = []
             for contact_id in event_item.get("event_contact_info", []):
@@ -906,10 +925,10 @@ class AssignmentsService(AsyncBaseService):
             )
 
             # Save history
-            await AssignmentsHistoryAsyncService().on_item_updated(
+            await AssignmentsHistoryService().on_item_updated(
                 updated_assignment,
                 original_assignment,
-                ASSIGNMENT_HISTORY_ACTIONS.CANCELLED,
+                AssignmentHistoryActions.CANCELLED,
             )
             self.notify("assignments:updated", updated_assignment, original_assignment)
             await self.send_assignment_cancellation_notification(
@@ -976,7 +995,7 @@ class AssignmentsService(AsyncBaseService):
 
         if update_required:
             await self._update_assignment_and_notify(assignment_updates, current_assignment)
-            await AssignmentsHistoryAsyncService().on_item_updated(
+            await AssignmentsHistoryService().on_item_updated(
                 assignment_updates, assignment_update_data.get("assignment", {})
             )
 
@@ -1012,8 +1031,8 @@ class AssignmentsService(AsyncBaseService):
                     )
 
                 await self._update_assignment_and_notify(updated_assignment, assignment)
-                await AssignmentsHistoryAsyncService().on_item_updated(
-                    updated_assignment, assignment, ASSIGNMENT_HISTORY_ACTIONS.SUBMITTED
+                await AssignmentsHistoryService().on_item_updated(
+                    updated_assignment, assignment, AssignmentHistoryActions.SUBMITTED
                 )
         elif operation == ITEM_PUBLISH:
             updated_assignment = self._get_empty_updates_for_assignment(assignment)
@@ -1045,7 +1064,7 @@ class AssignmentsService(AsyncBaseService):
 
                     # Update the Assignment and send websocket notification
                     await self._update_assignment_and_notify(updated_assignment, assignment)
-                    await AssignmentsHistoryAsyncService().on_item_complete(updated_assignment, assignment)
+                    await AssignmentsHistoryService().on_item_complete(updated_assignment, assignment)
                 else:
                     # publish planning
                     await self.publish_planning(assignment.get("planning_item"))
@@ -1074,10 +1093,9 @@ class AssignmentsService(AsyncBaseService):
             # As the `publish` service(s) unlocks the archive item on update
             user_id = assignment_update_data.get("item_user_id")
             if assignment.get(LOCK_SESSION) and user_id:
-                lock_service = get_component(LockService)
-                await lock_service.unlock(assignment, user_id, get_auth()["_id"], "assignments")
+                await unlock_item(AssignmentResourceModel.from_dict(assignment))
 
-    async def on_events_updated(self, updates: dict[str, Any], original: EventResourceModel):
+    async def on_events_updated(self, updates: dict[str, Any], original: UnifiedPlanningResource):
         """Send assignment notifications if any relevant Event metadata has changed"""
 
         event = deepcopy(original.to_dict())
@@ -1128,7 +1146,6 @@ class AssignmentsService(AsyncBaseService):
         """
         archive_service = get_resource_service("archive")
         delivery_service = get_resource_service("delivery")
-        planning_service = get_resource_service("planning")
         assignment_link_service = get_resource_service("assignments_link")
 
         for doc in items:
@@ -1143,7 +1160,7 @@ class AssignmentsService(AsyncBaseService):
             if not delivery:
                 raise SuperdeskApiError.badRequestError(gettext("Delivery record not found."))
 
-            planning = await planning_service.find_one_async(req=None, _id=delivery.get("planning_id"))
+            planning = await UnifiedPlanningResource.get_service().find_by_id_raw(delivery.get("planning_id"))
             if not planning:
                 raise SuperdeskApiError.badRequestError(gettext("Planning does not exist"))
 
@@ -1219,43 +1236,6 @@ class AssignmentsService(AsyncBaseService):
 
         return assignment_update_data.get("assignment")
 
-    async def validate_assignment_lock(self, item, user_id):
-        assignment = await self._get_assignment_from_archive_item({}, item)
-        if (
-            assignment
-            and assignment.get("lock_user")
-            and assignment.get("lock_action") != "content_edit"
-            and (assignment["lock_session"] != get_auth()["_id"] or assignment["lock_user"] != user_id)
-        ):
-            raise SuperdeskApiError.badRequestError(message=gettext("Lock Failed: Related assignment is locked."))
-
-    async def sync_assignment_lock(self, item, user_id):
-        # If more than one archive item is associated with the assignment
-        # No need to lock assignment in case of a rewrite document
-        assignment = await self._get_assignment_from_archive_item({}, item)
-        if not assignment:
-            return
-
-        if not assignment_allows_multiple_content_linked(assignment) and (
-            not item.get("rewrite_of")
-            or await get_resource_service("archive").count_async({"assignment_id": assignment[ID_FIELD]}) <= 1
-        ):
-            lock_service = get_component(LockService)
-            await lock_service.lock(assignment, user_id, get_auth()["_id"], "content_edit", "assignments")
-
-    async def sync_assignment_unlock(self, item, user_id):
-        assignment = await self._get_assignment_from_archive_item({}, item)
-        if not assignment:
-            return
-
-        if (
-            not assignment_allows_multiple_content_linked(assignment)
-            and assignment.get(LOCK_USER)
-            and assignment.get(LOCK_ACTION) == "content_edit"
-        ):
-            lock_service = get_component(LockService)
-            await lock_service.unlock(assignment, user_id, get_auth()["_id"], "assignments")
-
     def can_work_on_content(self, _item, _user_id):
         """Check if user can work on assignment content (lock/unlock for content operations).
 
@@ -1272,25 +1252,6 @@ class AssignmentsService(AsyncBaseService):
             return False, lazy_gettext("User does not have sufficient permissions.")
         return True, ""
 
-    async def is_associated_planning_or_event_locked(self, planning_item):
-        if is_locked_in_this_session(planning_item):
-            return True
-
-        first_primary_event_id = get_first_related_event_id_for_planning(planning_item, "primary")
-        if not first_primary_event_id:
-            return False
-
-        event = await get_resource_service("events").find_one_async(req=None, _id=first_primary_event_id)
-        if not planning_item.get("recurrence_id"):
-            return is_locked_in_this_session(event)
-        else:
-            lock_service = get_component(LockService)
-            try:
-                await lock_service.validate_relationship_locks(event, "events")
-            except SuperdeskApiError:
-                # Something along the relationship line is locked - allow remove
-                return True
-
     async def on_delete_async(self, doc):
         """
         Validate that we have a lock on the Assignment and it's associated Planning item
@@ -1300,8 +1261,7 @@ class AssignmentsService(AsyncBaseService):
             return
 
         # Also make sure the Planning item is locked by this user and session
-        planning_service = get_resource_service("planning")
-        planning_item = await planning_service.find_one_async(req=None, _id=doc.get("planning_item"))
+        planning_item = await UnifiedPlanningResource.get_service().find_by_id_raw(doc.get("planning_item"))
 
         if not planning_item:
             raise SuperdeskApiError.badRequestError(message=gettext("Failed to find Planning item."))
@@ -1367,7 +1327,6 @@ class AssignmentsService(AsyncBaseService):
 
     async def on_deleted_async(self, doc, update_planning: bool = True):
         deleted_assignments = [doc.get(ID_FIELD)]
-        planning_service = get_resource_service("planning")
         await self.archive_delete_assignment(doc)
         marked_for_delete = False
         # Delete all assignments in that coverage
@@ -1384,7 +1343,7 @@ class AssignmentsService(AsyncBaseService):
 
         # Remove assignment information from coverage
         if update_planning:
-            updated_planning = await planning_service.remove_assignment(doc)
+            updated_planning = await remove_assignment_from_coverage(doc)
         else:
             updated_planning = doc
 
@@ -1446,16 +1405,26 @@ class AssignmentsService(AsyncBaseService):
         to re-transmit the coverage/assignment changes.
         :param  planning_id: planning ID
         """
+
+        if not planning_id:
+            # No Planning ID provided
+            return
+
         try:
-            planning_service = get_resource_service("planning")
             published_service = get_resource_service("published_planning")
 
-            planning_item = await planning_service.find_one_async(req=None, _id=planning_id) if planning_id else None
-            published_planning_item = (
-                await published_service.get_last_published_item(planning_id) if planning_id else None
-            )
+            planning_item = await UnifiedPlanningResource.get_service().find_by_id(planning_id)
+            if not planning_item:
+                # Planning not found
+                return
+            elif planning_item.state == WorkflowState.KILLED:
+                # The planning item has been killed, don't update subscribers
+                return
 
-            if not planning_item or not published_planning_item or planning_item.get("state") == WORKFLOW_STATE.KILLED:
+            published_planning_item = await published_service.get_last_published_item(planning_id)
+
+            if not published_planning_item:
+                # Latest published Planning item not found
                 return
 
             async def _publish_planning(item):
@@ -1480,7 +1449,7 @@ class AssignmentsService(AsyncBaseService):
                 else:
                     logger.error("Failed to save planning version for planning item id {}".format(item["_id"]))
 
-            await _publish_planning(planning_item)
+            await _publish_planning(planning_item.to_dict())
         except Exception:
             logger.exception("Failed to publish assignment for planning.")
 
@@ -1533,7 +1502,7 @@ class AssignmentsService(AsyncBaseService):
         await self.system_update_async(ObjectId(assignment_id), update, original)
 
         # update the history
-        await AssignmentsHistoryAsyncService().on_item_updated(update, original, ASSIGNMENT_HISTORY_ACTIONS.ACCEPTED)
+        await AssignmentsHistoryService().on_item_updated(update, original, AssignmentHistoryActions.ACCEPTED)
 
         # send notification
         self.notify("assignments:accepted", update, original)

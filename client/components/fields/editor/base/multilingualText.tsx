@@ -40,7 +40,7 @@ export class EditorFieldMultilingualText extends React.Component<IMultilingualTe
     }
 
     getFieldStates(isInitialMount: boolean = false): IState['fields'] {
-        const multilingualConfig = planningApi.contentProfiles.multilingual.getConfig(this.props.profile?.name);
+        const multilingualConfig = planningApi.contentProfiles.multilingual.getConfig(this.props.profile?.type);
 
         if (multilingualConfig.isEnabled === false) {
             return {};
@@ -98,7 +98,7 @@ export class EditorFieldMultilingualText extends React.Component<IMultilingualTe
 
     render() {
         const {gettext} = superdeskApi.localization;
-        const multilingualConfig = planningApi.contentProfiles.multilingual.getConfig(this.props.profile?.name);
+        const multilingualConfig = planningApi.contentProfiles.multilingual.getConfig(this.props.profile?.type);
         const multilingualEnabled = (
             multilingualConfig.isEnabled === true &&
             multilingualConfig.fields.includes(this.props.field)
@@ -114,9 +114,11 @@ export class EditorFieldMultilingualText extends React.Component<IMultilingualTe
         if (!multilingualEnabled) {
             // If multilingual is not enabled, then we show the input field as a normal text field
             // without translations
+            // Note: Use language in the key, so if the parent item changes the language
+            // and the value, then this forces a re-render of this item (otherwise the input doesn't update)
             return (
                 <EditorFieldDynamicTextType
-                    key={this.props.field}
+                    key={`${this.props.field}.${this.props.language}`}
                     {...this.props}
                 />
             );

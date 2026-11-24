@@ -26,26 +26,23 @@ Feature: Assignments Delete
             "item_class": "item class value",
             "headline": "test headline",
             "slugline": "test slugline",
-            "planning_date": "2016-01-02"
+            "planning_date": "2016-01-02",
+            "coverages": [{
+                "planning": {
+                    "ednote": "test coverage, I want 250 words",
+                    "headline": "test headline",
+                    "slugline": "test slugline",
+                    "g2_content_type" : "text"
+                },
+                "assigned_to": {
+                    "desk": "#desks._id#",
+                    "user": "#CONTEXT_USER_ID#",
+                    "state": "assigned"
+                },
+                "workflow_status": "active",
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"}
+            }]
         }]
-        """
-        Then we get OK response
-        When we patch "/planning/#planning._id#"
-        """
-        {"coverages": [{
-            "planning": {
-                "ednote": "test coverage, I want 250 words",
-                "headline": "test headline",
-                "slugline": "test slugline",
-                "g2_content_type" : "text"
-            },
-            "assigned_to": {
-                "desk": "#desks._id#",
-                "user": "#CONTEXT_USER_ID#",
-                "state": "assigned"
-            },
-            "workflow_status": "active"
-        }]}
         """
         Then we get OK response
         Then we store coverage id in "coverageId" from coverage 0
@@ -98,8 +95,8 @@ Feature: Assignments Delete
                     "g2_content_type" : "text"
                 },
                 "assigned_to": {
-                    "desk": "__no_value__",
-                    "user": "__no_value__"
+                    "desk": null,
+                    "user": null
                 },
                 "workflow_status": "draft"
             }]
@@ -166,7 +163,7 @@ Feature: Assignments Delete
            {
                     "data" : {
                     "slugline" : "test slugline",
-                    "coverage_type" : "text"
+                    "coverage_type" : "Text"
                     },
                     "message" : "The {{coverage_type}} assignment {{slugline}} has been removed",
                     "name":"update",
@@ -276,6 +273,7 @@ Feature: Assignments Delete
         """
         {
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "coverage_id": "#coverageId#",
                 "planning": {
                     "ednote": "test coverage, I want 250 words",
@@ -284,7 +282,7 @@ Feature: Assignments Delete
                     "g2_content_type" : "text"
                 },
                 "assigned_to": {
-                    "assignment_is": "#assignmentId#",
+                    "assignment_id": "#assignmentId#",
                     "desk": "#desks._id#",
                     "user": "#CONTEXT_USER_ID#",
                     "state": "assigned"
@@ -356,7 +354,7 @@ Feature: Assignments Delete
             "recurrence_id": "#EVENT2.recurrence_id#"
         }
         """
-        When we post to "/events/#EVENT1._id#/lock"
+        When we post to "planning/#EVENT1._id#/lock"
         """
         {"lock_action": "edit"}
         """
@@ -406,10 +404,6 @@ Feature: Assignments Delete
 
     @auth @today @planning_cvs
     Scenario: Deleting an Assignment in schedule_updates chain will remove all assignments in the chain
-        Given "desks"
-        """
-        [{"_id": "desk_123", "name": "Politic Desk"}]
-        """
         Given empty "planning"
         When we post to "planning"
         """
@@ -428,17 +422,15 @@ Feature: Assignments Delete
             "coverages": [
                 {
                     "workflow_status": "draft",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
                         "slugline": "test slugline"
                     },
                     "assigned_to": {
-                        "desk": "desk_123",
-                        "user": "507f191e810c19729de870eb",
+                        "desk": "#desks._id#",
+                        "user": "#CONTEXT_USER_ID#",
                         "state": "draft"
                     }
                 }
@@ -467,8 +459,8 @@ Feature: Assignments Delete
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
-                        "user": "507f191e810c19729de870eb",
+                        "desk": "#desks._id#",
+                        "user": "#CONTEXT_USER_ID#",
                         "state": "draft"
                     }
                 }
@@ -487,9 +479,7 @@ Feature: Assignments Delete
                 {
                     "coverage_id": "#firstcoverage#",
                     "workflow_status": "draft",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -498,20 +488,18 @@ Feature: Assignments Delete
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
-                        "user": "507f191e810c19729de870eb"
+                        "desk": "#desks._id#",
+                        "user": "#CONTEXT_USER_ID#"
                     },
                     "scheduled_updates": [{
                         "assigned_to": {
-                            "desk": "desk_123",
-                            "user": "507f191e810c19729de870eb",
+                            "desk": "#desks._id#",
+                            "user": "#CONTEXT_USER_ID#",
                             "state": "draft"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "draft",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-27T14:00:00.000Z"
@@ -519,15 +507,13 @@ Feature: Assignments Delete
                     },
                     {
                         "assigned_to": {
-                            "desk": "desk_123",
-                            "user": "507f191e810c19729de870eb",
+                            "desk": "#desks._id#",
+                            "user": "#CONTEXT_USER_ID#",
                             "state": "draft"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "draft",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-28T14:00:00+0000"
@@ -564,14 +550,14 @@ Feature: Assignments Delete
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
-                        "user": "507f191e810c19729de870eb"
+                        "desk": "#desks._id#",
+                        "user": "#CONTEXT_USER_ID#"
                     },
                     "scheduled_updates": [{
                         "assigned_to": {
                             "assignment_id": "#firstscheduledassignment#",
-                            "desk": "desk_123",
-                            "user": "507f191e810c19729de870eb",
+                            "desk": "#desks._id#",
+                            "user": "#CONTEXT_USER_ID#",
                             "state": "draft"
                         },
                         "coverage_id": "#firstcoverage#",
@@ -587,8 +573,8 @@ Feature: Assignments Delete
                     {
                         "assigned_to": {
                             "assignment_id": "#secondscheduledassignment#",
-                            "desk": "desk_123",
-                            "user": "507f191e810c19729de870eb",
+                            "desk": "#desks._id#",
+                            "user": "#CONTEXT_USER_ID#",
                             "state": "draft"
                         },
                         "coverage_id": "#firstcoverage#",
@@ -622,9 +608,7 @@ Feature: Assignments Delete
                 {
                     "coverage_id": "#firstcoverage#",
                     "workflow_status": "active",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -633,22 +617,20 @@ Feature: Assignments Delete
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
-                        "user": "507f191e810c19729de870eb"
+                        "desk": "#desks._id#",
+                        "user": "#CONTEXT_USER_ID#"
                     },
                     "scheduled_updates": [{
                         "scheduled_update_id": "#firstscheduled#",
                         "assigned_to": {
                             "assignment_id": "#firstscheduledassignment#",
-                            "desk": "desk_123",
-                            "user": "507f191e810c19729de870eb",
-                            "state": "active"
+                            "desk": "#desks._id#",
+                            "user": "#CONTEXT_USER_ID#",
+                            "state": "assigned"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "active",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-27T14:00:00.000Z"
@@ -658,15 +640,13 @@ Feature: Assignments Delete
                         "scheduled_update_id": "#secondscheduled#",
                         "assigned_to": {
                             "assignment_id": "#secondscheduledassignment#",
-                            "desk": "desk_123",
-                            "user": "507f191e810c19729de870eb",
-                            "state": "active"
+                            "desk": "#desks._id#",
+                            "user": "#CONTEXT_USER_ID#",
+                            "state": "assigned"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "active",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-28T14:00:00+0000"
@@ -699,15 +679,15 @@ Feature: Assignments Delete
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
-                        "user": "507f191e810c19729de870eb"
+                        "desk": "#desks._id#",
+                        "user": "#CONTEXT_USER_ID#"
                     },
                     "scheduled_updates": [{
                         "scheduled_update_id": "#firstscheduled#",
                         "assigned_to": {
                             "assignment_id": "#firstscheduledassignment#",
-                            "desk": "desk_123",
-                            "user": "507f191e810c19729de870eb",
+                            "desk": "#desks._id#",
+                            "user": "#CONTEXT_USER_ID#",
                             "state": "assigned"
                         },
                         "coverage_id": "#firstcoverage#",
@@ -724,8 +704,8 @@ Feature: Assignments Delete
                         "scheduled_update_id": "#secondscheduled#",
                         "assigned_to": {
                             "assignment_id": "#secondscheduledassignment#",
-                            "desk": "desk_123",
-                            "user": "507f191e810c19729de870eb",
+                            "desk": "#desks._id#",
+                            "user": "#CONTEXT_USER_ID#",
                             "state": "assigned"
                         },
                         "coverage_id": "#firstcoverage#",
@@ -793,17 +773,15 @@ Feature: Assignments Delete
             "coverages": [
                 {
                     "workflow_status": "draft",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
                         "slugline": "test slugline"
                     },
                     "assigned_to": {
-                        "desk": "desk_123",
-                        "user": "507f191e810c19729de870eb",
+                        "desk": "#desks._id#",
+                        "user": "#CONTEXT_USER_ID#",
                         "state": "draft"
                     }
                 }
@@ -832,8 +810,8 @@ Feature: Assignments Delete
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
-                        "user": "507f191e810c19729de870eb",
+                        "desk": "#desks._id#",
+                        "user": "#CONTEXT_USER_ID#",
                         "state": "draft"
                     }
                 }
@@ -852,9 +830,7 @@ Feature: Assignments Delete
                 {
                     "coverage_id": "#firstcoverage#",
                     "workflow_status": "draft",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -863,20 +839,18 @@ Feature: Assignments Delete
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
-                        "user": "507f191e810c19729de870eb"
+                        "desk": "#desks._id#",
+                        "user": "#CONTEXT_USER_ID#"
                     },
                     "scheduled_updates": [{
                         "assigned_to": {
                             "desk": "#desks._id#",
-                            "user": "507f191e810c19729de870eb",
+                            "user": "#CONTEXT_USER_ID#",
                             "state": "draft"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "draft",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-27T14:00:00.000Z"
@@ -884,15 +858,13 @@ Feature: Assignments Delete
                     },
                     {
                         "assigned_to": {
-                            "desk": "desk_123",
-                            "user": "507f191e810c19729de870eb",
+                            "desk": "#desks._id#",
+                            "user": "#CONTEXT_USER_ID#",
                             "state": "draft"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "draft",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-28T14:00:00+0000"
@@ -929,14 +901,14 @@ Feature: Assignments Delete
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
-                        "user": "507f191e810c19729de870eb"
+                        "desk": "#desks._id#",
+                        "user": "#CONTEXT_USER_ID#"
                     },
                     "scheduled_updates": [{
                         "assigned_to": {
                             "assignment_id": "#firstscheduledassignment#",
                             "desk": "#desks._id#",
-                            "user": "507f191e810c19729de870eb",
+                            "user": "#CONTEXT_USER_ID#",
                             "state": "draft"
                         },
                         "coverage_id": "#firstcoverage#",
@@ -952,8 +924,8 @@ Feature: Assignments Delete
                     {
                         "assigned_to": {
                             "assignment_id": "#secondscheduledassignment#",
-                            "desk": "desk_123",
-                            "user": "507f191e810c19729de870eb",
+                            "desk": "#desks._id#",
+                            "user": "#CONTEXT_USER_ID#",
                             "state": "draft"
                         },
                         "coverage_id": "#firstcoverage#",
@@ -977,9 +949,7 @@ Feature: Assignments Delete
                 {
                     "coverage_id": "#firstcoverage#",
                     "workflow_status": "active",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -988,22 +958,20 @@ Feature: Assignments Delete
                     },
                     "assigned_to": {
                         "assignment_id": "#firstassignment#",
-                        "desk": "desk_123",
-                        "user": "507f191e810c19729de870eb"
+                        "desk": "#desks._id#",
+                        "user": "#CONTEXT_USER_ID#"
                     },
                     "scheduled_updates": [{
                         "scheduled_update_id": "#firstscheduled#",
                         "assigned_to": {
                             "assignment_id": "#firstscheduledassignment#",
                             "desk": "#desks._id#",
-                            "user": "507f191e810c19729de870eb",
-                            "state": "active"
+                            "user": "#CONTEXT_USER_ID#",
+                            "state": "assigned"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "active",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-27T14:00:00.000Z"
@@ -1013,15 +981,13 @@ Feature: Assignments Delete
                         "scheduled_update_id": "#secondscheduled#",
                         "assigned_to": {
                             "assignment_id": "#secondscheduledassignment#",
-                            "desk": "desk_123",
-                            "user": "507f191e810c19729de870eb",
-                            "state": "active"
+                            "desk": "#desks._id#",
+                            "user": "#CONTEXT_USER_ID#",
+                            "state": "assigned"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "active",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-28T14:00:00+0000"
@@ -1133,7 +1099,9 @@ Feature: Assignments Delete
         """
         [{
             "_id": "#planning._id#",
+            "type": "planning",
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "coverage_id": "#coverageId#",
                 "planning": {
                     "ednote": "test coverage, I want 250 words",
@@ -1205,6 +1173,7 @@ Feature: Assignments Delete
         When we patch "/planning/#planning._id#"
         """
         {"coverages": [{
+            "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
             "coverage_id": "#coverageId#",
             "planning": {
                 "ednote": "test coverage, I want 250 words",
@@ -1235,11 +1204,7 @@ Feature: Assignments Delete
                 "slugline": "test slugline",
                 "g2_content_type" : "text"
             },
-            "assigned_to": {
-                "desk": "__no_value__",
-                "user": "__no_value__",
-                "state": "__no_value__"
-            },
+            "assigned_to": null,
             "workflow_status": "draft"
         }]}
         """
@@ -1261,7 +1226,7 @@ Feature: Assignments Delete
         {"_items": [{
             "data" : {
                 "slugline" : "test slugline",
-                "coverage_type" : "text"
+                "coverage_type" : "Text"
             },
             "message" : "The {{coverage_type}} assignment {{slugline}} has been removed",
             "name":"update",
@@ -1276,5 +1241,5 @@ Feature: Assignments Delete
         """
         And we get emails
         """
-        [{"body": "The text assignment test slugline has been removed"}]
+        [{"body": "The Text assignment test slugline has been removed"}]
         """

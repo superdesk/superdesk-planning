@@ -12,12 +12,18 @@ import blinker
 from bson import ObjectId
 
 from superdesk.core import AsyncSignal
+from planning.types import UnifiedPlanningResource, AssignmentEventOrPlanning, LockFields
 
 __all__ = [
     "planning_created",
     "planning_ingested",
     "events_update",
-    "item_unlocked",
+    "on_item_lock",
+    "on_item_locked",
+    "on_item_unlock",
+    "on_item_unlocked",
+    "on_unified_planning_duplicated",
+    "on_assignment_removed_from_coverage",
 ]
 
 signals = blinker.Namespace()
@@ -87,6 +93,17 @@ assignments_updated = AsyncSignal[dict, dict]("assignments:updated")
 #: Signal for when an Assignment is deleted
 assignments_deleted = AsyncSignal[dict]("assignments:delete")
 
-
 #: Signal for when an item has been unlocked
-item_unlocked = AsyncSignal[str, dict, ObjectId]("item:unlocked")
+on_item_lock = AsyncSignal[UnifiedPlanningResource, LockFields]("item:lock")
+on_item_locked = AsyncSignal[UnifiedPlanningResource, UnifiedPlanningResource]("item:locked")
+on_item_unlock = AsyncSignal[UnifiedPlanningResource]("item:unlock")
+on_item_unlocked = AsyncSignal[AssignmentEventOrPlanning]("item:unlocked")
+
+on_unified_planning_duplicated = AsyncSignal[UnifiedPlanningResource, UnifiedPlanningResource](
+    "unified_planning:duplicated"
+)
+
+#: Signal for when an Assignment is removed from a Coverage
+#: param original: The original UnifiedPlanningResource item
+#: param coverage_id: The ID of the Coverage that the Assignment was removed from
+on_assignment_removed_from_coverage = AsyncSignal[UnifiedPlanningResource, str]("coverage:assignment_removed")

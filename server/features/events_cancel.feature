@@ -60,11 +60,17 @@ Feature: Events Cancel
             "lock_time": null
         }]}
         """
-        When we get "/events_history?where=event_id==%22event1%22"
-        Then we get list with 1 items
+        When we get "/planning_history?where=item_id==%22event1%22"
+        Then we get list with 2 items
         """
         {"_items": [{
-            "event_id": "event1",
+            "item_id": "event1",
+            "item_type": "event",
+            "operation": "create",
+            "update": {"state": "draft"}
+        }, {
+            "item_id": "event1",
+            "item_type": "event",
             "operation": "events_cancel",
             "update": {"state": "cancelled"}
         }]}
@@ -240,38 +246,55 @@ Feature: Events Cancel
             }
         ]}
         """
-        When we get "/events_history"
-        Then we get list with 3 items
+        When we get "/planning_history"
+        Then we get list with 8 items
         """
         {"_items": [
             {
-                "event_id": "event1",
+                "item_id": "event1",
+                "item_type": "event",
+                "operation": "create",
+                "update": {"state": "draft"}
+            },
+            {
+                "item_id": "plan1",
+                "item_type": "planning",
+                "operation": "create",
+                "update": {"state": "draft"}
+            },
+            {
+                "item_id": "plan2",
+                "item_type": "planning",
+                "operation": "create",
+                "update": {"state": "draft"}
+            },
+            {
+                "item_id": "event1",
+                "item_type": "event",
                 "operation": "planning_created",
                 "update": {"planning_id": "plan1"}
             },
             {
-                "event_id": "event1",
+                "item_id": "event1",
+                "item_type": "event",
                 "operation": "planning_created",
                 "update": {"planning_id": "plan2"}
             },
             {
-                "event_id": "event1",
-                "operation": "events_cancel",
-                "update": {"state": "cancelled"}
-            }
-        ]}
-        """
-        When we get "/planning_history"
-        Then we get list with 2 items
-        """
-        {"_items": [
-            {
-                "planning_id": "plan1",
+                "item_id": "event1",
+                "item_type": "event",
                 "operation": "events_cancel",
                 "update": {"state": "cancelled"}
             },
             {
-                "planning_id": "plan2",
+                "item_id": "plan1",
+                "item_type": "planning",
+                "operation": "events_cancel",
+                "update": {"state": "cancelled"}
+            },
+            {
+                "item_id": "plan2",
+                "item_type": "planning",
                 "operation": "events_cancel",
                 "update": {"state": "cancelled"}
             }
@@ -316,7 +339,7 @@ Feature: Events Cancel
         }]
         """
         Then we get OK response
-        When we post to "/events/#EVENT3._id#/lock" with success
+        When we post to "planning/#EVENT3._id#/lock" with success
         """
         {"lock_action": "cancel"}
         """
@@ -343,7 +366,7 @@ Feature: Events Cancel
         Given we have sessions "/sessions"
         Given "desks"
         """
-        [{"_id": "desk_123", "name": "Politic Desk"}]
+        [{"name": "Politic Desk"}]
         """
         Given "events"
         """
@@ -359,7 +382,8 @@ Feature: Events Cancel
             "ednote":  "An event with exciting things",
             "occur_status": {
                 "qcode": "eocstat:eos5",
-                "name": "Planned, occurs certainly"
+                "name": "Planned, occurs certainly",
+                "label": "Planned, occurs certainly"
             },
             "state": "draft",
             "lock_user": "#CONTEXT_USER_ID#",
@@ -381,17 +405,14 @@ Feature: Events Cancel
             "state": "draft",
             "coverages": [{
                 "coverage_id": "cov1",
-                "workflow_status": "draft",
+                "workflow_status": "active",
                 "slugline": "TestCoverage 1",
                 "planning": {
                     "internal_note": "Cover something please!",
                     "g2_content_type": "text"
                 },
                 "planning_item": "plan1",
-                "news_coverage_status": {
-                    "qcode": "ncostat:int",
-                    "name": "Coverage intended"
-                },
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "assigned_to": {
                     "desk": "#desks._id#",
                     "user": "#CONTEXT_USER_ID#",
@@ -471,7 +492,7 @@ Feature: Events Cancel
                 "tz": "Australia/Sydney"
             },
             "lock_user": "#CONTEXT_USER_ID#",
-            "lock_session": "session123",
+            "lock_session": "#FAKE_SESSION_ID#",
             "lock_action": "cancel",
             "lock_time": "#DATE#"
         }, {
@@ -482,8 +503,8 @@ Feature: Events Cancel
                 "end": "2029-11-21T14:00:00.000Z",
                 "tz": "Australia/Sydney"
             },
-            "lock_user": "user123",
-            "lock_session": "session456",
+            "lock_user": "#FAKE_USER_ID#",
+            "lock_session": "#FAKE_SESSION_ID#",
             "lock_action": "cancel",
             "lock_time": "#DATE#"
         }, {
@@ -613,7 +634,7 @@ Feature: Events Cancel
         {"state": "cancelled"}
         """
         Then we get OK response
-        When we post to "/events/#EVENT4._id#/lock" with success
+        When we post to "planning/#EVENT4._id#/lock" with success
         """
         {"lock_action": "cancel"}
         """
@@ -765,8 +786,8 @@ Feature: Events Cancel
         """
         [
             {
-                "_id": "event_cancel",
                 "name": "event_cancel",
+                "type": "event_cancel",
                 "schema": {
                     "reason": {
                         "required": true
@@ -812,8 +833,8 @@ Feature: Events Cancel
         """
         [
             {
-                "_id": "event_cancel",
                 "name": "event_cancel",
+                "type": "event_cancel",
                 "schema": {
                     "reason": {
                         "required": true
@@ -857,7 +878,7 @@ Feature: Events Cancel
         }]
         """
         Then we get OK response
-        When we post to "/events/#EVENT3._id#/lock" with success
+        When we post to "planning/#EVENT3._id#/lock" with success
         """
         {"lock_action": "cancel"}
         """
@@ -912,7 +933,7 @@ Feature: Events Cancel
             "guid": "plan2",
             "slugline": "test-plan",
             "planning_date": "2029-05-29T12:00:00+0000",
-            "related_events": [{"_id": "event1"}]
+            "related_events": [{"_id": "event1", "link_type": "secondary"}]
         }]
         """
         When we perform cancel on events "event1"

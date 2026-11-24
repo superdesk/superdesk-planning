@@ -245,8 +245,9 @@ async def test_planning_source_malformed_elasticsearch_query(prodapi_app_with_da
         resp_data = json.loads((await resp.get_data()).decode("utf-8"))
 
         assert resp.status_code == 400
-        assert "_message" in resp_data
-        assert "Invalid planning_source query" in resp_data["_message"]
+        assert resp_data["_status"] == "ERR"
+        assert resp_data["_error"]["code"] == 400
+        assert "Invalid planning_source query" in resp_data["_error"]["message"]
 
 
 async def test_planning_source_pagination(prodapi_app, prodapi_app_with_data_client):
@@ -310,7 +311,7 @@ async def test_planning_source_pagination(prodapi_app, prodapi_app_with_data_cli
                     "_id": f"planning--{i}",
                     "guid": f"planning--{i}",
                     "name": f"Test Planning {i}",
-                    "event_item": event_id,
+                    "related_events": [{"_id": event_id, "link_type": "primary"}],
                 }
                 if i % 4 == 0:
                     # Planning item's will alternate between text and picture coverages
@@ -439,6 +440,47 @@ async def test_event_planning_links_include_coverage_summaries(prodapi_app_with_
             assert coverage["workflow_status"] == "active"
             assert coverage["news_coverage_status"] == expected_status
             assert coverage["g2_content_type"] == "text"
+
+
+async def test_event_planning_links_include_all_pages(prodapi_app, prodapi_app_with_data_client, monkeypatch):
+    event_id = "event-with-planning-pages"
+    planning_ids = [f"related-planning-{index}" for index in range(3)]
+    monkeypatch.setattr("planning.utils.RELATED_PLANNING_PAGE_SIZE", 1)
+
+    async with prodapi_app.app_context():
+        prodapi_app.data.insert(
+            "events",
+            [
+                {
+                    "_id": event_id,
+                    "guid": event_id,
+                    "type": "event",
+                    "name": "Event with related planning",
+                    "dates": {"start": "2026-06-30T13:00:00Z", "end": "2026-06-30T15:00:00Z"},
+                }
+            ],
+        )
+        prodapi_app.data.insert(
+            "planning",
+            [
+                {
+                    "_id": planning_id,
+                    "guid": planning_id,
+                    "type": "planning",
+                    "dates": {"start": "2026-06-30T13:00:00Z"},
+                    "related_events": [{"_id": event_id, "link_type": "primary"}],
+                }
+                for planning_id in planning_ids
+            ],
+        )
+
+    async with prodapi_app.test_request_context("/"):
+        resp = await prodapi_app_with_data_client.get(url_for("events|item_lookup", _id=event_id))
+        assert resp.status_code == 200
+        response_data = await resp.get_json()
+        assert [link["href"] for link in response_data["_links"]["plannings"]] == [
+            f"planning/{planning_id}" for planning_id in planning_ids
+        ]
 
 
 async def test_event_assignments_links_optional(prodapi_app_with_data, prodapi_app_with_data_client):

@@ -10,6 +10,7 @@
 
 import superdesk.schema as schema
 
+from planning.types import PlanningProfileResource, PlanningProfileType, DEFAULT_PROFILE_ID
 from .fields import subjectField, BaseSchema, DateTimeField, BooleanField, TextField, MultipleContentField
 
 
@@ -35,11 +36,21 @@ class CoverageSchema(BaseSchema):
     priority = schema.IntegerField()
     multiple_content = MultipleContentField(read_only=False, default_value=False)
     location = schema.ListField()
+    name = TextField(required=True, field_type="single_line")
+    urgency = schema.IntegerField()
+    calendars = schema.ListField()
+    agendas = schema.ListField()
+    place = schema.ListField()
+    definition_long = TextField(field_type="multi_line")
+    definition_short = TextField(field_type="multi_line")
 
 
-DEFAULT_COVERAGE_PROFILE = {
-    "name": "coverage",
-    "editor": {
+DEFAULT_COVERAGE_PROFILE = PlanningProfileResource(
+    id=DEFAULT_PROFILE_ID,
+    name=PlanningProfileType.COVERAGE.value,
+    item_type=PlanningProfileType.COVERAGE,
+    content_type="",  # empty indicates this is the default coverage profile for all content types
+    editor={
         "g2_content_type": {
             "enabled": True,
             "index": 1,
@@ -87,8 +98,15 @@ DEFAULT_COVERAGE_PROFILE = {
         "keyword": {"enabled": False},
         "files": {"enabled": False},
         "priority": {"enabled": False},
+        "name": {"enabled": False},
+        "urgency": {"enabled": False},
+        "calendars": {"enabled": False},
+        "agendas": {"enabled": False},
+        "place": {"enabled": False},
+        "definition_short": {"enabled": False},
+        "definition_long": {"enabled": False},
         # Requires `PLANNING_LINK_UPDATES_TO_COVERAGES` enabled in config
         "no_content_linking": {"enabled": False},
     },
-    "schema": dict(CoverageSchema),  # type: ignore
-}
+    schema=dict(CoverageSchema),  # type: ignore
+)

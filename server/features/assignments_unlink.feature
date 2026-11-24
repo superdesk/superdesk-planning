@@ -26,19 +26,6 @@ Feature: Assignment Unlink
     @notification
     @vocabularies
     Scenario: Removes the assignment_id of the content item
-        Given "vocabularies"
-        """
-            [{
-              "_id": "g2_content_type",
-              "display_name": "Coverage content types",
-              "type": "manageable",
-              "unique_field": "qcode",
-              "selection_type": "do not show",
-              "items": [
-                  {"is_active": true, "name": "Text", "qcode": "text", "content item type": "text"}
-              ]
-            }]
-        """
         When we post to "/archive" with success
         """
         [{
@@ -67,6 +54,7 @@ Feature: Assignment Unlink
         """
         {
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "planning": {
                     "ednote": "test coverage, I want 250 words",
                     "slugline": "test slugline",
@@ -187,15 +175,15 @@ Feature: Assignment Unlink
         """
         {"_items": [
             {
-                "assignment_id": "#assignmentId#",
+                "item_id": "#assignmentId#",
                 "operation": "create"
             },
             {
-                "assignment_id": "#assignmentId#",
+                "item_id": "#assignmentId#",
                 "operation": "content_link"
             },
             {
-                "assignment_id": "#assignmentId#",
+                "item_id": "#assignmentId#",
                 "operation": "unlink"
             }
         ]}
@@ -231,6 +219,7 @@ Feature: Assignment Unlink
         """
         {
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "planning": {
                     "ednote": "photo coverage, I want 250 words",
                     "headline": "test headline",
@@ -238,7 +227,7 @@ Feature: Assignment Unlink
                     "g2_content_type": "photo"
                 },
                 "assigned_to": {
-                    "desk": "#desk._id#",
+                    "desk": "#desks._id#",
                     "user": "#CONTEXT_USER_ID#",
                     "state": "in_progress"
                 }
@@ -251,7 +240,7 @@ Feature: Assignment Unlink
         """
         {
             "assigned_to": {
-                "desk": "#desk._id#",
+                "desk": "#desks._id#",
                 "user": "#CONTEXT_USER_ID#",
                 "state": "completed"
             }
@@ -288,19 +277,6 @@ Feature: Assignment Unlink
     @auth
     @vocabularies
     Scenario: Content item must exist
-        Given "vocabularies"
-        """
-            [{
-              "_id": "g2_content_type",
-              "display_name": "Coverage content types",
-              "type": "manageable",
-              "unique_field": "qcode",
-              "selection_type": "do not show",
-              "items": [
-                  {"is_active": true, "name": "Text", "qcode": "text", "content item type": "text"}
-              ]
-            }]
-        """
         When we post to "/planning"
         """
         [{
@@ -315,6 +291,7 @@ Feature: Assignment Unlink
         """
         {
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "planning": {
                     "ednote": "test coverage, I want 250 words",
                     "headline": "test headline",
@@ -322,7 +299,7 @@ Feature: Assignment Unlink
                     "g2_content_type" : "text"
                 },
                 "assigned_to": {
-                    "desk": "#desk._id#",
+                    "desk": "#desks._id#",
                     "user": "#CONTEXT_USER_ID#",
                     "state": "in_progress"
                 }
@@ -346,19 +323,6 @@ Feature: Assignment Unlink
     @auth
     @vocabularies
     Scenario: Content must be linked to an Assignment
-        Given "vocabularies"
-        """
-            [{
-              "_id": "g2_content_type",
-              "display_name": "Coverage content types",
-              "type": "manageable",
-              "unique_field": "qcode",
-              "selection_type": "do not show",
-              "items": [
-                  {"is_active": true, "name": "Text", "qcode": "text", "content item type": "text"}
-              ]
-            }]
-        """
         When we post to "/archive" with success
         """
         [{
@@ -385,6 +349,7 @@ Feature: Assignment Unlink
         """
         {
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "planning": {
                     "ednote": "test coverage, I want 250 words",
                     "headline": "test headline",
@@ -392,7 +357,7 @@ Feature: Assignment Unlink
                     "g2_content_type" : "text"
                 },
                 "assigned_to": {
-                    "desk": "#desk._id#",
+                    "desk": "#desks._id#",
                     "user": "#CONTEXT_USER_ID#",
                     "state": "in_progress"
                 }
@@ -416,19 +381,6 @@ Feature: Assignment Unlink
     @auth
     @vocabularies
     Scenario: Assignment and Content must be linked
-        Given "vocabularies"
-        """
-            [{
-              "_id": "g2_content_type",
-              "display_name": "Coverage content types",
-              "type": "manageable",
-              "unique_field": "qcode",
-              "selection_type": "do not show",
-              "items": [
-                  {"is_active": true, "name": "Text", "qcode": "text", "content item type": "text"}
-              ]
-            }]
-        """
         When we post to "/archive" with success
         """
         [{
@@ -456,6 +408,7 @@ Feature: Assignment Unlink
         """
         {
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "planning": {
                     "ednote": "test coverage, I want 250 words",
                     "headline": "test headline",
@@ -463,7 +416,7 @@ Feature: Assignment Unlink
                     "g2_content_type" : "text"
                 },
                 "assigned_to": {
-                    "desk": "#desk._id#",
+                    "desk": "#desks._id#",
                     "user": "#CONTEXT_USER_ID#",
                     "state": "in_progress"
                 }
@@ -487,19 +440,6 @@ Feature: Assignment Unlink
     @auth
     @vocabularies
     Scenario: Content delivery record must exist
-        Given "vocabularies"
-        """
-            [{
-              "_id": "g2_content_type",
-              "display_name": "Coverage content types",
-              "type": "manageable",
-              "unique_field": "qcode",
-              "selection_type": "do not show",
-              "items": [
-                  {"is_active": true, "name": "Text", "qcode": "text", "content item type": "text"}
-              ]
-            }]
-        """
         When we post to "/planning" with success
         """
         [{
@@ -512,6 +452,7 @@ Feature: Assignment Unlink
         """
         {
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "planning": {
                     "ednote": "test coverage, I want 250 words",
                     "slugline": "test slugline",
@@ -554,19 +495,6 @@ Feature: Assignment Unlink
     @auth
     @vocabularies
     Scenario: Cannot unlink if the Assignment is locked by another user
-        Given "vocabularies"
-        """
-            [{
-              "_id": "g2_content_type",
-              "display_name": "Coverage content types",
-              "type": "manageable",
-              "unique_field": "qcode",
-              "selection_type": "do not show",
-              "items": [
-                  {"is_active": true, "name": "Text", "qcode": "text", "content item type": "text"}
-              ]
-            }]
-        """
         When we post to "/archive" with success
         """
         [{
@@ -591,6 +519,7 @@ Feature: Assignment Unlink
         """
         {
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "planning": {
                     "ednote": "test coverage, I want 250 words",
                     "slugline": "test slugline",
@@ -633,19 +562,6 @@ Feature: Assignment Unlink
     @auth
     @vocabularies
     Scenario: Cannot unlink if the Content is locked by another user
-        Given "vocabularies"
-        """
-            [{
-              "_id": "g2_content_type",
-              "display_name": "Coverage content types",
-              "type": "manageable",
-              "unique_field": "qcode",
-              "selection_type": "do not show",
-              "items": [
-                  {"is_active": true, "name": "Text", "qcode": "text", "content item type": "text"}
-              ]
-            }]
-        """
         When we post to "/archive" with success
         """
         [{
@@ -670,6 +586,7 @@ Feature: Assignment Unlink
         """
         {
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "planning": {
                     "ednote": "test coverage, I want 250 words",
                     "slugline": "test slugline",
@@ -716,19 +633,6 @@ Feature: Assignment Unlink
     @auth
     @vocabularies
     Scenario: Cannot unlink if the Content is locked by the same user in another session
-        Given "vocabularies"
-        """
-            [{
-              "_id": "g2_content_type",
-              "display_name": "Coverage content types",
-              "type": "manageable",
-              "unique_field": "qcode",
-              "selection_type": "do not show",
-              "items": [
-                  {"is_active": true, "name": "Text", "qcode": "text", "content item type": "text"}
-              ]
-            }]
-        """
         When we post to "/archive" with success
         """
         [{
@@ -753,6 +657,7 @@ Feature: Assignment Unlink
         """
         {
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "planning": {
                     "ednote": "test coverage, I want 250 words",
                     "slugline": "test slugline",

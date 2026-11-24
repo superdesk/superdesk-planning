@@ -19,7 +19,7 @@ Feature: Planning autocomplete
             "state": "scheduled",
             "pubstatus": "usable",
             "slugline": "planning-1",
-            "language": "en",
+            "language": "fr",
             "languages": ["en", "fr", "de"],
             "planning_date": "2021-01-11T16:00:00.000Z",
             "translations": [
@@ -58,11 +58,11 @@ Feature: Planning autocomplete
             "coverages": [{
                 "planning": {"language": "en", "slugline": "coverage-en-slugline"},
                 "workflow_state": "draft",
-                "news_coverage_status": {"qcode": "ncostat:int"}
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"}
             }, {
                 "planning": {"language": "fr", "slugline": "coverage-fr-slugline"},
                 "workflow_state": "draft",
-                "news_coverage_status": {"qcode": "ncostat:int"}
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"}
             }]
         }]
         """
@@ -85,7 +85,7 @@ Feature: Planning autocomplete
             "state": "scheduled",
             "pubstatus": "usable",
             "slugline": "event-1",
-            "language": "en",
+            "language": "fr",
             "languages": ["en", "fr", "de"],
             "dates": {
                 "start": "2025-01-03T00:00:00+0000",
@@ -198,7 +198,7 @@ Feature: Planning autocomplete
             "coverages": [{
                 "planning": {"language": "en", "slugline": "package-en-slugline"},
                 "workflow_state": "draft",
-                "news_coverage_status": {"qcode": "ncostat:int"}
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"}
             }]
         }]
         """

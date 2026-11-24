@@ -2,19 +2,23 @@ from pydantic import BaseModel
 from quart_babel import gettext
 from eve_elastic.elastic import parse_date
 
-from planning.events.events_cancel import process_cancel_event
-from planning.events.events_reschedule import process_reschedule_event
-from planning.events.events_update_repetitions import process_update_repetitions
-from planning.events.events_update_time import process_update_time
-from planning.events.events_spike import process_spike_event, process_unspike_event
-from planning.events.events_postpone import process_postpone_event
-from planning.utils import get_json_or_400_async
-
 from superdesk.core.auth.privilege_rules import required_privilege_rule
 from superdesk.core.web import EndpointGroup
 from superdesk.core.types import Request, Response
 from superdesk import get_resource_service
 from superdesk.errors import SuperdeskApiError
+
+from planning.types import UnifiedPlanningResource
+from planning.unified.actions import (
+    process_spike,
+    process_unspike,
+    process_postpone,
+    process_cancel,
+    process_reschedule_event,
+    process_update_repetitions,
+    process_update_time,
+)
+from planning.utils import get_json_or_400_async
 
 
 events_endpoints_group: EndpointGroup = EndpointGroup("events", __name__)
@@ -77,7 +81,7 @@ async def spike_event(args: EventsArgs, params: None, request: Request) -> Respo
         await request.abort(404, "Event not found")
 
     updates = await get_json_or_400_async(request)
-    spiked_event = await process_spike_event(updates, original)
+    spiked_event = await process_spike(updates, original)
 
     return Response(spiked_event)
 
@@ -94,7 +98,7 @@ async def unspike_event(args: EventsArgs, params: None, request: Request) -> Res
         await request.abort(404, "Event not found")
 
     updates = await get_json_or_400_async(request)
-    unspiked_event = await process_unspike_event(updates, original)
+    unspiked_event = await process_unspike(updates, original)
 
     return Response(unspiked_event)
 
@@ -111,7 +115,7 @@ async def postpone_event(args: EventsArgs, params: None, request: Request) -> Re
         await request.abort(404, "Event not found")
 
     updates = await get_json_or_400_async(request)
-    postponed_event = await process_postpone_event(updates, original)
+    postponed_event = await process_postpone(updates, original)
 
     return Response(postponed_event)
 
@@ -128,7 +132,7 @@ async def cancel_event(args: EventsArgs, params: None, request: Request) -> Resp
         await request.abort(404, "Event not found")
 
     updates = await get_json_or_400_async(request)
-    cancelled_event = await process_cancel_event(updates, original)
+    cancelled_event = await process_cancel(updates, original)
 
     return Response(cancelled_event)
 
@@ -158,7 +162,7 @@ async def reschedule_event(args: EventsArgs, params: None, request: Request) -> 
     auth=[required_privilege_rule("planning_event_management")],
 )
 async def update_repetitions(args: EventsArgs, params: None, request: Request) -> Response:
-    original = await get_resource_service("events").find_one_async(req=None, _id=args.event_id)
+    original = await UnifiedPlanningResource.get_service().find_by_id(args.event_id)
     if not original:
         await request.abort(404, "Event not found")
 
@@ -167,7 +171,7 @@ async def update_repetitions(args: EventsArgs, params: None, request: Request) -
     # Validate the data from the request
     if not updates.get("dates", {}).get("recurring_rule"):
         raise SuperdeskApiError.badRequestError(gettext("New recurring rules not provided"))
-    elif not original.get("recurrence_id"):
+    elif not original.recurrence_id:
         raise SuperdeskApiError.badRequestError(gettext("Not a series of recurring events"))
 
     _set_item_datetimes(updates)

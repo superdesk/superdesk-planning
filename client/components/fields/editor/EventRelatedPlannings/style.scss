@@ -1,16 +1,14 @@
-@import '~superdesk-ui-framework/app/styles/variables/_colors.scss';
-
 .related-plannings {
     .planning-item {
         border-radius: var(--radius-sm);
         background-color: var(--color-surface-muted);
         display: flex;
         flex-direction: column;
-        margin-bottom: var(--spacing-2);
+        margin-bottom: var(--space-2);
 
         .sd-list-item-group {
             margin: 0 !important;
-            margin-bottom: var(--spacing-1) !important;
+            margin-bottom: var(--space-1) !important;
         }
 
         transition: all 0.3s cubic-bezier(0.55, 0, 0.55, 0.2);
@@ -23,67 +21,10 @@
 
     .info-box--dashed {
         border: 1px dashed var(--color-line-light);
-        height: var(--spacing-6);
+        height: var(--space-6);
         color: var(--color-text-muted);
         display: flex;
         align-items: center;
         justify-content: center;
-    }
-
-    .coverage-form {
-        border: 1px solid var(--color-line-light);
-        border-radius: var(--radius-sm);
-        display: flex;
-        flex-direction: column;
-        background-color: var(--color-surface-subdued);
-
-        .sd-list-item-group {
-            margin: 0 !important;
-        }
-
-        &.coverage-form--initial {
-            border-style: dashed;
-            cursor: pointer;
-            background-color: unset;
-
-            .label-icon {
-                cursor: pointer;
-            }
-        }
-
-        &.coverage-form--initial:hover {
-            border-color: var(--color-interactive-default);
-        }
-
-        .coverage-form__header {
-            padding: var(--spacing-1) var(--spacing-2);
-            border-bottom: 1px solid var(--color-line-light);
-        }
-
-        .coverage-form__body {
-            padding: var(--spacing-2);
-            background-color: var(--color-surface-muted);
-            display: flex;
-            flex-direction: column;
-        }
-
-        .coverage-form__footer {
-            padding: var(--spacing-1) var(--spacing-2);
-            border-top: 1px solid var(--color-line-light);
-            display: flex;
-        }
-    }
-
-    .sd-list-item {
-        &.enabled {
-            [class^="icon-"] {
-                opacity: 1;
-                color: var(--color-text-default);
-            }
-
-            .label-icon {
-                color: var(--color-text-default);
-            }
-        }
     }
 }

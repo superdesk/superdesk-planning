@@ -1,7 +1,7 @@
 import {test, expect} from '@playwright/test';
 
 import {setup, login, waitForPageLoad, SubNavBar, changeWorkspace, Modal, UrgencyInput} from '../utils/common';
-import {PlanningList, PlanningEditor, AssignmentEditor} from '../utils/planning';
+import {PlanningList, PlanningEditor, AssignmentEditor} from '../page-object-models/planning';
 import {getMenuItem} from '../utils/common';
 
 test.describe('Planning.Assignment: edit assignment priority', () => {
@@ -23,7 +23,11 @@ test.describe('Planning.Assignment: edit assignment priority', () => {
         await editor.waitTillOpen();
     });
 
-    test('can edit Assignment priority', async ({page}) => {
+    test('can edit Assignment priority', {
+        annotation: [
+            {type: 'confluence', description: '1344443378 partial'}, // Assignments - regression observed STT-1378
+        ],
+    }, async ({page}) => {
         await editor.type({slugline: 'Slugline'});
         await editor.addCoverage('Text');
 

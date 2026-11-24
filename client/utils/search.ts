@@ -115,6 +115,7 @@ export function planningParamsToSearchParams(params: IPlanningSearchParams): ISe
         ad_hoc_planning: params.adHocPlanning,
         exclude_rescheduled_and_cancelled: params.excludeRescheduledAndCancelled,
         no_coverage: params.advancedSearch?.noCoverage,
+        with_coverage: params.advancedSearch?.withCoverage,
         urgency: params.advancedSearch?.urgency,
         g2_content_type: params.advancedSearch?.g2_content_type,
         featured: params.featured ?? params.advancedSearch?.featured,
@@ -146,6 +147,7 @@ export function searchParamsToPlanningParams(params: ISearchParams): IPlanningSe
             featured: params.featured,
             g2_content_type: params.g2_content_type,
             noCoverage: params.no_coverage,
+            withCoverage: params.with_coverage,
             urgency: params.urgency,
             description_text: params.description_text,
             headline: params.headline,
@@ -161,6 +163,11 @@ export function eventParamsToSearchParams(params: IEventSearchParams): ISearchPa
         location: params.advancedSearch?.location,
         no_calendar_assigned: params.noCalendarAssigned,
         calendars: params.calendars,
+        coverage_user_id: params.coverage_user_id,
+        coverage_assignment_status: params.coverage_assignment_status,
+        no_coverage: params.advancedSearch?.noCoverage,
+        with_coverage: params.advancedSearch?.withCoverage,
+        g2_content_type: params.advancedSearch?.g2_content_type,
         accreditation_info: params.advancedSearch?.accreditation_info,
         invitation_details: params.advancedSearch?.invitation_details,
         accreditation_details: params.advancedSearch?.accreditation_details,
@@ -180,8 +187,13 @@ export function searchParamsToEventParams(params: ISearchParams): IEventSearchPa
         calendars: params.calendars,
         noCalendarAssigned: params.no_calendar_assigned,
         recurrenceId: params.recurrence_id,
+        coverage_user_id: params.coverage_user_id,
+        coverage_assignment_status: params.coverage_assignment_status,
         advancedSearch: {
             ...common.advancedSearch,
+            g2_content_type: params.g2_content_type,
+            noCoverage: params.no_coverage,
+            withCoverage: params.with_coverage,
             location: params.location,
             reference: params.reference,
             accreditation_info: params.accreditation_info,
@@ -200,6 +212,10 @@ export function combinedParamsToSearchParams(params: ICombinedSearchParams): ISe
         ...commonParamsToSearchParams(params),
         reference: params.advancedSearch?.reference,
         coverage_user_id: params.coverage_user_id,
+        coverage_assignment_status: params.coverage_assignment_status,
+        no_coverage: params.advancedSearch?.noCoverage,
+        with_coverage: params.advancedSearch?.withCoverage,
+        g2_content_type: params.advancedSearch?.g2_content_type,
     };
 }
 
@@ -209,9 +225,13 @@ export function searchParamsToCombinedParams(params: ISearchParams): ICombinedSe
     return {
         ...common,
         coverage_user_id: params.coverage_user_id,
+        coverage_assignment_status: params.coverage_assignment_status,
         advancedSearch: {
             ...common.advancedSearch,
             reference: params.reference,
+            g2_content_type: params.g2_content_type,
+            noCoverage: params.no_coverage,
+            withCoverage: params.with_coverage,
         },
     };
 }

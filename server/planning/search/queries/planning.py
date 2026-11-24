@@ -32,7 +32,7 @@ from .common import (
 
 
 def search_planning(_: Dict[str, Any], query: elastic.ElasticQuery):
-    query.must.append(elastic.term(field="type", value="planning"))
+    query.filter.append(elastic.term(field="type", value="planning"))
 
 
 def search_agendas(params: Dict[str, Any], query: elastic.ElasticQuery):
@@ -143,6 +143,11 @@ def search_no_coverage(params: Dict[str, Any], query: elastic.ElasticQuery):
         query.must_not.append(elastic.bool_and([elastic.field_exists("coverages.coverage_id")], "coverages"))
 
 
+def search_with_coverage(params: Dict[str, Any], query: elastic.ElasticQuery):
+    if strtobool(params.get("with_coverage", False)):
+        query.must.append(elastic.bool_and([elastic.field_exists("coverages.coverage_id")], "coverages"))
+
+
 def search_featured(params: Dict[str, Any], query: elastic.ElasticQuery):
     if strtobool(params.get("featured", False)):
         query.must.append(elastic.term(field="featured", value=True))
@@ -211,7 +216,7 @@ def search_date_default(params: Dict[str, Any], query: elastic.ElasticQuery):
         query_range = elastic.date_range(
             elastic.ElasticRangeParams(
                 field=field_name,
-                gte="now/d",
+                gte=elastic.local_day_start(time_zone),
                 time_zone=time_zone,
             )
         )
@@ -249,18 +254,17 @@ def set_search_sort(params: Dict[str, Any], query: elastic.ElasticQuery):
     order = get_sort_order(params, "ascending")
 
     if field == "schedule":
-        query.sort.append(
-            {
-                "_planning_schedule.scheduled": {
-                    "order": order,
-                    "mode": "min",
-                    "nested": {
-                        "path": "_planning_schedule",
-                        "filter": query.extra.get("sort_filter", None),
-                    },
-                }
-            }
-        )
+        sort_query: dict = {
+            "order": order,
+            "mode": "min",
+            "nested": {
+                "path": "_planning_schedule",
+            },
+        }
+        if query.extra.get("sort_filter"):
+            sort_query["nested"]["filter"] = query.extra["sort_filter"]
+
+        query.sort.append({"_planning_schedule.scheduled": sort_query})
     else:
         query.sort.append({field: {"order": order}})
 
@@ -338,7 +342,7 @@ def search_coverage_assignment_status(params: Dict[str, Any], query: elastic.Ela
 
 
 def search_description_text(params: Params, query: elastic.ElasticQuery):
-    search_text_field(params, query, "description_text")
+    search_text_field(params, query, "description_text", search_field="definition_long")
 
 
 def search_abstract(params: Params, query: elastic.ElasticQuery):
@@ -363,6 +367,7 @@ PLANNING_SEARCH_FILTERS: list[FilterFunctionType] = [
     search_urgency,
     search_g2_content_type,
     search_no_coverage,
+    search_with_coverage,
     search_featured,
     search_by_events,
     search_dates,
@@ -384,6 +389,7 @@ PLANNING_PARAMS = [
     "ad_hoc_planning",
     "exclude_rescheduled_and_cancelled",
     "no_coverage",
+    "with_coverage",
     "urgency",
     "g2_content_type",
     "featured",

@@ -1,6 +1,6 @@
 import moment from 'moment-timezone';
 import RRule from 'rrule';
-import {get, isNil, sortBy, cloneDeep, omitBy, find, isEqual, pickBy, flatten} from 'lodash';
+import {get, isNil, sortBy, cloneDeep, omitBy, find, isEqual, pickBy, flatten, uniqBy} from 'lodash';
 import {IMenuItem} from 'superdesk-ui-framework/react/components/Menu';
 
 import {IVocabularyItem} from 'superdesk-api';
@@ -56,7 +56,12 @@ import {
     sortBasedOnTBC,
     sanitizeItemFields,
 } from './index';
-import {toUIFrameworkInterface, getRelatedEventIdsForPlanning} from './planning';
+import {
+    toUIFrameworkInterface,
+    getRelatedEventIdsForPlanning,
+    modifyCoverageForClient,
+    modifyCoverageForServer,
+} from './planning';
 import {confirmAddingRelatedItems} from './confirmAddingRelatedItems';
 import {isSameDay} from './../helpers';
 import {getOpenEditorType} from './editor';
@@ -326,6 +331,20 @@ function canEditEvent(event: IEventItem, session: ISession, privileges: IPrivile
             !isItemExpired(event) ||
             !!privileges[PRIVILEGES.EDIT_EXPIRED]
         )
+    );
+}
+
+// The item must not be locked at all, as the coverages modal takes its own lock
+function canEditEventCoverages(
+    event: IEventItem,
+    session: ISession,
+    privileges: IPrivileges,
+    locks: ILockedItems
+): boolean {
+    return (
+        canEditEvent(event, session, privileges, locks) &&
+        !lockUtils.isItemLocked(event, locks) &&
+        !isItemCancelled(event)
     );
 }
 
@@ -690,6 +709,8 @@ function getEventItemActions(
             canEditEvent(event, session, privileges, locks),
         [EVENTS.ITEM_ACTIONS.EDIT_EVENT_MODAL.actionName]: () =>
             canEditEvent(event, session, privileges, locks),
+        [EVENTS.ITEM_ACTIONS.EDIT_COVERAGES.actionName]: () =>
+            canEditEventCoverages(event, session, privileges, locks),
         [EVENTS.ITEM_ACTIONS.ASSIGN_TO_CALENDAR.actionName]: () =>
             canAssignEventToCalendar(event, session, privileges, locks),
         [EVENTS.ITEM_ACTIONS.MARK_AS_COMPLETED.actionName]: () =>
@@ -748,7 +769,7 @@ function getDateStringForEvent(
     const localStart = timeUtils.getLocalDate(start, tz);
     const isFullDay = event?.dates?.all_day;
     const noEndTime = event?.dates?.no_end_time;
-    const multiDay = !start.isSame(end, 'day');
+    const multiDay = noEndTime && end.isBefore(start) ? false : !start.isSame(end, 'day');
 
     let dateString, timezoneString = '';
 
@@ -978,6 +999,7 @@ function getEventActions(
         EVENTS.ITEM_ACTIONS.PREVIEW.actionName,
         EVENTS.ITEM_ACTIONS.EDIT_EVENT.actionName,
         EVENTS.ITEM_ACTIONS.EDIT_EVENT_MODAL.actionName,
+        EVENTS.ITEM_ACTIONS.EDIT_COVERAGES.actionName,
         EVENTS.ITEM_ACTIONS.DUPLICATE.actionName,
         EVENTS.ITEM_ACTIONS.ASSIGN_TO_CALENDAR.actionName,
         EVENTS.ITEM_ACTIONS.CANCEL_EVENT.actionName,
@@ -1114,7 +1136,9 @@ function getEventsByDate(
     }
 
     sortedEvents.forEach((event) => {
-        const eventEndDate = event.actioned_date ? moment(event.actioned_date) : getLocalEndDate(event);
+        const eventEndDate = event.actioned_date && (!event.recurrence_id || !event.completed)
+            ? moment(event.actioned_date)
+            : getLocalEndDate(event);
         const eventStartDate = getLocalStartDate(event);
 
         const displayStartDate = eventStartDate.isSameOrAfter(startDate) ? eventStartDate : startDate;
@@ -1123,6 +1147,21 @@ function getEventsByDate(
         for (const day = displayStartDate.clone(); day.isSameOrBefore(displayEndDate, 'day'); day.add(1, 'days')) {
             addEventToDate(event, day, eventStartDate);
         }
+
+        // Also show the event under the day of each coverage scheduled outside its own dates
+        const coverageDays = uniqBy(
+            (event.coverages ?? [])
+                .filter((coverage) => coverage.planning?.scheduled != null)
+                .map((coverage) => moment(coverage.planning.scheduled))
+                .filter((coverageDate) => (
+                    !coverageDate.isBetween(eventStartDate, eventEndDate, 'day', '[]')
+                    && (startDate == null || !coverageDate.isBefore(startDate, 'day'))
+                    && (endDate == null || !coverageDate.isAfter(endDate, 'day'))
+                )),
+            (coverageDate) => coverageDate.format('YYYY-MM-DD'),
+        );
+
+        coverageDays.forEach((coverageDate) => addEventToDate(event, coverageDate, coverageDate));
     });
 
     return sortBasedOnTBC(days);
@@ -1137,8 +1176,15 @@ function getLocalStartDate(event: IEventItem): moment.Moment {
 }
 
 function getLocalEndDate(event: IEventItem): moment.Moment {
-    if (event.dates.all_day || event.dates.no_end_time) {
+    if (event.dates.all_day) {
         return moment(moment.utc(event.dates.end).format('YYYY-MM-DD')).endOf('day');
+    }
+
+    if (event.dates.no_end_time) {
+        const localStartDate = getLocalStartDate(event);
+        const localEndDate = moment(moment.utc(event.dates.end).format('YYYY-MM-DD')).endOf('day');
+
+        return localEndDate.isBefore(localStartDate) ? localStartDate.clone().endOf('day') : localEndDate;
     }
 
     return moment(event.dates.end);
@@ -1197,9 +1243,13 @@ function modifyForClient(event: Partial<IEventItem>): Partial<IEventItem> {
 
     convertEventDatesForTimezone(event);
 
-    if (event.dates?.end != null && !event.dates.all_day && !event.dates.no_end_time) {
-        event.dates.end = timeUtils.getDateInRemoteTimeZone(event.dates.end, timeUtils.localTimeZone());
-        event._endTime = timeUtils.getDateInRemoteTimeZone(event.dates.end, timeUtils.localTimeZone());
+    if (event.dates?.end != null) {
+        if (event.dates.all_day || event.dates.no_end_time) {
+            event._endTime = null;
+        } else {
+            event.dates.end = timeUtils.getDateInRemoteTimeZone(event.dates.end, timeUtils.localTimeZone());
+            event._endTime = timeUtils.getDateInRemoteTimeZone(event.dates.end, timeUtils.localTimeZone());
+        }
     }
 
     setRecurringEventUntilDate(event);
@@ -1211,6 +1261,8 @@ function modifyForClient(event: Partial<IEventItem>): Partial<IEventItem> {
     if (get(event, 'actioned_date')) {
         event.actioned_date = moment(event.actioned_date);
     }
+
+    (event.coverages ?? []).forEach((coverage) => modifyCoverageForClient(coverage));
 
     return event;
 }
@@ -1279,6 +1331,12 @@ function modifyForServer(event: IEventItem, removeNullLinks: boolean = false) {
     if (until) {
         event.dates.recurring_rule.until = until.endOf('day').toISOString();
     }
+
+    if (event.actioned_date != null && moment.isMoment(event.actioned_date)) {
+        event.actioned_date = event.actioned_date.toISOString();
+    }
+
+    (event.coverages ?? []).forEach((coverage) => modifyCoverageForServer(coverage));
 
     return event;
 }
@@ -1594,6 +1652,7 @@ const self = {
     canPostEvent,
     canUnpostEvent,
     canEditEvent,
+    canEditEventCoverages,
     canUpdateEvent,
     getEventItemActions,
     canCancelEvent,

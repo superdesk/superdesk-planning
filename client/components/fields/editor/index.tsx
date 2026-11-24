@@ -5,6 +5,7 @@ import {EditorFieldIngestSource} from './IngestSource';
 import {EditorFieldItemType} from './ItemType';
 import {EditorFieldLocation} from './Location';
 import {EditorFieldNoCoverage} from './NoCoverage';
+import {EditorFieldWithCoverage} from './WithCoverage';
 import {EditorFieldOnlyPosted} from './OnlyPosted';
 import {EditorFieldPlace} from './Place';
 import {EditorFieldRelativeDate} from './RelativeDate';
@@ -53,11 +54,13 @@ import {EditorFieldAddCoverageToWorkflow} from './AddCoverageToWorkflow';
 import {EditorFieldAssignmentPriority} from './AssignmentPriority';
 import {EditorFieldCreationDate} from './CreationDate';
 
+import {FIELD_TO_EDITOR_COMPONENT} from '../resources/registerEditorFields';
+
 /**
  * This is the single source of truth for field definitions, allows for registering
  * other fields from a different place through `registerEditorField`
 */
-export const FIELD_TO_EDITOR_COMPONENT = {
+const DEFAULT_EDITOR_FIELDS: typeof FIELD_TO_EDITOR_COMPONENT = {
     featured: EditorFieldFeatured,
     source: EditorFieldIngestSource,
     location: EditorFieldLocation,
@@ -68,6 +71,8 @@ export const FIELD_TO_EDITOR_COMPONENT = {
 
     noCoverage: EditorFieldNoCoverage,
     no_coverage: EditorFieldNoCoverage,
+    withCoverage: EditorFieldWithCoverage,
+    with_coverage: EditorFieldWithCoverage,
 
     spikeState: EditorFieldSpikeState,
     spike_state: EditorFieldSpikeState,
@@ -148,5 +153,16 @@ export const FIELD_TO_EDITOR_COMPONENT = {
     assignment_priority: EditorFieldAssignmentPriority,
 };
 
-// Import resource fields so that registration happens after the above
+// The registrations from ../resources can run before or after this module,
+// depending on whether the compiler hoists the import below. Fill only fields
+// that are not registered yet, so registrations always win over these defaults,
+// as they did under statement-order evaluation.
+for (const field of Object.keys(DEFAULT_EDITOR_FIELDS)) {
+    if (FIELD_TO_EDITOR_COMPONENT[field] == null) {
+        FIELD_TO_EDITOR_COMPONENT[field] = DEFAULT_EDITOR_FIELDS[field];
+    }
+}
+
+export {FIELD_TO_EDITOR_COMPONENT};
+
 import '../resources/index';

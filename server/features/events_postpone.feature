@@ -46,11 +46,17 @@ Feature: Events Postpone
             "lock_session": null
         }]}
         """
-        When we get "/events_history?where=event_id==%22event1%22"
-        Then we get list with 1 items
+        When we get "/planning_history?where=item_id==%22event1%22"
+        Then we get list with 2 items
         """
         {"_items": [{
-            "event_id": "event1",
+            "item_id": "event1",
+            "item_type": "event",
+            "operation": "create",
+            "update": {"state": "draft"}
+        }, {
+            "item_id": "event1",
+            "item_type": "event",
             "operation": "postpone",
             "update": {"state": "postponed"}
         }]}
@@ -149,38 +155,55 @@ Feature: Events Postpone
             }
         ]}
         """
-        When we get "/events_history"
-        Then we get list with 3 items
+        When we get "/planning_history"
+        Then we get list with 8 items
         """
         {"_items": [
             {
-                "event_id": "event1",
+                "item_id": "event1",
+                "item_type": "event",
+                "operation": "create",
+                "update": {"state": "draft"}
+            },
+            {
+                "item_id": "plan1",
+                "item_type": "planning",
+                "operation": "create",
+                "update": {"state": "draft"}
+            },
+            {
+                "item_id": "plan2",
+                "item_type": "planning",
+                "operation": "create",
+                "update": {"state": "draft"}
+            },
+            {
+                "item_id": "event1",
+                "item_type": "event",
                 "operation": "planning_created",
                 "update": {"planning_id": "plan1"}
             },
             {
-                "event_id": "event1",
+                "item_id": "event1",
+                "item_type": "event",
                 "operation": "planning_created",
                 "update": {"planning_id": "plan2"}
             },
             {
-                "event_id": "event1",
-                "operation": "postpone",
-                "update": {"state": "postponed"}
-            }
-        ]}
-        """
-        When we get "/planning_history"
-        Then we get list with 2 items
-        """
-        {"_items": [
-            {
-                "planning_id": "plan1",
+                "item_id": "event1",
+                "item_type": "event",
                 "operation": "postpone",
                 "update": {"state": "postponed"}
             },
             {
-                "planning_id": "plan2",
+                "item_id": "plan1",
+                "item_type": "planning",
+                "operation": "postpone",
+                "update": {"state": "postponed"}
+            },
+            {
+                "item_id": "plan2",
+                "item_type": "planning",
                 "operation": "postpone",
                 "update": {"state": "postponed"}
             }
@@ -224,7 +247,7 @@ Feature: Events Postpone
         }]
         """
         Then we get OK response
-        When we post to "/events/#EVENT3._id#/lock" with success
+        When we post to "planning/#EVENT3._id#/lock" with success
         """
         {"lock_action": "postpone"}
         """
@@ -282,7 +305,7 @@ Feature: Events Postpone
         }]
         """
         Then we get OK response
-        When we post to "/events/#EVENT3._id#/lock" with success
+        When we post to "planning/#EVENT3._id#/lock" with success
         """
         {"lock_action": "postpone"}
         """
@@ -310,7 +333,7 @@ Feature: Events Postpone
         Given we have sessions "/sessions"
         Given "desks"
         """
-        [{"_id": "desk_123", "name": "Politic Desk"}]
+        [{"name": "Politic Desk"}]
         """
         Given "events"
         """
@@ -326,7 +349,8 @@ Feature: Events Postpone
             "ednote":  "An event with exciting things",
             "occur_status": {
                 "qcode": "eocstat:eos5",
-                "name": "Planned, occurs certainly"
+                "name": "Planned, occurs certainly",
+                "label": "Planned, occurs certainly"
             },
             "state": "draft",
             "lock_user": "#CONTEXT_USER_ID#",
@@ -346,16 +370,13 @@ Feature: Events Postpone
             "state": "draft",
             "coverages": [{
                 "coverage_id": "cov1",
-                "workflow_status": "draft",
+                "workflow_status": "active",
                 "slugline": "TestCoverage 1",
                 "planning": {
                     "internal_note": "Cover something please!"
                 },
                 "planning_item": "plan1",
-                "news_coverage_status": {
-                    "qcode": "ncostat:int",
-                    "name": "Coverage intended"
-                },
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "assigned_to": {
                     "desk": "#desks._id#",
                     "user": "#CONTEXT_USER_ID#",
@@ -429,7 +450,7 @@ Feature: Events Postpone
                 "tz": "Australia/Sydney"
             },
             "lock_user": "#CONTEXT_USER_ID#",
-            "lock_session": "session123",
+            "lock_session": "#FAKE_SESSION_ID#",
             "lock_action": "postpone",
             "lock_time": "#DATE#"
         }, {
@@ -440,8 +461,8 @@ Feature: Events Postpone
                 "end": "2029-11-21T14:00:00.000Z",
                 "tz": "Australia/Sydney"
             },
-            "lock_user": "user123",
-            "lock_session": "session456",
+            "lock_user": "#FAKE_USER_ID#",
+            "lock_session": "#FAKE_SESSION_ID#",
             "lock_action": "postpone",
             "lock_time": "#DATE#"
         }, {
@@ -486,7 +507,7 @@ Feature: Events Postpone
         Given we have sessions "/sessions"
         Given "desks"
         """
-        [{"_id": "desk_123", "name": "Politic Desk"}]
+        [{"name": "Politic Desk"}]
         """
         Given "events"
         """
@@ -502,7 +523,8 @@ Feature: Events Postpone
             "ednote":  "An event with exciting things",
             "occur_status": {
                 "qcode": "eocstat:eos5",
-                "name": "Planned, occurs certainly"
+                "name": "Planned, occurs certainly",
+                "label": "Planned, occurs certainly"
             },
             "state": "scheduled",
             "pubstatus": "usable",
@@ -529,10 +551,7 @@ Feature: Events Postpone
                     "internal_note": "Cover something please!"
                 },
                 "planning_item": "plan1",
-                "news_coverage_status": {
-                    "qcode": "ncostat:int",
-                    "name": "Coverage intended"
-                },
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "assigned_to": {
                     "desk": "#desks._id#",
                     "user": "#CONTEXT_USER_ID#",
@@ -635,8 +654,8 @@ Feature: Events Postpone
         """
         [
             {
-                "_id": "event_postpone",
                 "name": "event_postpone",
+                "type": "event_postpone",
                 "schema": {
                     "reason": {
                         "required": true
@@ -689,8 +708,8 @@ Feature: Events Postpone
         """
         [
             {
-                "_id": "event_postpone",
                 "name": "event_postpone",
+                "type": "event_postpone",
                 "schema": {
                     "reason": {
                         "required": true
@@ -732,7 +751,7 @@ Feature: Events Postpone
         }]
         """
         Then we get OK response
-        When we post to "/events/#EVENT3._id#/lock" with success
+        When we post to "planning/#EVENT3._id#/lock" with success
         """
         {"lock_action": "postpone"}
         """

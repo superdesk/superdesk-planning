@@ -3,28 +3,22 @@ from typing import Any
 import pytz
 import arrow
 from copy import deepcopy
-from bson import ObjectId
-from mock import Mock, patch
 from datetime import datetime, timedelta
+from unittest import mock
 
-from planning.types.common import RelatedEvent
 from superdesk.utc import utcnow
 from superdesk import get_resource_service
+from superdesk.errors import SuperdeskApiError
 from superdesk.flask import g
 from superdesk.tests import utils as test_utils, fixtures
 
+from planning.types.unified import UnifiedPlanningResource, PlanningItemType, RelatedEventLink
 from planning.tests import TestCase, fixtures as planning_fixtures
 from planning.common import format_address, POST_STATE, TO_BE_CONFIRMED_FIELD
-from planning.item_lock import LockService
-from planning.events.events_utils import generate_recurring_dates
+from planning.content_profiles.utils import is_post_planning_with_event_enabled
 from planning.types import PlanningRelatedEventLink
-from planning.events.events_utils import get_recurring_timeline
-from planning.events.events_reschedule import process_reschedule_event
-from planning.events.events_update_time import process_update_time
-from planning.events.events_update_repetitions import process_update_repetitions
-from planning.content_api.resources import ContentAPIPlanningService, ContentAPIEventService
-
-from .events import is_event_updated
+from planning.unified.actions import process_reschedule_event, process_update_time
+from planning.utils import get_related_planning_for_events_async
 
 
 class EventsBaseTestCase(TestCase):
@@ -34,130 +28,88 @@ class EventsBaseTestCase(TestCase):
         await test_utils.post_items("users", fixtures.users.all_users())
         g.user = fixtures.users.admin().to_dict()
         await test_utils.post_items("desks", fixtures.desks.all_desks())
+        await test_utils.post_items("vocabularies", planning_fixtures.cvs.all_cvs())
         await planning_fixtures.publish_config.configure_planning_publishing()
 
 
 class EventTestCase(EventsBaseTestCase):
-    def test_recurring_dates_generation(self):
-        # Every other thurdsay and friday afternoon on January 2016
-        self.assertEqual(
-            list(
-                generate_recurring_dates(
-                    start=datetime(2016, 1, 1, 15, 0),
-                    frequency="WEEKLY",
-                    byday="TH FR",
-                    interval=2,
-                    until=datetime(2016, 2, 1),
-                    end_repeat_mode="until",
+    def test_tbc_date_only_ranges(self):
+        for timezone, start_hour in (("America/Toronto", 15), ("Australia/Sydney", 1)):
+            for flag in ("no_end_time", "all_day"):
+                for end_day in (20, 21, 22):
+                    with self.subTest(timezone=timezone, flag=flag, end_day=end_day):
+                        event = {
+                            "type": "event",
+                            TO_BE_CONFIRMED_FIELD: True,
+                            "dates": {
+                                "start": datetime(
+                                    2099, 11, 21, 0 if flag == "all_day" else start_hour, tzinfo=pytz.UTC
+                                ),
+                                "end": datetime(2099, 11, end_day, tzinfo=pytz.UTC),
+                                "tz": timezone,
+                                flag: True,
+                            },
+                        }
+                        if end_day < 21:
+                            with self.assertRaisesRegex(SuperdeskApiError, "END DATE should be after START DATE"):
+                                UnifiedPlanningResource.from_dict(event)
+                        else:
+                            UnifiedPlanningResource.from_dict(event)
+
+    def test_tbc_compares_timed_dates_in_toronto(self):
+        event = {
+            "type": "event",
+            TO_BE_CONFIRMED_FIELD: True,
+            "dates": {
+                "start": datetime(2099, 11, 21, 1, tzinfo=pytz.UTC),
+                "end": datetime(2099, 11, 20, 23, tzinfo=pytz.UTC),
+                "tz": "America/Toronto",
+            },
+        }
+        UnifiedPlanningResource.from_dict(event)
+
+    def test_tbc_allows_end_time_before_start_time_on_same_local_date(self):
+        event = {
+            "type": "event",
+            TO_BE_CONFIRMED_FIELD: True,
+            "dates": {
+                "start": datetime(2099, 11, 21, 1, tzinfo=pytz.UTC),
+                "end": datetime(2099, 11, 20, 23, tzinfo=pytz.UTC),
+                "tz": "Australia/Sydney",
+            },
+        }
+        UnifiedPlanningResource.from_dict(event)
+
+    def test_tbc_rejects_end_date_before_start_date(self):
+        event = {
+            "type": "event",
+            TO_BE_CONFIRMED_FIELD: True,
+            "dates": {
+                "start": datetime(2099, 11, 21, 1, tzinfo=pytz.UTC),
+                "end": datetime(2099, 11, 19, 23, tzinfo=pytz.UTC),
+                "tz": "Australia/Sydney",
+            },
+        }
+        with self.assertRaises(SuperdeskApiError):
+            UnifiedPlanningResource.from_dict(event)
+
+    async def test_reschedule_sets_tbc_on_draft_events_with_or_without_times(self):
+        for all_day in (False, True):
+            with self.subTest(all_day=all_day):
+                dates = {
+                    "start": datetime(2099, 11, 21, 0 if all_day else 12, tzinfo=pytz.UTC),
+                    "end": datetime(2099, 11, 21, 0 if all_day else 14, tzinfo=pytz.UTC),
+                    "tz": "Australia/Sydney",
+                    "all_day": all_day,
+                }
+                (event_id,) = await self.events_service.post_async([{"name": "Draft event", "dates": dates}])
+                original = await self.events_service.find_one_async(req=None, _id=event_id)
+                assert original is not None
+                rescheduled = await process_reschedule_event(
+                    {"dates": dates, TO_BE_CONFIRMED_FIELD: True}, original, require_lock=False
                 )
-            ),
-            [
-                datetime(2016, 1, 1, 15, 0),  # friday 1st
-                datetime(2016, 1, 14, 15, 0),  # thursday 14th
-                datetime(2016, 1, 15, 15, 0),  # friday 15th
-                datetime(2016, 1, 28, 15, 0),  # thursday 28th
-                datetime(2016, 1, 29, 15, 0),  # friday 29th
-            ],
-        )
-        # Every working day - 2 cycles
-        self.assertEqual(
-            list(
-                generate_recurring_dates(
-                    start=datetime(2016, 1, 1),
-                    frequency="WEEKLY",
-                    byday="MO TU WE TH FR",
-                    count=2,
-                    end_repeat_mode="count",
-                )
-            ),
-            [
-                datetime(2016, 1, 1),  # friday
-                datetime(2016, 1, 4),  # monday
-                datetime(2016, 1, 5),
-                datetime(2016, 1, 6),
-                datetime(2016, 1, 7),
-                datetime(2016, 1, 8),  # friday again
-                datetime(2016, 1, 11),
-                datetime(2016, 1, 12),
-                datetime(2016, 1, 13),
-                datetime(2016, 1, 14),
-            ],
-        )
-        # Next 4 Summer Olympics
-        self.assertEqual(
-            list(
-                generate_recurring_dates(
-                    start=datetime(2016, 1, 2),
-                    frequency="YEARLY",
-                    interval=4,
-                    count=4,
-                    end_repeat_mode="count",
-                )
-            ),
-            [
-                datetime(2016, 1, 2),
-                datetime(2020, 1, 2),
-                datetime(2024, 1, 2),
-                datetime(2028, 1, 2),
-            ],
-        )
-        # All my birthdays
-        my_birthdays = generate_recurring_dates(
-            start=datetime(1989, 12, 13),
-            frequency="YEARLY",
-            end_repeat_mode="count",
-            count=200,
-        )
-        self.assertTrue(datetime(1989, 12, 13) in my_birthdays)
-        self.assertTrue(datetime(2016, 12, 13) in my_birthdays)
-        self.assertTrue(datetime(2179, 12, 13) in my_birthdays)
-        # Time zone
-        self.assertEqual(
-            list(
-                generate_recurring_dates(
-                    start=datetime(2016, 11, 17, 23, 00),
-                    frequency="WEEKLY",
-                    byday="FR",
-                    count=3,
-                    end_repeat_mode="count",
-                    tz=pytz.timezone("Europe/Berlin"),
-                )
-            ),
-            [
-                datetime(2016, 11, 17, 23, 00),  # it's friday in Berlin
-                datetime(2016, 11, 24, 23, 00),  # it's friday in Berlin
-                datetime(2016, 12, 1, 23, 00),  # it's friday in Berlin
-            ],
-        )
-
-    async def test_get_recurring_timeline(self):
-        generated_events = generate_recurring_events(10)
-        self.app.data.insert("events", generated_events)
-
-        selected = await self.events_service.find_one_async(req=None, name="Event 5")
-        self.assertEqual("Event 5", selected["name"])
-
-        (historic, past, future) = await get_recurring_timeline(selected)
-
-        self.assertEqual(2, len(historic))
-        self.assertEqual(3, len(past))
-        self.assertEqual(4, len(future))
-
-        expected_time = generated_events[0]["dates"]["start"]
-        for e in historic:
-            self.assertEqual(e["dates"]["start"], expected_time)
-            expected_time += timedelta(days=1)
-
-        for e in past:
-            self.assertEqual(e["dates"]["start"], expected_time)
-            expected_time += timedelta(days=1)
-
-        self.assertEqual(selected["dates"]["start"], expected_time)
-        expected_time += timedelta(days=1)
-
-        for e in future:
-            self.assertEqual(e["dates"]["start"], expected_time)
-            expected_time += timedelta(days=1)
+                self.assertEqual(event_id, rescheduled["_id"])
+                self.assertIs(rescheduled[TO_BE_CONFIRMED_FIELD], True)
 
     async def test_create_cancelled_event(self):
         await self.events_service.post_async(
@@ -231,9 +183,36 @@ class EventLocationFormatAddress(EventsBaseTestCase):
 
 
 class EventPlanningSchedule(EventsBaseTestCase):
+    async def _create_all_day_series(self):
+        await self.events_service.post_async(
+            [
+                {
+                    "name": "All-day series",
+                    "dates": {
+                        "start": datetime(2035, 3, 10, tzinfo=pytz.UTC),
+                        "end": datetime(2035, 3, 10, tzinfo=pytz.UTC),
+                        "tz": "America/Toronto",
+                        "all_day": True,
+                        "no_end_time": True,
+                        "recurring_rule": {
+                            "frequency": "DAILY",
+                            "interval": 1,
+                            "count": 3,
+                            "endRepeatMode": "count",
+                        },
+                    },
+                }
+            ]
+        )
+        return sorted(await self._get_all_events_raw(), key=lambda event: event["dates"]["start"])
+
     async def _get_all_events_raw(self) -> list[dict[str, Any]]:
         events_cursor = await self.events_service.get_from_mongo_async(req=None, lookup=None)
         return await events_cursor.to_list()
+
+    async def _get_all_events(self) -> list[UnifiedPlanningResource]:
+        cursor = await UnifiedPlanningResource.get_service().find({"type": PlanningItemType.EVENT.value})
+        return await cursor.to_list()
 
     def assertPlanningSchedule(self, events, event_count):
         self.assertEqual(len(events), event_count)
@@ -242,26 +221,6 @@ class EventPlanningSchedule(EventsBaseTestCase):
                 evt.get("dates").get("start"),
                 evt.get("_planning_schedule")[0].get("scheduled"),
             )
-
-    async def test_planning_schedule_for_recurring_event(self):
-        event = {
-            "name": "Friday Club",
-            "dates": {
-                "start": datetime(2099, 11, 21, 12, 00, 00, tzinfo=pytz.UTC),
-                "end": datetime(2099, 11, 21, 14, 00, 00, tzinfo=pytz.UTC),
-                "tz": "Australia/Sydney",
-                "recurring_rule": {
-                    "frequency": "DAILY",
-                    "interval": 1,
-                    "count": 3,
-                    "end_repeat_mode": "count",
-                },
-            },
-        }
-
-        await self.events_service.post_async([event])
-        events = await self._get_all_events_raw()
-        self.assertPlanningSchedule(events, 3)
 
     async def test_planning_schedule_reschedule_event(self):
         event = {
@@ -309,18 +268,25 @@ class EventPlanningSchedule(EventsBaseTestCase):
         )
 
         # reschedule posted recurring event
-        schedule = deepcopy(events[0].get("dates"))
+        # Reschedule decides whether the event is in use from the `original` it is given,
+        # so it has to be the posted version and not the one fetched before posting.
+        posted_event = await self.events_service.find_one_async(req=None, _id=events[0].get("_id"))
+        schedule = deepcopy(posted_event.get("dates"))
         schedule["start"] = datetime(2099, 11, 21, 12, 00, 00, tzinfo=pytz.UTC) + timedelta(days=3)
         schedule["end"] = datetime(2099, 11, 21, 12, 00, 00, tzinfo=pytz.UTC) + timedelta(days=3)
 
-        res = await process_reschedule_event({"dates": schedule}, events[0], False)
-        rescheduled_event = await self.events_service.find_one_async(req=None, _id=events[0].get("_id"))
-        self.assertNotEqual(rescheduled_event["dates"]["start"], schedule["start"])
+        await process_reschedule_event({"dates": schedule}, posted_event, False)
+        rescheduled_event = await self.events_service.find_one_async(req=None, _id=posted_event.get("_id"))
+        self.assertEqual(rescheduled_event["dates"]["start"], posted_event["dates"]["start"])
+        self.assertEqual(rescheduled_event["state"], "rescheduled")
 
+        new_event = await self.events_service.find_one_async(req=None, _id=rescheduled_event["reschedule_to"])
+        self.assertEqual(new_event["reschedule_from"], posted_event["_id"])
+        self.assertEqual(new_event["dates"]["start"], schedule["start"])
+
+        # the 3 events of the series plus the one created by the reschedule
         events = await self._get_all_events_raw()
-        # TODO-ASYNC: Not sure why this one is meant to be 4 instead of 3
-        # needs investigation for either correctness of the test or the code
-        self.assertPlanningSchedule(events, 3)
+        self.assertPlanningSchedule(events, 4)
 
     async def test_planning_schedule_update_time(self):
         event = {
@@ -362,133 +328,127 @@ class EventPlanningSchedule(EventsBaseTestCase):
         events = await self._get_all_events_raw()
         self.assertPlanningSchedule(events, 3)
 
-    async def test_planning_schedule_update_repetitions(self):
-        event = {
-            "name": "Friday Club",
-            "dates": {
-                "start": datetime(2099, 11, 21, 12, 00, 00, tzinfo=pytz.UTC),
-                "end": datetime(2099, 11, 21, 14, 00, 00, tzinfo=pytz.UTC),
-                "tz": "Australia/Sydney",
-                "recurring_rule": {
-                    "frequency": "DAILY",
-                    "interval": 1,
-                    "count": 3,
-                    "end_repeat_mode": "count",
-                },
-            },
-        }
+    async def test_update_all_day_series_with_start_time_only(self):
+        original_events = await self._create_all_day_series()
+        selected = original_events[1]
+        schedule = deepcopy(selected["dates"])
+        schedule.update(
+            start=pytz.timezone("America/Toronto").localize(datetime(2035, 3, 11, 10)),
+            all_day=False,
+            no_end_time=True,
+        )
 
-        await self.events_service.post_async([event])
-        events = await self._get_all_events_raw()
-        self.assertPlanningSchedule(events, 3)
+        await process_update_time({"dates": schedule, "update_method": "all"}, selected, False)
 
-        schedule = deepcopy(event["dates"])
-        schedule["recurring_rule"]["count"] = 5
+        events = sorted(await self._get_all_events_raw(), key=lambda event: event["dates"]["start"])
+        self.assertEqual([event["_id"] for event in original_events], [event["_id"] for event in events])
+        timezone = pytz.timezone("America/Toronto")
+        self.assertEqual(
+            [event["dates"]["start"].astimezone(timezone).utcoffset() for event in events],
+            [timedelta(hours=-5), timedelta(hours=-4), timedelta(hours=-4)],
+        )
+        for day, event in enumerate(events, start=10):
+            with self.subTest(day=day):
+                dates = event["dates"]
+                local_start = dates["start"].astimezone(timezone)
+                self.assertEqual(local_start.replace(tzinfo=None), datetime(2035, 3, day, 10))
+                expected_start = timezone.localize(datetime(2035, 3, day, 10))
+                self.assertEqual(dates["start"], expected_start)
+                self.assertEqual(dates["end"], datetime(2035, 3, day, tzinfo=pytz.UTC))
+                self.assertFalse(dates["all_day"])
+                self.assertTrue(dates["no_end_time"])
+                self.assertEqual(event["_planning_schedule"][0]["scheduled"], expected_start)
+                self.assertEqual(event["_updates_schedule"][0]["scheduled"], expected_start)
 
-        await process_update_repetitions({"dates": schedule}, events[0], require_lock=False)
+    async def test_update_future_all_day_events_with_start_and_end_times(self):
+        original_events = await self._create_all_day_series()
+        selected = original_events[1]
+        schedule = deepcopy(selected["dates"])
+        schedule.update(
+            start=pytz.timezone("America/Toronto").localize(datetime(2035, 3, 11, 10)),
+            end=pytz.timezone("America/Toronto").localize(datetime(2035, 3, 11, 11)),
+            all_day=False,
+            no_end_time=False,
+        )
 
-        events = await self._get_all_events_raw()
-        self.assertPlanningSchedule(events, 5)
+        await process_update_time({"dates": schedule, "update_method": "future"}, selected, False)
 
-    # @patch("planning.events.events.get_user")
-    async def test_planning_schedule_convert_to_recurring(self):
-        # get_user_mock.return_value = {"_id": "None"}
-        event = {
-            "name": "Friday Club",
-            "dates": {
-                "start": datetime(2099, 11, 21, 12, 00, 00, tzinfo=pytz.UTC),
-                "end": datetime(2099, 11, 21, 14, 00, 00, tzinfo=pytz.UTC),
-                "tz": "Australia/Sydney",
-            },
-        }
+        events = sorted(await self._get_all_events_raw(), key=lambda event: event["dates"]["start"])
+        self.assertEqual([event["_id"] for event in original_events], [event["_id"] for event in events])
+        self.assertEqual(events[0]["dates"], original_events[0]["dates"])
+        for day, event in zip((11, 12), events[1:]):
+            with self.subTest(day=day):
+                dates = event["dates"]
+                self.assertEqual(dates["start"], pytz.timezone("America/Toronto").localize(datetime(2035, 3, day, 10)))
+                self.assertEqual(dates["end"], pytz.timezone("America/Toronto").localize(datetime(2035, 3, day, 11)))
+                self.assertFalse(dates["all_day"])
+                self.assertFalse(dates["no_end_time"])
 
-        await self.events_service.post_async([event])
-        events = await self._get_all_events_raw()
-        self.assertPlanningSchedule(events, 1)
+    async def test_clear_times_on_a_timed_series_preserves_occurrence_dates(self):
+        events = await self._create_all_day_series()
+        schedule = deepcopy(events[1]["dates"])
+        schedule.update(
+            start=pytz.timezone("America/Toronto").localize(datetime(2035, 3, 11, 23, 30)),
+            end=pytz.timezone("America/Toronto").localize(datetime(2035, 3, 12, 0, 30)),
+            all_day=False,
+            no_end_time=False,
+        )
+        await process_update_time({"dates": schedule, "update_method": "all"}, events[1], False)
 
-        lock_service = LockService(self.app)
-        locked_event = await lock_service.lock(events[0], g.user["_id"], ObjectId(), "convert_recurring", "events")
-        self.assertEqual(locked_event.get("lock_action"), "convert_recurring")
+        timed_events = sorted(await self._get_all_events_raw(), key=lambda event: event["dates"]["start"])
+        schedule = deepcopy(timed_events[1]["dates"])
+        schedule.update(
+            start=datetime(2035, 3, 11, tzinfo=pytz.UTC),
+            end=datetime(2035, 3, 12, tzinfo=pytz.UTC),
+            all_day=True,
+            no_end_time=True,
+        )
+        await process_update_time({"dates": schedule, "update_method": "all"}, timed_events[1], False)
 
-        schedule = deepcopy(events[0].get("dates"))
-        schedule["start"] = datetime(2099, 11, 21, 12, 00, 00, tzinfo=pytz.UTC)
-        schedule["end"] = datetime(2099, 11, 21, 14, 00, 00, tzinfo=pytz.UTC)
-        schedule["recurring_rule"] = {
-            "frequency": "DAILY",
-            "interval": 1,
-            "count": 3,
-            "end_repeat_mode": "count",
-        }
+        events = sorted(await self._get_all_events_raw(), key=lambda event: event["dates"]["start"])
+        self.assertEqual(len(events), 3)
+        for day, event in zip((10, 11, 12), events):
+            with self.subTest(day=day):
+                dates = event["dates"]
+                self.assertEqual(dates["start"], datetime(2035, 3, day, tzinfo=pytz.UTC))
+                self.assertEqual(dates["end"], datetime(2035, 3, day + 1, tzinfo=pytz.UTC))
+                self.assertTrue(dates["all_day"])
+                self.assertTrue(dates["no_end_time"])
+                self.assertEqual(event["_planning_schedule"][0]["scheduled"], dates["start"])
+                self.assertEqual(event["_updates_schedule"][0]["scheduled"], dates["start"])
 
-        await self.events_service.patch_async(events[0].get("_id"), {"dates": schedule})
-        events = await self._get_all_events_raw()
-        self.assertPlanningSchedule(events, 3)
+    async def test_clearing_end_times_preserves_date_only_ends_across_dst(self):
+        events = await self._create_all_day_series()
+        schedule = deepcopy(events[1]["dates"])
+        schedule.update(
+            start=pytz.timezone("America/Toronto").localize(datetime(2035, 3, 11, 23, 30)),
+            end=pytz.timezone("America/Toronto").localize(datetime(2035, 3, 12, 0, 30)),
+            all_day=False,
+            no_end_time=False,
+        )
+        await process_update_time({"dates": schedule, "update_method": "all"}, events[1], False)
 
-    async def test_tbc_preserved_for_recurring_event_creation(self):
-        service = get_resource_service("events")
-        event = {
-            "name": "TBC Recurring Event",
-            "_time_to_be_confirmed": True,
-            "dates": {
-                "start": datetime(2099, 11, 21, 12, 00, 00, tzinfo=pytz.UTC),
-                "end": datetime(2099, 11, 21, 14, 00, 00, tzinfo=pytz.UTC),
-                "tz": "Australia/Sydney",
-                "recurring_rule": {
-                    "frequency": "DAILY",
-                    "interval": 1,
-                    "count": 3,
-                    "endRepeatMode": "count",
-                },
-            },
-        }
+        events = sorted(await self._get_all_events_raw(), key=lambda event: event["dates"]["start"])
+        schedule = deepcopy(events[1]["dates"])
+        schedule.update(end=datetime(2035, 3, 12, tzinfo=pytz.UTC), no_end_time=True)
+        await process_update_time({"dates": schedule, "update_method": "all"}, events[1], False)
 
-        await service.post_async([event])
-        events = list(service.get_from_mongo(req=None, lookup=None))
-        self.assertPlanningSchedule(events, 3)
-
-        for evt in events:
-            self.assertTrue(
-                evt.get(TO_BE_CONFIRMED_FIELD),
-                f"Event {evt.get('_id')} should have _time_to_be_confirmed=True, "
-                f"got {evt.get(TO_BE_CONFIRMED_FIELD)}",
-            )
-
-    async def test_tbc_preserved_for_update_repetitions(self):
-        service = get_resource_service("events")
-        event = {
-            "name": "TBC Update Repetitions",
-            "_time_to_be_confirmed": True,
-            "dates": {
-                "start": datetime(2099, 11, 21, 12, 00, 00, tzinfo=pytz.UTC),
-                "end": datetime(2099, 11, 21, 14, 00, 00, tzinfo=pytz.UTC),
-                "tz": "Australia/Sydney",
-                "recurring_rule": {
-                    "frequency": "DAILY",
-                    "interval": 1,
-                    "count": 3,
-                    "endRepeatMode": "count",
-                },
-            },
-        }
-
-        await service.post_async([event])
-        events = list(service.get_from_mongo(req=None, lookup=None))
-        self.assertPlanningSchedule(events, 3)
-
-        schedule = deepcopy(events[0].get("dates"))
-        schedule["recurring_rule"]["count"] = 5
-
-        await process_update_repetitions({"dates": schedule}, events[0], require_lock=False)
-
-        events = list(service.get_from_mongo(req=None, lookup=None))
-        self.assertPlanningSchedule(events, 5)
-
-        for evt in events:
-            self.assertTrue(
-                evt.get(TO_BE_CONFIRMED_FIELD),
-                f"Event {evt.get('_id')} should have _time_to_be_confirmed=True, "
-                f"got {evt.get(TO_BE_CONFIRMED_FIELD)}",
-            )
+        events = sorted(await self._get_all_events_raw(), key=lambda event: event["dates"]["start"])
+        self.assertEqual(len(events), 3)
+        timezone = pytz.timezone("America/Toronto")
+        self.assertEqual(
+            [event["dates"]["start"].astimezone(timezone).utcoffset() for event in events],
+            [timedelta(hours=-5), timedelta(hours=-4), timedelta(hours=-4)],
+        )
+        for day, event in enumerate(events, start=10):
+            with self.subTest(day=day):
+                dates = event["dates"]
+                local_start = dates["start"].astimezone(timezone)
+                self.assertEqual(local_start.replace(tzinfo=None), datetime(2035, 3, day, 23, 30))
+                self.assertEqual(dates["start"], timezone.localize(datetime(2035, 3, day, 23, 30)))
+                self.assertEqual(dates["end"], datetime(2035, 3, day + 1, tzinfo=pytz.UTC))
+                self.assertFalse(dates["all_day"])
+                self.assertTrue(dates["no_end_time"])
 
     async def test_tbc_preserved_for_reschedule_event(self):
         service = get_resource_service("events")
@@ -509,7 +469,7 @@ class EventPlanningSchedule(EventsBaseTestCase):
         }
 
         await service.post_async([event])
-        events = list(service.get_from_mongo(req=None, lookup=None))
+        events = await self._get_all_events_raw()
         self.assertPlanningSchedule(events, 3)
 
         for evt in events:
@@ -525,7 +485,7 @@ class EventPlanningSchedule(EventsBaseTestCase):
 
         await process_reschedule_event({"dates": schedule}, events[0], False)
 
-        events = list(service.get_from_mongo(req=None, lookup=None))
+        events = await self._get_all_events_raw()
         for evt in events:
             self.assertTrue(
                 evt.get(TO_BE_CONFIRMED_FIELD),
@@ -534,26 +494,126 @@ class EventPlanningSchedule(EventsBaseTestCase):
             )
 
 
-def generate_recurring_events(num_events):
-    events = []
-    days = -2
-    now = utcnow()
-    for i in range(num_events):
-        start = now + timedelta(days=days)
-        end = start + timedelta(hours=4)
-        events.append(
-            {
-                "slugline": "Event",
-                "name": "Event {}".format(i),
-                "recurrence_id": "rec1",
-                "dates": {"start": start, "end": end},
-            }
-        )
-        days += 1
-    return events
-
-
 class EventsRelatedPlanningAutoPublish(EventsBaseTestCase):
+    async def test_publishes_all_related_planning_search_pages(self):
+        planning_service = get_resource_service("planning")
+        new_events = await self.events_service.post_async(
+            [
+                {
+                    "type": "event",
+                    "name": "Event with several plans",
+                    "state": "draft",
+                    "dates": {
+                        "start": datetime(2099, 11, 21, 11, 0, tzinfo=pytz.UTC),
+                        "end": datetime(2099, 11, 21, 12, 0, tzinfo=pytz.UTC),
+                    },
+                }
+            ]
+        )
+        new_plannings = await planning_service.post_async(
+            [
+                {
+                    "type": "planning",
+                    "name": f"Planning {index}",
+                    "planning_date": datetime(2099, 11, 21, 12, 0, tzinfo=pytz.UTC),
+                    "related_events": [{"_id": new_events[0], "link_type": "primary"}],
+                }
+                for index in range(3)
+            ]
+        )
+        await test_utils.post_items(
+            "planning_types",
+            [
+                {
+                    "name": "event",
+                    "type": "event",
+                    "editor": {"related_plannings": {"enabled": True}},
+                    "schema": {"related_plannings": {"planning_auto_publish": True}},
+                }
+            ],
+        )
+        post_request = {
+            "event": new_events[0],
+            "pubstatus": "usable",
+            "update_method": "single",
+            "failed_planning_ids": [],
+        }
+        with mock.patch("planning.utils.RELATED_PLANNING_PAGE_SIZE", 1):
+            related_plannings = await get_related_planning_for_events_async(new_events, "primary")
+            self.assertEqual([planning["_id"] for planning in related_plannings], sorted(new_plannings))
+            filtered_plannings = await get_related_planning_for_events_async(
+                new_events, "primary", exclude_planning_ids=[new_plannings[1]]
+            )
+            self.assertEqual(
+                {planning["_id"] for planning in filtered_plannings}, set(new_plannings) - {new_plannings[1]}
+            )
+            await get_resource_service("events_post").post_async([post_request])
+
+        self.assertEqual(post_request["failed_planning_ids"], [])
+        for planning_id in new_plannings:
+            planning_item = await planning_service.find_one_async(req=None, _id=planning_id)
+            self.assertEqual(planning_item["state"], "scheduled")
+
+    async def test_related_planning_validation_errors_are_reported(self):
+        planning_service = get_resource_service("planning")
+        event_ids = await self.events_service.post_async(
+            [
+                {
+                    "type": "event",
+                    "name": "Event",
+                    "state": "draft",
+                    "dates": {
+                        "start": datetime(2099, 11, 21, 11, 0, tzinfo=pytz.UTC),
+                        "end": datetime(2099, 11, 21, 12, 0, tzinfo=pytz.UTC),
+                    },
+                }
+            ]
+        )
+        planning_ids = await planning_service.post_async(
+            [
+                {
+                    "type": "planning",
+                    "name": "Planning without a slugline",
+                    "planning_date": datetime(2099, 11, 21, 12, 0, tzinfo=pytz.UTC),
+                    "related_events": [{"_id": event_ids[0], "link_type": "primary"}],
+                }
+            ]
+        )
+        await test_utils.post_items(
+            "planning_types",
+            [
+                {
+                    "name": "event",
+                    "type": "event",
+                    "editor": {"related_plannings": {"enabled": True}},
+                    "schema": {"related_plannings": {"planning_auto_publish": True}},
+                },
+                {
+                    "name": "planning",
+                    "type": "planning",
+                    "editor": {"slugline": {"enabled": True}},
+                    "schema": {"slugline": {"type": "string", "required": True}},
+                },
+            ],
+        )
+        post_request = {
+            "event": event_ids[0],
+            "pubstatus": "usable",
+            "update_method": "single",
+            "failed_planning_ids": [],
+        }
+
+        await get_resource_service("events_post").post_async([post_request])
+
+        self.assertEqual(
+            post_request["failed_planning_ids"],
+            [{"_id": planning_ids[0], "error": ["Related planning : SLUGLINE is a required field"]}],
+        )
+        event_item = await self.events_service.find_one_async(req=None, _id=event_ids[0])
+        planning_item = await planning_service.find_one_async(req=None, _id=planning_ids[0])
+        self.assertEqual(event_item["state"], "scheduled")
+        self.assertEqual(planning_item["state"], "draft")
+
     async def test_planning_item_is_published_with_events(self):
         planning_service = get_resource_service("planning")
         event = {
@@ -622,12 +682,14 @@ class EventsRelatedPlanningAutoPublish(EventsBaseTestCase):
             "definition_short": {"multilingual": True},
             "related_plannings": {"planning_auto_publish": True},
         }
-        self.app.data.insert(
+        await test_utils.post_items(
             "planning_types",
             [
                 {
-                    "_id": "event",
+                    "_id": "65a000000000000000000003",
                     "name": "event",
+                    "type": "event",
+                    "item_type": "event",
                     "editor": {
                         "language": {"enabled": True},
                         "related_plannings": {"enabled": True},
@@ -636,10 +698,18 @@ class EventsRelatedPlanningAutoPublish(EventsBaseTestCase):
                 }
             ],
         )
+        self.assertTrue(await is_post_planning_with_event_enabled())
+        related_plannings = await get_related_planning_for_events_async(new_events, "primary")
+        self.assertEqual([planning["_id"] for planning in related_plannings], new_plannings)
         now = utcnow()
-        await get_resource_service("events_post").post_async(
-            [{"event": new_events[0], "pubstatus": "usable", "update_method": "single", "failed_planning_ids": []}]
-        )
+        post_request = {
+            "event": new_events[0],
+            "pubstatus": "usable",
+            "update_method": "single",
+            "failed_planning_ids": [],
+        }
+        await get_resource_service("events_post").post_async([post_request])
+        self.assertEqual(post_request["failed_planning_ids"], [])
 
         event_item = await self.events_service.find_one_async(req=None, _id=new_events[0])
         self.assertEqual(len([event_item]), 1)
@@ -653,12 +723,12 @@ class EventsRelatedPlanningAutoPublish(EventsBaseTestCase):
     async def test_new_planning_is_published_when_adding_to_published_event(self):
         planning_service = get_resource_service("planning")
 
-        self.app.data.insert(
+        await test_utils.post_items(
             "planning_types",
             [
                 {
-                    "_id": "event",
                     "name": "event",
+                    "type": "event",
                     "editor": {"related_plannings": {"enabled": True}},
                     "schema": {"related_plannings": {"planning_auto_publish": True}},
                 }
@@ -683,16 +753,21 @@ class EventsRelatedPlanningAutoPublish(EventsBaseTestCase):
                 }
             ]
         )
-        await get_resource_service("events_post").post_async(
-            [{"event": new_events[0], "pubstatus": "usable", "update_method": "single", "failed_planning_ids": []}]
-        )
+        post_request = {
+            "event": new_events[0],
+            "pubstatus": "usable",
+            "update_method": "single",
+            "failed_planning_ids": [],
+        }
+        await get_resource_service("events_post").post_async([post_request])
+        self.assertEqual(post_request["failed_planning_ids"], [])
         new_plannings = await planning_service.post_async(
             [
                 {
                     "planning_date": datetime(2099, 11, 21, 12, 00, 00, tzinfo=pytz.UTC),
                     "name": "Demo 1",
                     "type": "planning",
-                    "related_events": [RelatedEvent(id=new_events[0], link_type="primary").to_dict()],
+                    "related_events": [RelatedEventLink(_id=new_events[0]).to_dict()],
                 }
             ]
         )
@@ -755,7 +830,7 @@ class EventsRelatedPlanningAutoPublish(EventsBaseTestCase):
                         "scheduled": datetime(2099, 11, 21, 12, 00, 00, tzinfo=pytz.UTC),
                         "g2_content_type": "text",
                         "language": "en",
-                        "genre": "None",
+                        "genre": [],
                     },
                     "news_coverage_status": {
                         "qcode": "ncostat:int",
@@ -773,8 +848,10 @@ class EventsRelatedPlanningAutoPublish(EventsBaseTestCase):
             "planning_types",
             [
                 {
-                    "_id": "event",
+                    "_id": "65a000000000000000000001",
                     "name": "event",
+                    "type": "event",
+                    "item_type": "event",
                     "editor": {
                         "related_plannings": {"enabled": True},
                     },
@@ -783,16 +860,29 @@ class EventsRelatedPlanningAutoPublish(EventsBaseTestCase):
                     },
                 },
                 {
-                    "_id": "planning",
+                    "_id": "65a000000000000000000002",
                     "name": "planning",
-                    "editor": {"subject": {"enabled": False}},
-                    "schema": {"subject": {"required": True}},
+                    "type": "planning",
+                    "item_type": "planning",
+                    "editor": {"subject": {"enabled": False}, "planning_date": {"enabled": True}},
+                    "schema": {
+                        "subject": {"required": True},
+                        "planning_date": {"type": "datetime", "required": True, "validate_on_post": True},
+                    },
                 },
             ],
         )
-        await get_resource_service("events_post").post_async(
-            [{"event": new_events[0], "pubstatus": "usable", "update_method": "single", "failed_planning_ids": []}]
-        )
+        self.assertTrue(await is_post_planning_with_event_enabled())
+        related_plannings = await get_related_planning_for_events_async(new_events, "primary")
+        self.assertEqual([planning["_id"] for planning in related_plannings], new_plannings)
+        post_request = {
+            "event": new_events[0],
+            "pubstatus": "usable",
+            "update_method": "single",
+            "failed_planning_ids": [],
+        }
+        await get_resource_service("events_post").post_async([post_request])
+        self.assertEqual(post_request["failed_planning_ids"], [])
 
         event_item = await self.events_service.find_one_async(req=None, _id=new_events[0])
         self.assertEqual(len([event_item]), 1)
@@ -801,3 +891,5 @@ class EventsRelatedPlanningAutoPublish(EventsBaseTestCase):
         planning_item = await planning_service.find_one_async(req=None, _id=new_plannings[0])
         self.assertEqual(len([planning_item]), 1)
         self.assertEqual(planning_item.get("state"), "scheduled")
+        stored_plan = await UnifiedPlanningResource.get_service().find_by_id(new_plannings[0])
+        self.assertEqual(stored_plan.dates.start, datetime(2099, 11, 21, 12, 0, tzinfo=pytz.UTC))

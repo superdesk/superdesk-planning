@@ -125,24 +125,28 @@ describe('selectors', () => {
             }],
             currentAgendaId: '1',
         },
-        coverageProfiles: {
-            profiles: [
+        forms: {
+            profiles: {},
+            coverageProfiles: [
                 {
                     _id: 'profile1',
+                    type: 'coverage',
                     name: 'Text Profile',
                     content_type: 'text',
                 },
                 {
                     _id: 'profile2',
+                    type: 'coverage',
                     name: 'Photo Profile',
                     content_type: 'picture',
                 },
                 {
                     _id: 'profile3',
+                    type: 'coverage',
                     name: 'Video Profile',
                     content_type: 'video',
                 },
-            ],
+            ]
         },
         session: {identity: {_id: 'user1'}},
     };
@@ -253,6 +257,25 @@ describe('selectors', () => {
         expect(view).toBe(null);
     });
 
+    it('getAssignmentSearch sends the selected day as a UTC range of the local day', () => {
+        const dayField = '2026-11-25';
+        const search = selectors.getAssignmentSearch({
+            ...state,
+            assignment: {...state.assignment, dayField},
+        });
+
+        // Tests run in Australia/Sydney (UTC+11 in November)
+        expect(search.startDate).toEqual('2026-11-24T13:00:00');
+        expect(search.endDate).toEqual('2026-11-25T12:59:59');
+    });
+
+    it('getAssignmentSearch sends no date range without a selected day', () => {
+        const search = selectors.getAssignmentSearch(state);
+
+        expect(search.startDate).toBeUndefined();
+        expect(search.endDate).toBeUndefined();
+    });
+
     it('get default assignment listSettings', () => {
         const assignmentListSettings = selectors.getAssignmentListSettings({});
 
@@ -338,8 +361,9 @@ describe('selectors', () => {
         it('returns null when coverage profiles array is empty', () => {
             const stateWithoutProfiles = {
                 ...state,
-                coverageProfiles: {
-                    profiles: [],
+                forms: {
+                    ...state.forms,
+                    coverageProfiles: [],
                 },
             };
 

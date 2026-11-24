@@ -6,15 +6,6 @@ import superdesk
 from quart_babel import lazy_gettext
 
 from . import settings
-from .agendas import AgendasResource, AgendasService
-from .planning_export_templates import (
-    PlanningExportTemplatesResource,
-    PlanningExportTemplatesService,
-)
-from .planning_article_export import (
-    PlanningArticleExportResource,
-    PlanningArticleExportService,
-)
 from .common import (
     get_max_recurrent_events,
     get_street_map_url,
@@ -33,17 +24,14 @@ from .common import (
     get_start_of_week,
     get_manual_news_coverage_status_config,
 )
-from apps.common.components.utils import register_component
-from .item_lock import LockService
+
 from .planning_notifications import PlanningNotifications
-from planning.content_profiles import init_app as init_content_profiles
 from planning.events import init_app as init_events_app
 from planning.planning import init_app as init_planning_app
 from planning.assignments import init_app as init_assignments_app
 from planning.search import init_app as init_search_app
 from planning.locations import init_app as init_locations_app
 from superdesk.celery_app import celery
-from .published_planning import PublishedPlanningResource, PublishedPlanningService
 from superdesk.default_settings import (
     celery_queue,
     CELERY_TASK_ROUTES as CTR,
@@ -70,6 +58,13 @@ import planning.io  # noqa
 import planning.content_api.output_formatters  # noqa  - Included so ContentAPI formatters are registered
 from planning.search.planning_autocomplete import init_app as init_planning_autocomplete_app
 
+from .planning_export_templates import (
+    PlanningExportTemplatesResource,
+    PlanningExportTemplatesService,
+)
+from .locks.unlock import unlock_session
+from .publish.module import init_publish_module
+
 from .module import module  # noqa
 
 __version__ = version("superdesk-planning")
@@ -86,9 +81,6 @@ def init_app(app):
 
     :param app: superdesk app
     """
-    agendas_service = AgendasService("agenda", backend=superdesk.get_backend())
-    AgendasResource("agenda", app=app, service=agendas_service)
-
     export_template_service = PlanningExportTemplatesService(
         PlanningExportTemplatesResource.endpoint_name, backend=superdesk.get_backend()
     )
@@ -98,27 +90,13 @@ def init_app(app):
         service=export_template_service,
     )
 
-    register_component(LockService(app))
-
-    init_content_profiles(app)
     init_locations_app(app)
     init_events_app(app)
     init_planning_app(app)
     init_assignments_app(app)
     init_search_app(app)
     init_planning_autocomplete_app(app)
-
-    superdesk.register_resource(
-        "planning_article_export",
-        PlanningArticleExportResource,
-        PlanningArticleExportService,
-        privilege="planning",
-        _app=app,
-    )
-
-    endpoint_name = "published_planning"
-    planning_published_service = PublishedPlanningService(endpoint_name, backend=superdesk.get_backend())
-    PublishedPlanningResource(endpoint_name, app=app, service=planning_published_service)
+    init_publish_module(app)
 
     superdesk.privilege(
         name="planning",
@@ -169,6 +147,7 @@ def init_app(app):
     )
 
     app.on_update_users += PlanningNotifications().user_update
+    app.on_session_end += unlock_session
 
     superdesk.register_default_user_preference(
         "slack:notification",

@@ -5,6 +5,7 @@ import {
     IEventItem,
     IEventFormProfile,
     IFile,
+    IPlanningCoverageItem,
     IPlanningItem,
     IFormItemManager,
     EDITOR_TYPE,
@@ -37,8 +38,16 @@ interface IProps {
     editorType: EDITOR_TYPE;
     showAllLanguages: boolean;
     language: IVocabularyItem['qcode'];
+    files: Array<IFile>;
+    message?: string | {[key: string]: any};
+    navigation?: any;
 
-    onChangeHandler(field: string | {[key: string]: any}, value?: any): void;
+    onChangeHandler(
+        field: string | {[key: string]: any},
+        value?: any,
+        updateDirtyFlag?: boolean,
+        saveAutosave?: boolean,
+    ): void;
     onPopupOpen(): void;
     onPopupClose(): void;
     fetchEventFiles(event: IEventItem): void;
@@ -49,6 +58,7 @@ interface IProps {
 
 const mapStateToProps = (state) => ({
     formProfile: selectors.forms.eventProfile(state),
+    files: selectors.general.files(state),
 });
 
 const mapDispatchToProps = (dispatch) => ({
@@ -64,6 +74,15 @@ class EventEditorComponent extends React.PureComponent<IProps> {
         super(props);
 
         this.onDatesChanged = this.onDatesChanged.bind(this);
+        this.onCoverageChange = this.onCoverageChange.bind(this);
+    }
+
+    onCoverageChange(field: string, value: any, updateDirtyFlag: boolean = true, saveAutosave: boolean = true) {
+        this.props.onChangeHandler(field, value, updateDirtyFlag, saveAutosave);
+
+        if (field === 'coverages') {
+            planningApi.editor(this.props.editorType).autosave.flushAutosave();
+        }
     }
 
     componentDidMount() {
@@ -84,10 +103,29 @@ class EventEditorComponent extends React.PureComponent<IProps> {
             });
         }
 
+        const initialValueUpdates: Partial<IEventItem> = {};
+
         if (!isEqual(this.props.original?.planning_ids, prevProps.original?.planning_ids)) {
-            this.props.itemManager.forceUpdateInitialValues({
-                planning_ids: this.props.original?.planning_ids ?? [],
+            initialValueUpdates.planning_ids = this.props.original?.planning_ids ?? [];
+        }
+
+        if (prevProps.original?._etag != null &&
+            this.props.original?._etag != null &&
+            prevProps.original._etag !== this.props.original._etag
+        ) {
+            // Keep editor If-Match value current without triggering onChange/autosave side effects.
+            const managerState = this.props.itemManager.getState();
+
+            this.props.itemManager.setState({
+                initialValues: {
+                    ...managerState.initialValues,
+                    _etag: this.props.original._etag,
+                },
             });
+        }
+
+        if (Object.keys(initialValueUpdates).length > 0) {
+            this.props.itemManager.forceUpdateInitialValues(initialValueUpdates);
         }
     }
 
@@ -191,6 +229,27 @@ class EventEditorComponent extends React.PureComponent<IProps> {
                         addPlanningItem: editor.item.events.addPlanningItem,
                         unlinkPlanning: editor.item.events.unlinkPlanning,
                         updatePlanningItem: editor.item.events.updatePlanningItem,
+                    },
+                    coverages: {
+                        onChange: this.onCoverageChange,
+                        useLocalNavigation: !this.props.inModalView,
+                        navigation: this.props.navigation,
+                        disabled: this.props.readOnly,
+                        originalCount: this.props.item?.coverages?.length ?? 0,
+                        message: this.props.message,
+                        event: this.props.diff as IEventItem,
+                        defaultValue: [],
+                        files: this.props.files,
+                        uploadFiles: this.props.uploadFiles,
+                        removeFile: this.props.removeFile,
+                        notifyValidationErrors: this.props.notifyValidationErrors,
+                        onPopupOpen: this.props.onPopupOpen,
+                        onPopupClose: this.props.onPopupClose,
+                        getRef: (field, value: IPlanningCoverageItem) => (
+                            editor.item.planning.getCoverageFieldDomRef(value.coverage_id)
+                        ),
+                        includeScheduledUpdates: true,
+                        language: this.props.language,
                     },
                 }}
             />

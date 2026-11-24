@@ -1,6 +1,6 @@
 import type {Page, APIRequestContext} from '@playwright/test';
 
-export const baseBackendUrl = 'http://localhost:5000/api';
+export const baseBackendUrl = (process.env.SUPERDESK_URL || 'http://localhost:5002/api').replace(/\/$/, '');
 
 /**
  * Resets the application state by sending a prepopulate request to the backend.
@@ -75,8 +75,43 @@ export async function login(page: Page): Promise<void> {
  * @return {Promise<void>} A promise that resolves once the setup process is complete.
  */
 export async function setup(page: Page, profile: string, url: string) {
-    await page.goto(url);
-    await resetApp(page.request, profile);
+    await Promise.all([
+        page.goto(url, {waitUntil: 'domcontentloaded'}),
+        resetApp(page.request, profile),
+    ]);
+}
+
+/**
+ * Overrides values in the client config that the server sends to the app, for settings
+ * that the e2e server keeps at their default. Must be called before the app is loaded.
+ *
+ * @param {Page} page - The Playwright page object that will load the app.
+ * @param {object} config - The client config values to override.
+ * @return {Promise<void>} A promise that resolves once the override is in place.
+ */
+export async function overrideClientConfig(page: Page, config: {[key: string]: any}): Promise<void> {
+    await page.route('**/api/client_config*', async (route) => {
+        const response = await route.fetch();
+        const body = await response.json();
+
+        await route.fulfill({response, json: {...body, config: {...body.config, ...config}}});
+    });
+}
+
+/**
+ * Delays the responses to matching requests, to show the app what a user on a slow connection gets
+ * when a response and a websocket notification race each other.
+ *
+ * @param {Page} page - The Playwright page object that sends the requests.
+ * @param {string | RegExp} url - The URL pattern of the requests to delay.
+ * @param {number} ms - How long to hold each request before it is sent on.
+ * @return {Promise<void>} A promise that resolves once the delay is in place.
+ */
+export async function delayResponses(page: Page, url: string | RegExp, ms: number): Promise<void> {
+    await page.route(url, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, ms));
+        await route.continue();
+    });
 }
 
 /**

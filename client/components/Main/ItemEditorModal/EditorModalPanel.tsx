@@ -61,9 +61,15 @@ export class EditorModalPanel extends React.Component<IProps, IState> {
 
     onDragEvents(e) {
         e.preventDefault();
-        if (e.target.closest?.('.sd-dropzone__drop-target') == null) {
+        const target = e.target as HTMLElement | null;
+        const insideDropZone = target?.closest?.('.sd-dropzone__drop-target') != null;
+
+        if (!insideDropZone) {
             e.dataTransfer.effectAllowed = 'none';
             e.dataTransfer.dropEffect = 'none';
+        } else {
+            e.dataTransfer.effectAllowed = 'copy';
+            e.dataTransfer.dropEffect = 'copy';
         }
     }
 

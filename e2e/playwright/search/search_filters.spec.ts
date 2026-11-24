@@ -1,7 +1,7 @@
 import {test, expect} from '@playwright/test';
 
 import {setup, login, waitForPageLoad, addItems} from '../utils/common';
-import {SearchFilters} from '../utils/planning';
+import {SearchFilters} from '../page-object-models/planning';
 
 import {LOCATIONS} from '../utils/fixtures/events';
 import {AGENDAS} from '../utils/fixtures/planning';
@@ -12,14 +12,13 @@ test.describe('Search.Filters: creating search filters', () => {
     test.beforeEach(async ({page}) => {
         searchFilters = new SearchFilters(page);
 
-        await addItems(page.request, 'agenda', [AGENDAS.sports, AGENDAS.politics]);
         await setup(page, 'planning_prepopulate_data', '/#/planning');
+        await addItems(page.request, 'agenda', [AGENDAS.sports, AGENDAS.politics]);
         await login(page);
         await waitForPageLoad.planning(page);
     });
 
     test('can create a combined filter', async ({page}) => {
-        await addItems(page.request, 'agenda', [AGENDAS.sports, AGENDAS.politics]);
         await searchFilters.open();
         await searchFilters.addNewFilterButton.click();
         await searchFilters.editor.openAllToggleBoxes();
@@ -66,7 +65,12 @@ test.describe('Search.Filters: creating search filters', () => {
         await searchFilters.expectItemText(0, 'Test Empties');
     });
 
-    test('can create event filter', async ({page}) => {
+    test('can create event filter', {
+        annotation: [
+            // Planning filters and scheduled exports - basic cases (Mikayel) - PASS 02.11.22
+            {type: 'confluence', description: '1311835173 complete'},
+        ],
+    }, async ({page}) => {
         await addItems(page.request, 'locations', [LOCATIONS.sydney_opera_house]);
 
         await searchFilters.open();
@@ -121,8 +125,6 @@ test.describe('Search.Filters: creating search filters', () => {
     });
 
     test('can create planning filter', async ({page}) => {
-        await addItems(page.request, 'agenda', [AGENDAS.sports, AGENDAS.politics]);
-
         await searchFilters.open();
         await searchFilters.addNewFilterButton.click();
         await searchFilters.editor.openAllToggleBoxes();

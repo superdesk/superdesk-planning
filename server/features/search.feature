@@ -22,7 +22,7 @@ Feature: Search Feature
                 }
             ]
             """
-        When we get "/planning_search"
+        When we get "/events_planning_search?only_future=false"
         Then we get list with 1 items
 
     @auth
@@ -38,7 +38,7 @@ Feature: Search Feature
             }
         ]
         """
-        When we get "/planning_search"
+        When we get "/events_planning_search?only_future=false"
         Then we get list with 1 items
 
     @auth
@@ -75,7 +75,7 @@ Feature: Search Feature
                 }
             ]
             """
-        When we get "/planning_search"
+        When we get "/events_planning_search?only_future=false"
         Then we get list with 2 items
         """
         {
@@ -85,7 +85,7 @@ Feature: Search Feature
             ]
         }
         """
-        When we get "/planning_search?source=%7B%22query%22%3A%7B%22bool%22%3A%7B%22must%22%3A%5B%7B%22query_string%22%3A%7B%22query%22%3A%22slugline%3Aslugline%22%7D%7D%5D%7D%7D%7D"
+        When we get "/events_planning_search?only_future=false&slugline=slugline"
         Then we get list with 2 items
         """
         {
@@ -95,7 +95,7 @@ Feature: Search Feature
             ]
         }
         """
-        When we get "/planning_search?source=%7B%22query%22%3A%7B%22bool%22%3A%7B%22must%22%3A%5B%7B%22query_string%22%3A%7B%22query%22%3A%22headline%3Atest%22%7D%7D%5D%7D%7D%7D"
+        When we get "/events_planning_search?repo=planning&only_future=false&headline=test"
         Then we get list with 1 items
         """
         {
@@ -205,7 +205,7 @@ Feature: Search Feature
                 {
                     "guid": "event_123",
                     "unique_id": "123",
-                    "unique_name": "name",
+                    "unique_name": "name 123",
                     "name": "event 123",
                     "slugline": "test slugline",
                     "definition_short": "short value",
@@ -224,7 +224,7 @@ Feature: Search Feature
                 {
                     "guid": "event_456",
                     "unique_id": "456",
-                    "unique_name": "name",
+                    "unique_name": "name 456",
                     "name": "event 456",
                     "slugline": "test slugline",
                     "definition_short": "short value",
@@ -242,7 +242,7 @@ Feature: Search Feature
                 {
                     "guid": "event_786",
                     "unique_id": "786",
-                    "unique_name": "name",
+                    "unique_name": "name 789",
                     "name": "event 786",
                     "slugline": "test slugline",
                     "definition_short": "short value",
@@ -632,9 +632,7 @@ Feature: Search Feature
     Scenario: Search planning by assigned user
         Given "users"
         """
-        [
-            {"username": "John"}
-        ]
+        [{"username": "John"}]
         """
         Given "planning"
         """
@@ -644,12 +642,210 @@ Feature: Search Feature
                 "name": "event",
                 "planning_date": "2035-07-31T00:00:00+0000",
                 "coverages": [
-                    {"assigned_to": {
-                        "user": "#users._id#"
-                    }}
+                    {
+                        "workflow_status": "draft",
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
+                        "assigned_to": {"user": "#users._id#"}
+                    }
                 ]
             }
         ]
         """
         When we get "/events_planning_search?repo=planning&coverage_user_id=#users._id#"
         Then we get list with 1 items
+
+    @auth
+    Scenario: Search events by assigned user
+        Given "users"
+        """
+        [{"username": "John"}]
+        """
+        Given "events"
+        """
+        [
+            {
+                "guid": "event_123",
+                "name": "event with assigned coverage",
+                "dates": {
+                    "start": "2035-07-31T00:00:00+0000",
+                    "end": "2035-07-31T02:00:00+0000",
+                    "tz": "Australia/Sydney"
+                },
+                "coverages": [
+                    {
+                        "workflow_status": "draft",
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
+                        "assigned_to": {"user": "#users._id#"}
+                    }
+                ]
+            },
+            {
+                "guid": "event_456",
+                "name": "event without coverages",
+                "dates": {
+                    "start": "2035-07-31T00:00:00+0000",
+                    "end": "2035-07-31T02:00:00+0000",
+                    "tz": "Australia/Sydney"
+                }
+            }
+        ]
+        """
+        When we get "/events_planning_search?repo=events"
+        Then we get list with 2 items
+        When we get "/events_planning_search?repo=events&coverage_user_id=#users._id#"
+        Then we get list with 1 items
+        """
+        {"_items": [{"_id": "event_123"}]}
+        """
+
+    @auth
+    Scenario: Search events and combined by coverage filters
+        Given "assignments"
+        """
+        [{
+            "_id": "507f1f77bcf86cd799439011",
+            "planning_item": "plan1",
+            "planning": {"scheduled": "2035-07-31T00:00:00+0000"},
+            "assigned_to": {"desk": "Politic Desk", "user": "507f191e810c19729de860ea", "state": "assigned"}
+        }]
+        """
+        Given "events"
+        """
+        [
+            {
+                "guid": "event_some_assigned",
+                "name": "event with one of two coverages assigned",
+                "dates": {"start": "2035-07-31T00:00:00+0000", "end": "2035-07-31T02:00:00+0000", "tz": "Australia/Sydney"},
+                "coverages": [
+                    {
+                        "coverage_id": "cov_1",
+                        "workflow_status": "active",
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
+                        "planning": {"g2_content_type": "text"},
+                        "assigned_to": {"assignment_id": "#assignments._id#"}
+                    },
+                    {
+                        "coverage_id": "cov_2",
+                        "workflow_status": "draft",
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
+                        "planning": {"g2_content_type": "picture"}
+                    }
+                ]
+            },
+            {
+                "guid": "event_all_assigned",
+                "name": "event with all coverages assigned",
+                "dates": {"start": "2035-07-31T00:00:00+0000", "end": "2035-07-31T02:00:00+0000", "tz": "Australia/Sydney"},
+                "coverages": [
+                    {
+                        "coverage_id": "cov_3",
+                        "workflow_status": "active",
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
+                        "planning": {"g2_content_type": "text"},
+                        "assigned_to": {"assignment_id": "#assignments._id#"}
+                    }
+                ]
+            },
+            {
+                "guid": "event_none_assigned",
+                "name": "event with no coverages assigned",
+                "dates": {"start": "2035-07-31T00:00:00+0000", "end": "2035-07-31T02:00:00+0000", "tz": "Australia/Sydney"},
+                "coverages": [
+                    {
+                        "coverage_id": "cov_4",
+                        "workflow_status": "draft",
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
+                        "planning": {"g2_content_type": "picture"}
+                    }
+                ]
+            },
+            {
+                "guid": "event_no_coverage",
+                "name": "event without coverages",
+                "dates": {"start": "2035-07-31T00:00:00+0000", "end": "2035-07-31T02:00:00+0000", "tz": "Australia/Sydney"}
+            }
+        ]
+        """
+        Given "planning"
+        """
+        [
+            {
+                "guid": "planning_video",
+                "slugline": "planning with video coverage",
+                "planning_date": "2035-07-31T00:00:00+0000",
+                "coverages": [
+                    {
+                        "coverage_id": "cov_5",
+                        "workflow_status": "draft",
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
+                        "planning": {"g2_content_type": "video"}
+                    }
+                ]
+            }
+        ]
+        """
+        When we get "/events_planning_search?repo=events&g2_content_type=text"
+        Then we get list with 2 items
+        """
+        {"_items": [{"_id": "event_some_assigned"}, {"_id": "event_all_assigned"}]}
+        """
+        When we get "/events_planning_search?repo=events&g2_content_type=picture"
+        Then we get list with 2 items
+        """
+        {"_items": [{"_id": "event_some_assigned"}, {"_id": "event_none_assigned"}]}
+        """
+        When we get "/events_planning_search?repo=events&no_coverage=true"
+        Then we get list with 1 items
+        """
+        {"_items": [{"_id": "event_no_coverage"}]}
+        """
+        When we get "/events_planning_search?repo=events&with_coverage=true"
+        Then we get list with 3 items
+        """
+        {"_items": [{"_id": "event_some_assigned"}, {"_id": "event_all_assigned"}, {"_id": "event_none_assigned"}]}
+        """
+        When we get "/events_planning_search?repo=events&coverage_assignment_status=null"
+        Then we get list with 1 items
+        """
+        {"_items": [{"_id": "event_none_assigned"}]}
+        """
+        When we get "/events_planning_search?repo=events&coverage_assignment_status=some"
+        Then we get list with 1 items
+        """
+        {"_items": [{"_id": "event_some_assigned"}]}
+        """
+        When we get "/events_planning_search?repo=events&coverage_assignment_status=all"
+        Then we get list with 1 items
+        """
+        {"_items": [{"_id": "event_all_assigned"}]}
+        """
+        When we get "/events_planning_search?repo=combined&g2_content_type=video"
+        Then we get list with 1 items
+        """
+        {"_items": [{"_id": "planning_video"}]}
+        """
+        When we get "/events_planning_search?repo=combined&g2_content_type=picture"
+        Then we get list with 2 items
+        """
+        {"_items": [{"_id": "event_some_assigned"}, {"_id": "event_none_assigned"}]}
+        """
+        When we get "/events_planning_search?repo=combined&no_coverage=true"
+        Then we get list with 1 items
+        """
+        {"_items": [{"_id": "event_no_coverage"}]}
+        """
+        When we get "/events_planning_search?repo=combined&with_coverage=true"
+        Then we get list with 4 items
+        """
+        {"_items": [
+            {"_id": "event_some_assigned"},
+            {"_id": "event_all_assigned"},
+            {"_id": "event_none_assigned"},
+            {"_id": "planning_video"}
+        ]}
+        """
+        When we get "/events_planning_search?repo=combined&coverage_assignment_status=null"
+        Then we get list with 2 items
+        """
+        {"_items": [{"_id": "event_none_assigned"}, {"_id": "planning_video"}]}
+        """

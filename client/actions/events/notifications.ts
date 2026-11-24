@@ -78,6 +78,11 @@ const onEventLocked = (_e, data) => (
 
             return dispatch(eventsApi.getEvent(data.item, false))
                 .then((eventInStore) => {
+                    if (eventInStore == null) {
+                        // This user might not have the permission to view/manage this Event
+                        return Promise.resolve();
+                    }
+
                     const evtInStore = {
                         ...eventInStore,
                         lock_action: data.lock_action || 'edit',
@@ -372,23 +377,16 @@ const self = {
     onEventLinkUpdated,
 };
 
+const onEventTemplatesChanged = (_e, data) => (dispatch) => {
+    dispatch(eventsApi.fetchEventTemplates());
+    dispatch(eventsApi.getEventsRecentTemplates());
+};
+
 export const planningEventTemplateEvents = {
-    'events-template:created': () => {
-        eventsApi.fetchEventTemplates();
-        eventsApi.getEventsRecentTemplates();
-    },
-    'events-template:updated': () => {
-        eventsApi.fetchEventTemplates();
-        eventsApi.getEventsRecentTemplates();
-    },
-    'events-template:replaced': () => {
-        eventsApi.fetchEventTemplates();
-        eventsApi.getEventsRecentTemplates();
-    },
-    'events-template:deleted': () => {
-        eventsApi.fetchEventTemplates();
-        eventsApi.getEventsRecentTemplates();
-    },
+    'events-template:created': () => onEventTemplatesChanged,
+    'events-template:updated': () => onEventTemplatesChanged,
+    'events-template:replaced': () => onEventTemplatesChanged,
+    'events-template:deleted': () => onEventTemplatesChanged,
 };
 
 // Map of notification name and Action Event to execute

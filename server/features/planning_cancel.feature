@@ -23,9 +23,7 @@ Feature: Cancel all coverage
                     "g2_content_type": "text"
                 },
                 "workflow_status": "draft",
-                "news_coverage_status": {
-                    "qcode": "ncostat:int"
-                }
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"}
             }
           ]
       }]
@@ -85,9 +83,7 @@ Feature: Cancel all coverage
           "lock_action": "planning_cancel",
           "coverages": [{
               "workflow_status": "draft",
-              "news_coverage_status": {
-                  "qcode": "ncostat:int"
-              },
+              "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
               "planning": {
                   "ednote": "test coverage, 250 words",
                   "headline": "test headline",
@@ -178,11 +174,7 @@ Feature: Cancel all coverage
                       "scheduled": "2029-11-21T14:00:00.000Z",
                       "g2_content_type": "text"
                   },
-                  "news_coverage_status": {
-                      "qcode": "ncostat:int",
-                      "name": "coverage intended",
-                      "label": "Planned"
-                  },
+                  "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                   "workflow_status": "draft"
               }
           ],
@@ -274,7 +266,8 @@ Feature: Cancel all coverage
               "event_contact_info": ["#contacts._id#"],
               "occur_status": {
                   "name": "Planned, occurs certainly",
-                  "qcode": "eocstat:eos5"
+                  "qcode": "eocstat:eos5",
+                  "label": "Planned, occurs certainly"
               },
               "state": "draft"
           }
@@ -306,11 +299,7 @@ Feature: Cancel all coverage
                       "scheduled": "2029-11-21T14:00:00.000Z",
                       "g2_content_type": "text"
                   },
-                  "news_coverage_status": {
-                      "qcode": "ncostat:int",
-                      "name": "coverage intended",
-                      "label": "Planned"
-                  },
+                  "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                   "workflow_status": "draft"
               }
           ],
@@ -452,24 +441,6 @@ Feature: Cancel all coverage
     @auth
     @notification
     Scenario: Posted planning gets updated on cancel planing
-      Given "vocabularies"
-      """
-      [{
-          "_id": "newscoveragestatus",
-          "display_name": "News Coverage Status",
-          "type": "manageable",
-          "unique_field": "qcode",
-          "items": [
-              {"is_active": true, "qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
-              {"is_active": true, "qcode": "ncostat:notdec", "name": "coverage not decided yet",
-                  "label": "On merit"},
-              {"is_active": true, "qcode": "ncostat:notint", "name": "coverage not intended",
-                  "label": "Not planned"},
-              {"is_active": true, "qcode": "ncostat:onreq", "name": "coverage upon request",
-                  "label": "On request"}
-          ]
-      }]
-      """
       When we post to "planning" with success
       """
       [{
@@ -690,19 +661,19 @@ Feature: Cancel all coverage
         """
         {"_items": [
             {
-                "assignment_id": "#firstassignment#",
+                "item_id": "#firstassignment#",
                 "operation": "create"
             },
             {
-                "assignment_id": "#firstassignment#",
+                "item_id": "#firstassignment#",
                 "operation": "content_link"
             },
             {
-                "assignment_id": "#firstassignment#",
+                "item_id": "#firstassignment#",
                 "operation": "unlink"
             },
             {
-                "assignment_id": "#firstassignment#",
+                "item_id": "#firstassignment#",
                 "operation": "cancelled"
             }
         ]}
@@ -712,12 +683,13 @@ Feature: Cancel all coverage
     @auth
     @planning_cvs
     Scenario: Reason field can configured as required field for planning item
+        Given we have sessions "/sessions"
         Given "planning_types"
         """
         [
             {
-                "_id": "planning_planning_cancel",
                 "name": "planning_planning_cancel",
+                "type": "planning_planning_cancel",
                 "schema": {
                     "reason": {
                         "required": true
@@ -749,9 +721,7 @@ Feature: Cancel all coverage
                     "g2_content_type": "text"
                 },
                 "workflow_status": "draft",
-                "news_coverage_status": {
-                    "qcode": "ncostat:int"
-                }
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"}
             }
           ]
       }]
@@ -779,12 +749,13 @@ Feature: Cancel all coverage
     @notification
     @vocabulary
     Scenario: Reason field is required field for cancel all coverage action
+      Given we have sessions "/sessions"
       Given "planning_types"
         """
         [
             {
-                "_id": "planning_cancel_all_coverage",
                 "name": "planning_cancel_all_coverage",
+                "type": "planning_cancel_all_coverage",
                 "schema": {
                     "reason": {
                         "required": true

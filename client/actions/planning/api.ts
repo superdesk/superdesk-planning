@@ -1,5 +1,5 @@
 import {get, cloneDeep, pickBy, every} from 'lodash';
-import {IEventItem, IPlanningSearchParams, IPlanningItem} from '../../interfaces';
+import {IEventItem, IPlanningSearchParams, IPlanningItem, IFile} from '../../interfaces';
 import {appConfig} from 'appConfig';
 import {planningApi} from '../../superdeskApi';
 import * as actions from '../../actions';
@@ -25,6 +25,7 @@ import {planningParamsToSearchParams} from '../../utils/search';
 import {getRelatedEventIdsForPlanning} from '../../utils/planning';
 import moment from 'moment';
 import planningUi from './ui';
+import {uploadFileWithRetry} from '../../utils/upload';
 
 /**
  * Action dispatcher that marks a Planning item as spiked
@@ -154,27 +155,41 @@ const handleItemsForLastFetchedDay = (
     const itemsGrouped = planningUtils.getPlanningByDate(
         [...items, ...lastDayGroupItems],
         {},
-        params.advancedSearch.dates.start,
-        params.advancedSearch.dates.end,
+        params.advancedSearch?.dates?.start ?? moment(),
+        params.advancedSearch?.dates?.end,
         params.timezoneOffset,
     );
 
-    // on initial page load we need to make sure items for all groups are loaded
-    // otherwise if the first group has 1 item, a second has 50 items, user
-    // can end up in an invalid state where he can't trigger loadMore by scrolling
+    // On initial page load we still trigger loadMore to avoid dead-end scrolling
+    // states, but keep currently fetched items visible instead of returning an
+    // empty list while waiting for subsequent pages.
     if (itemsGrouped.length === 1 || params.page === 1) {
         const lastPage = Math.ceil(total / params.maxResults);
+        const hasMorePages = params.page < lastPage;
 
         // No pages left to fetch
-        if (params.page > lastPage + 1) {
+        if (!hasMorePages) {
+            dispatch(storeLastDayGroup([]));
+
             return Promise.resolve(itemsGrouped.flatMap((x) => x.events));
+        }
+
+        if (itemsGrouped.length > 1) {
+            const lastGroup = itemsGrouped[itemsGrouped.length - 1];
+
+            dispatch(storeLastDayGroup(lastGroup.events));
+            dispatch(planningUi.loadMore());
+
+            return Promise.resolve(
+                itemsGrouped.slice(0, itemsGrouped.length - 1).flatMap((x) => x.events),
+            );
         }
 
         dispatch(storeLastDayGroup([...items, ...lastDayGroupItems]));
         dispatch(planningUi.loadMore());
 
-        return Promise.resolve([]);
-    } else if (Object.keys(itemsGrouped).length > 1) {
+        return Promise.resolve(itemsGrouped.flatMap((x) => x.events));
+    } else if (itemsGrouped.length > 1) {
         const lastGroup = itemsGrouped[itemsGrouped.length - 1];
 
         dispatch(storeLastDayGroup(lastGroup.events));
@@ -183,6 +198,8 @@ const handleItemsForLastFetchedDay = (
             itemsGrouped.slice(0, itemsGrouped.length - 1).flatMap((x) => x.events),
         );
     }
+
+    return Promise.resolve(itemsGrouped.flatMap((x) => x.events));
 };
 
 /**
@@ -209,8 +226,10 @@ const fetch = (params: IPlanningSearchParams = {}) => ((dispatch, getState) => (
                     advancedSearch: {
                         ...params.advancedSearch,
                         dates: {
-                            ...params.advancedSearch.dates,
-                            start: params.advancedSearch?.dates?.start ? params.advancedSearch.dates.start : moment(),
+                            ...(params.advancedSearch?.dates ?? {}),
+                            start: params.advancedSearch?.dates?.start
+                                ? params.advancedSearch.dates.start
+                                : moment(),
                             end: params.advancedSearch?.dates?.end,
                         },
                     },
@@ -352,7 +371,7 @@ const fetchPlanningHistory = (currentPlanningId) => (
     (dispatch, getState, {api}) => (
         // Query the API and sort by created
         api('planning_history').query({
-            where: {planning_id: currentPlanningId},
+            where: {item_id: currentPlanningId, item_type: 'planning'},
             max_results: 200,
             sort: '[(\'_created\', 1)]',
         })
@@ -693,16 +712,15 @@ const uploadFiles = (planning) => (
         }
 
         return Promise.all(filesToUpload.map((file) => (
-            upload.start({
-                method: 'POST',
-                url: appConfig.server.url + '/planning_files/',
-                headers: {'Content-Type': 'multipart/form-data'},
-                data: {media: [file]},
-                arrayKey: '',
-            })
+            uploadFileWithRetry(
+                upload,
+                '/planning_files/',
+                file,
+                {retries: 2},
+            )
         )))
             .then((results) => {
-                const files = results.map((res) => res.data);
+                const files: Array<IFile> = results;
 
                 if (get(files, 'length', 0) > 0) {
                     dispatch({

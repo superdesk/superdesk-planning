@@ -3,6 +3,7 @@ Feature: Events Update Repetitions
     @auth
     @notification
     Scenario: Increases series using count
+        When we configure planning for publishing
         Given we have sessions "/sessions"
         When we post to "events"
         """
@@ -36,30 +37,13 @@ Feature: Events Update Repetitions
             {"_id": "#EVENT4._id#", "recurrence_id": "#EVENT1.recurrence_id#"}
         ]}
         """
-        When we post to "/products" with success
-        """
-        { "name": "prod-rec", "codes": "abc", "product_type": "both" }
-        """
-        And we post to "/subscribers" with success
-        """
-        {
-        "name": "News1", "media_type": "media", "subscriber_type": "digital", "products": ["#products._id#"], "is_active": true, "email": "test@email.com",
-        "codes": "abc",
-        "destinations": [{
-            "name": "events",
-            "format": "json_event",
-            "delivery_type": "File",
-            "config": { "file_path": "/tmp" }
-        }]
-        }
-        """
         When we post to "/events/post"
         """
             {"event": "#EVENT1._id#", "etag": "#EVENT1._etag#", "pubstatus": "usable", "update_method": "all"}
         """
         Then we get OK response
 
-        When we post to "/events/#EVENT2._id#/lock" with success
+        When we post to "planning/#EVENT2._id#/lock" with success
         """
         {"lock_action": "update_repetitions"}
         """
@@ -189,17 +173,18 @@ Feature: Events Update Repetitions
             }
         ]}
         """
-        When we get "/events_history"
-        Then we get list with 21 items
+        When we get "/planning_history"
+        Then we get existing resource
         """
         {"_items": [
-          {"operation": "create", "event_id": "#EVENT1._id#"},
-          {"operation": "create", "event_id": "#EVENT2._id#"},
-          {"operation": "create", "event_id": "#EVENT3._id#"},
-          {"operation": "create", "event_id": "#EVENT4._id#"},
+          {"operation": "create", "item_id": "#EVENT1._id#", "item_type": "event"},
+          {"operation": "create", "item_id": "#EVENT2._id#", "item_type": "event"},
+          {"operation": "create", "item_id": "#EVENT3._id#", "item_type": "event"},
+          {"operation": "create", "item_id": "#EVENT4._id#", "item_type": "event"},
           {
               "operation": "update_repetitions_update",
-              "event_id": "#EVENT1._id#",
+              "item_id": "#EVENT1._id#",
+              "item_type": "event",
               "update": {
                   "dates": {
                       "start": "2029-11-22T01:00:00+0000",
@@ -216,7 +201,8 @@ Feature: Events Update Repetitions
           },
           {
               "operation": "update_repetitions",
-              "event_id": "#EVENT2._id#",
+              "item_id": "#EVENT2._id#",
+              "item_type": "event",
               "update": {
                   "dates": {
                       "start": "2029-11-23T01:00:00+0000",
@@ -233,7 +219,8 @@ Feature: Events Update Repetitions
           },
           {
               "operation": "update_repetitions_update",
-              "event_id": "#EVENT3._id#",
+              "item_id": "#EVENT3._id#",
+              "item_type": "event",
               "update": {
                   "dates": {
                       "start": "2029-11-24T01:00:00+0000",
@@ -250,7 +237,8 @@ Feature: Events Update Repetitions
           },
           {
               "operation": "update_repetitions_update",
-              "event_id": "#EVENT4._id#",
+              "item_id": "#EVENT4._id#",
+              "item_type": "event",
               "update": {
                   "dates": {
                       "start": "2029-11-25T01:00:00+0000",
@@ -267,7 +255,8 @@ Feature: Events Update Repetitions
           },
           {
               "operation": "update_repetitions_create",
-              "event_id": "__any_value__",
+              "item_id": "__any_value__",
+              "item_type": "event",
               "update": {
                   "dates": {
                       "start": "2029-11-26T01:00:00+0000",
@@ -284,7 +273,8 @@ Feature: Events Update Repetitions
           },
           {
               "operation": "update_repetitions_create",
-              "event_id": "__any_value__",
+              "item_id": "__any_value__",
+              "item_type": "event",
               "update": {
                   "dates": {
                       "start": "2029-11-27T01:00:00+0000",
@@ -302,7 +292,7 @@ Feature: Events Update Repetitions
         ]}
         """
         When we get "/published_planning"
-        Then we get list with 11 items
+        Then we get list with 10 items
 
     @auth
     Scenario: Reduces series using count
@@ -338,7 +328,7 @@ Feature: Events Update Repetitions
             {"_id": "#EVENT4._id#", "recurrence_id": "#EVENT1.recurrence_id#"}
         ]}
         """
-        When we post to "/events/#EVENT2._id#/lock" with success
+        When we post to "planning/#EVENT2._id#/lock" with success
         """
         {"lock_action": "update_repetitions"}
         """
@@ -429,7 +419,7 @@ Feature: Events Update Repetitions
             {"_id": "#EVENT4._id#", "recurrence_id": "#EVENT1.recurrence_id#"}
         ]}
         """
-        When we post to "/events/#EVENT2._id#/lock" with success
+        When we post to "planning/#EVENT2._id#/lock" with success
         """
         {"lock_action": "update_repetitions"}
         """
@@ -577,7 +567,7 @@ Feature: Events Update Repetitions
             {"_id": "#EVENT4._id#", "recurrence_id": "#EVENT1.recurrence_id#"}
         ]}
         """
-        When we post to "/events/#EVENT2._id#/lock" with success
+        When we post to "planning/#EVENT2._id#/lock" with success
         """
         {"lock_action": "update_repetitions"}
         """
@@ -668,7 +658,7 @@ Feature: Events Update Repetitions
             {"_id": "#EVENT4._id#", "recurrence_id": "#EVENT1.recurrence_id#"}
         ]}
         """
-        When we post to "/events/#EVENT2._id#/lock" with success
+        When we post to "planning/#EVENT2._id#/lock" with success
         """
         {"lock_action": "update_repetitions"}
         """
@@ -822,7 +812,7 @@ Feature: Events Update Repetitions
             {"_id": "#EVENT4._id#", "recurrence_id": "#EVENT1.recurrence_id#"}
         ]}
         """
-        When we post to "/events/#EVENT2._id#/lock" with success
+        When we post to "planning/#EVENT2._id#/lock" with success
         """
         {"lock_action": "update_repetitions"}
         """
@@ -1002,13 +992,13 @@ Feature: Events Update Repetitions
             "planning_date": "2016-01-02"
         }]
         """
-        When we post to "/events/#EVENT5._id#/lock" with success
+        When we post to "planning/#EVENT5._id#/lock" with success
         """
         {"lock_action": "cancel"}
         """
         When we perform cancel on events "#EVENT5._id#"
         Then we get OK response
-        When we post to "/events/#EVENT6._id#/lock" with success
+        When we post to "planning/#EVENT6._id#/lock" with success
         """
         {"lock_action": "postpone"}
         """
@@ -1016,7 +1006,7 @@ Feature: Events Update Repetitions
         Then we get OK response
         When we spike events "#EVENT7._id#"
         Then we get OK response
-        When we post to "/events/#EVENT2._id#/lock" with success
+        When we post to "planning/#EVENT2._id#/lock" with success
         """
         {"lock_action": "update_repetitions"}
         """
@@ -1169,7 +1159,7 @@ Feature: Events Update Repetitions
         """
         Then we get OK response
         Then we store "EVENT1" with first item
-        When we post to "/events/#EVENT1._id#/lock" with success
+        When we post to "planning/#EVENT1._id#/lock" with success
         """
         {"lock_action": "update_repetitions"}
         """
@@ -1220,7 +1210,7 @@ Feature: Events Update Repetitions
                 "tz": "Australia/Sydney"
             },
             "lock_user": "#CONTEXT_USER_ID#",
-            "lock_session": "session123",
+            "lock_session": "#FAKE_SESSION_ID#",
             "lock_action": "update_repetitions",
             "lock_time": "#DATE#"
         }, {
@@ -1232,8 +1222,8 @@ Feature: Events Update Repetitions
                 "end": "2029-11-21T14:00:00.000Z",
                 "tz": "Australia/Sydney"
             },
-            "lock_user": "user123",
-            "lock_session": "session456",
+            "lock_user": "#FAKE_USER_ID#",
+            "lock_session": "#FAKE_SESSION_ID#",
             "lock_action": "update_repetitions",
             "lock_time": "#DATE#"
         }, {
@@ -1406,7 +1396,7 @@ Feature: Events Update Repetitions
             {"_id": "#EVENT4._id#", "recurrence_id": "#EVENT1.recurrence_id#", "state": "scheduled"}
         ]}
         """
-        When we post to "/events/#EVENT2._id#/lock" with success
+        When we post to "planning/#EVENT2._id#/lock" with success
         """
         {"lock_action": "update_repetitions"}
         """

@@ -2,7 +2,6 @@ from typing import Literal
 from copy import deepcopy
 import logging
 
-from superdesk import get_resource_service
 from superdesk.resource_fields import ID_FIELD
 from superdesk.utc import utcnow
 
@@ -13,8 +12,9 @@ from planning.common import (
     ASSIGNMENT_WORKFLOW_STATE,
     DEFAULT_ASSIGNMENT_PRIORITY,
     TO_BE_CONFIRMED_FIELD,
+    get_config_assignment_manual_reassignment_only,
 )
-from planning.types import PlanningAutosaveResourceModel
+from planning.types import AutosaveResourceModel, UnifiedPlanningResource
 
 __all__ = [
     "update_planning_from_assignment_changes",
@@ -50,9 +50,9 @@ async def update_planning_from_assignment_changes(
 
     planning_item: dict | None
     if is_autosave:
-        planning_item = await PlanningAutosaveResourceModel.get_service().find_by_id_raw(item_id=planning_id)
+        planning_item = await AutosaveResourceModel.get_service().find_by_id_raw(planning_id)
     else:
-        planning_item = await get_resource_service("planning").find_one_async(req=None, _id=planning_id)
+        planning_item = await UnifiedPlanningResource.get_service().find_by_id_raw(planning_id)
 
     if not planning_item:
         if not is_autosave:
@@ -113,16 +113,12 @@ async def update_planning_from_assignment_changes(
     coverage.update(coverage_updates)
 
     if is_autosave:
-        await PlanningAutosaveResourceModel.get_service().system_update(
+        await AutosaveResourceModel.get_service().system_update(
             planning_item[ID_FIELD], updates={"coverages": coverages}
         )
     else:
-        planning_service = get_resource_service("planning")
-        await planning_service.backend.system_update_async(
-            planning_service.datasource,
-            planning_item[ID_FIELD],
-            {"coverages": coverages},
-            planning_item,
+        await UnifiedPlanningResource.get_service().system_update(
+            planning_item[ID_FIELD], updates={"coverages": coverages}
         )
 
 
@@ -157,33 +153,10 @@ def get_metadata_updates_between_entities(
         destination_updated = True
 
     if destination == "assignment":
-        if not coverage.get("assigned_to"):
+        result = _copy_destination_assignment(updates, assignment, coverage, planning)
+        if result is None:
             return {}
-        elif not coverage["assigned_to"].get("assignment_id"):
-            # We're attempting to create a new Assignment
-
-            if not coverage["assigned_to"].get("user") and not coverage["assigned_to"].get("desk"):
-                # No assignee details, do not create an Assignment yet
-                return {}
-
-            _copy_metadata_to_new_assignment(updates, planning, coverage)
-            destination_updated = True
-        else:
-            # We're attempting to update an existing Assignment'
-            if assignment["assigned_to"]["state"] in [
-                ASSIGNMENT_WORKFLOW_STATE.COMPLETED,
-                ASSIGNMENT_WORKFLOW_STATE.CANCELLED,
-            ]:
-                # This Assignment is either marked as completed or is cancelled, do not update it
-                return {}
-
-            if _copy_metadata_to_existing_assignment(updates, assignment, planning, coverage):
-                destination_updated = True
-
-        if _copy_translated_values_to_assignment(updates, planning):
-            destination_updated = True
-
-        if _set_assignment_state(updates, coverage):
+        elif result:
             destination_updated = True
 
     if not updates.get("assigned_to"):
@@ -192,6 +165,41 @@ def get_metadata_updates_between_entities(
         updates.pop("planning", None)
 
     return updates if destination_updated else {}
+
+
+def _copy_destination_assignment(updates: dict, assignment: dict, coverage: dict, planning: dict) -> bool | None:
+    destination_updated: bool = False
+
+    if not coverage.get("assigned_to"):
+        return None
+    elif not coverage["assigned_to"].get("assignment_id"):
+        # We're attempting to create a new Assignment
+
+        if not coverage["assigned_to"].get("user") and not coverage["assigned_to"].get("desk"):
+            # No assignee details, do not create an Assignment yet
+            return None
+
+        _copy_metadata_to_new_assignment(updates, planning, coverage)
+        destination_updated = True
+    else:
+        # We're attempting to update an existing Assignment'
+        if assignment["assigned_to"].get("state") in [
+            ASSIGNMENT_WORKFLOW_STATE.COMPLETED,
+            ASSIGNMENT_WORKFLOW_STATE.CANCELLED,
+        ]:
+            # This Assignment is either marked as completed or is cancelled, do not update it
+            return None
+
+        if _copy_metadata_to_existing_assignment(updates, assignment, planning, coverage):
+            destination_updated = True
+
+    if _copy_translated_values_to_assignment(updates, planning):
+        destination_updated = True
+
+    if _set_assignment_state(updates, coverage, assignment):
+        destination_updated = True
+
+    return destination_updated
 
 
 def copy_assigned_to_fields(
@@ -313,24 +321,52 @@ def _get_coverage_planning_metadata(planning: dict, coverage: dict) -> dict:
             )
 
     planning_metadata.update(deepcopy(coverage.get("planning") or {}))
+    planning_metadata["news_coverage_status"] = coverage.get("news_coverage_status")
     return planning_metadata
 
 
-def _set_assignment_state(updates: dict, coverage: dict) -> bool:
+def _set_assignment_state(updates: dict, coverage: dict, assignment: dict) -> bool:
     """
-    Determines and updates the assignment state based on the current coverage
-    workflow status and state.
+    Determine and update assignment state from coverage workflow and assignee changes.
 
     :param updates: A dictionary to store the updated assignment state.
     :param coverage: A dictionary containing coverage details.
+    :param assignment: A dictionary containing the current assignment details.
     :return: A boolean indicating whether the assignment state was updated.
     """
 
     assign_state = ASSIGNMENT_WORKFLOW_STATE.ASSIGNED
+    coverage_assigned_to = coverage.get("assigned_to") or {}
+    assignment_assigned_to = (assignment or {}).get("assigned_to") or {}
+    current_assignment_state = assignment_assigned_to.get("state")
+    coverage_assignment_state = coverage_assigned_to.get("state")
+
+    # For existing assignments, preserve current workflow state unless we have an
+    # explicit state transition to apply.
+    if current_assignment_state:
+        assign_state = current_assignment_state
+
     if coverage.get("workflow_status") == WORKFLOW_STATE.DRAFT:
         assign_state = ASSIGNMENT_WORKFLOW_STATE.DRAFT
-    elif coverage["assigned_to"].get("state") and coverage["assigned_to"]["state"] != ASSIGNMENT_WORKFLOW_STATE.DRAFT:
-        assign_state = coverage["assigned_to"]["state"]
+    else:
+        assignee_changed = any(
+            coverage_assigned_to.get(field) != assignment_assigned_to.get(field)
+            for field in ("desk", "user", "contact", "coverage_provider")
+        )
+
+        if assignee_changed and get_config_assignment_manual_reassignment_only():
+            # Reassignment should move the item back to To Do.
+            assign_state = ASSIGNMENT_WORKFLOW_STATE.ASSIGNED
+        elif (
+            not assignee_changed
+            and current_assignment_state == ASSIGNMENT_WORKFLOW_STATE.IN_PROGRESS
+            and coverage_assignment_state == ASSIGNMENT_WORKFLOW_STATE.ASSIGNED
+        ):
+            # Planning editors can hold stale assigned_to.state values. Do not
+            # downgrade an in-progress assignment to "to do" on planning save.
+            assign_state = ASSIGNMENT_WORKFLOW_STATE.IN_PROGRESS
+        elif coverage_assignment_state and coverage_assignment_state != ASSIGNMENT_WORKFLOW_STATE.DRAFT:
+            assign_state = coverage_assignment_state
 
     if updates["assigned_to"]["state"] != assign_state:
         updates["assigned_to"]["state"] = assign_state
@@ -358,7 +394,7 @@ def _copy_metadata_to_new_assignment(updates: dict, planning: dict, coverage: di
         {
             "planning_item": planning[ID_FIELD],
             "coverage_item": coverage.get("coverage_id"),
-            "description_text": planning.get("description_text"),
+            "description_text": planning.get("definition_long") or planning.get("definition_short"),
             "planning": _get_coverage_planning_metadata(planning, coverage),
         }
     )
@@ -408,8 +444,9 @@ def _copy_metadata_to_existing_assignment(updates: dict, assignment: dict, plann
         assignment_updated = True
 
     # If the Planning description has been changed
-    if planning.get("description_text") != assignment.get("description_text"):
-        updates["description_text"] = planning.get("description_text")
+    description = planning.get("definition_long") or planning.get("definition_short")
+    if description != assignment.get("description_text"):
+        updates["description_text"] = description
         assignment_updated = True
 
     # If the Planning name has been changed
@@ -457,9 +494,15 @@ def _copy_translated_values_to_assignment(updates: dict, planning: dict) -> bool
     planning_updates = {
         key: val
         for key, val in translated_values.items()
-        if key in ("ednote", "description_text", "headline", "slugline", "authors", "internal_note")
+        if key in ("ednote", "headline", "slugline", "authors", "internal_note")
         and updates["planning"].get(key) is None
     }
+    if updates["planning"].get("description_text") is None:
+        description = translated_values.get("definition_long") or translated_values.get("definition_short")
+        if not description:
+            description = updates["planning"].get("definition_long") or updates["planning"].get("definition_short")
+        updates["planning"]["description_text"] = description
+
     if planning_updates:
         updates["planning"].update(planning_updates)
         assignment_updated = True

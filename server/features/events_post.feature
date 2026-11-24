@@ -62,35 +62,43 @@ Feature: Events Post
             }
         }]
         """
-        When we get "/events_history"
+        When we get "/planning_history"
         Then we get a list with 8 items
         """
         {"_items": [{
-            "event_id": "#EVENT1._id#",
+            "item_id": "#EVENT1._id#",
+            "item_type": "event",
             "operation": "create"
         }, {
-            "event_id": "#EVENT1._id#",
+            "item_id": "#EVENT1._id#",
+            "item_type": "event",
             "operation": "post",
             "update": {"state": "scheduled"}
         }, {
-            "event_id": "#EVENT2._id#",
+            "item_id": "#EVENT2._id#",
+            "item_type": "event",
             "operation": "create"
         }, {
-            "event_id": "#EVENT2._id#",
+            "item_id": "#EVENT2._id#",
+            "item_type": "event",
             "operation": "post",
             "update": {"state": "scheduled"}
         }, {
-            "event_id": "#EVENT3._id#",
+            "item_id": "#EVENT3._id#",
+            "item_type": "event",
             "operation": "create"
         }, {
-            "event_id": "#EVENT3._id#",
+            "item_id": "#EVENT3._id#",
+            "item_type": "event",
             "operation": "post",
             "update": {"state": "scheduled"}
         }, {
-            "event_id": "#EVENT4._id#",
+            "item_id": "#EVENT4._id#",
+            "item_type": "event",
             "operation": "create"
         }, {
-            "event_id": "#EVENT4._id#",
+            "item_id": "#EVENT4._id#",
+            "item_type": "event",
             "operation": "post",
             "update": {"state": "scheduled"}
         }]}
@@ -162,31 +170,38 @@ Feature: Events Post
             }
         }]
         """
-        When we get "/events_history"
+        When we get "/planning_history"
         Then we get a list with 7 items
         """
         {"_items": [{
-            "event_id": "#EVENT1._id#",
+            "item_id": "#EVENT1._id#",
+            "item_type": "event",
             "operation": "create"
         }, {
-            "event_id": "#EVENT2._id#",
+            "item_id": "#EVENT2._id#",
+            "item_type": "event",
             "operation": "create"
         }, {
-            "event_id": "#EVENT2._id#",
+            "item_id": "#EVENT2._id#",
+            "item_type": "event",
             "operation": "post",
             "update": {"state": "scheduled"}
         }, {
-            "event_id": "#EVENT3._id#",
+            "item_id": "#EVENT3._id#",
+            "item_type": "event",
             "operation": "create"
         }, {
-            "event_id": "#EVENT3._id#",
+            "item_id": "#EVENT3._id#",
+            "item_type": "event",
             "operation": "post",
             "update": {"state": "scheduled"}
         }, {
-            "event_id": "#EVENT4._id#",
+            "item_id": "#EVENT4._id#",
+            "item_type": "event",
             "operation": "create"
         }, {
-            "event_id": "#EVENT4._id#",
+            "item_id": "#EVENT4._id#",
+            "item_type": "event",
             "operation": "post",
             "update": {"state": "scheduled"}
         }]}
@@ -239,24 +254,29 @@ Feature: Events Post
             }
         }]
         """
-        When we get "/events_history"
+        When we get "/planning_history"
         Then we get a list with 5 items
         """
         {"_items": [{
-            "event_id": "#EVENT1._id#",
+            "item_id": "#EVENT1._id#",
+            "item_type": "event",
             "operation": "create"
         }, {
-            "event_id": "#EVENT2._id#",
+            "item_id": "#EVENT2._id#",
+            "item_type": "event",
             "operation": "create"
         }, {
-            "event_id": "#EVENT2._id#",
+            "item_id": "#EVENT2._id#",
+            "item_type": "event",
             "operation": "post",
             "update": {"state": "scheduled"}
         }, {
-            "event_id": "#EVENT3._id#",
+            "item_id": "#EVENT3._id#",
+            "item_type": "event",
             "operation": "create"
         }, {
-            "event_id": "#EVENT4._id#",
+            "item_id": "#EVENT4._id#",
+            "item_type": "event",
             "operation": "create"
         }]}
         """
@@ -315,6 +335,7 @@ Feature: Events Post
         When we patch "/planning/#planning._id#"
         """
         {"coverages": [{
+            "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
             "planning": {
                 "ednote": "test coverage, I want 250 words",
                 "headline": "test headline",
@@ -376,7 +397,7 @@ Feature: Events Post
         """
         { "state": "scheduled", "pubstatus": "usable" }
         """
-        When we post to "/events/#events._id#/lock"
+        When we post to "planning/#events._id#/lock"
         """
         { "lock_action": "edit" }
         """
@@ -468,7 +489,8 @@ Feature: Events Post
                 "user": "#CONTEXT_USER_ID#",
                 "state": "assigned"
             },
-            "workflow_status": "active"
+            "workflow_status": "active",
+            "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"}
         }]}
         """
         Then we get OK response
@@ -518,7 +540,7 @@ Feature: Events Post
         """
         { "state": "scheduled", "pubstatus": "usable" }
         """
-        When we post to "/events/#events._id#/lock"
+        When we post to "planning/#events._id#/lock"
         """
         { "lock_action": "edit" }
         """
@@ -598,6 +620,7 @@ Feature: Events Post
         When we patch "/planning/#planning._id#"
         """
         {"coverages": [{
+            "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
             "planning": {
                 "ednote": "test coverage, I want 250 words",
                 "headline": "test headline",
@@ -659,7 +682,7 @@ Feature: Events Post
         """
         { "state": "scheduled", "pubstatus": "usable" }
         """
-        When we post to "/events/#events._id#/lock"
+        When we post to "planning/#events._id#/lock"
         """
         { "lock_action": "edit" }
         """
@@ -764,12 +787,15 @@ Feature: Events Post
         """
         Then we get OK response
         When we get "published_planning"
-        Then we get list with 3 items
+        Then we get list with 4 items
         """
         {
             "_items": [
                 {
                     "item_id": "#planning._id#"
+                },
+                {
+                    "item_id": "#events._id#"
                 },
                 {
                     "item_id": "#planning._id#",
@@ -903,7 +929,7 @@ Feature: Events Post
         """
         { "state": "draft" }
         """
-        When we post to "/events/#events._id#/lock" with success
+        When we post to "planning/#events._id#/lock" with success
         """
         {"lock_action": "postpone"}
         """
@@ -984,7 +1010,7 @@ Feature: Events Post
         """
         { "state": "draft" }
         """
-        When we post to "/events/#events._id#/lock" with success
+        When we post to "planning/#events._id#/lock" with success
         """
         {"lock_action": "cancel"}
         """
@@ -1092,8 +1118,8 @@ Feature: Events Post
         [{
             "name": "Friday Club",
             "dates": {
-                "start": "2029-11-22T01:00:00.000Z",
-                "end": "2029-11-22T02:00:00.000Z",
+                "start": "#DATE-3#",
+                "end": "#DATE-2#",
                 "tz": "Australia/Sydney",
                 "recurring_rule": {
                     "frequency": "DAILY",
@@ -1110,11 +1136,12 @@ Feature: Events Post
         Then we store "EVENT2" with 2 item
         Then we store "EVENT3" with 3 item
         Then we store "EVENT4" with 4 item
+        Then we store "COMPLETED_DATE" with value "#DATE-1#" to context
         When we patch "/events/#EVENT3._id#"
         """
         {
             "lock_action": "mark_completed",
-            "actioned_date": "2029-11-24T02:00:00.000Z",
+            "actioned_date": "#COMPLETED_DATE#",
             "completed": true
         }
         """
@@ -1124,7 +1151,7 @@ Feature: Events Post
         """
         {
             "_id": "#EVENT3._id#",
-            "actioned_date": "2029-11-24T02:00:00+0000",
+            "actioned_date": "#COMPLETED_DATE#",
             "completed": true
         }
         """
@@ -1143,7 +1170,7 @@ Feature: Events Post
         """
         {
             "_id": "#EVENT3._id#",
-            "actioned_date": "2029-11-24T02:00:00+0000",
+            "actioned_date": "#COMPLETED_DATE#",
             "completed": true
         }
         """
@@ -1204,8 +1231,8 @@ Feature: Events Post
     Given "planning_types"
     """
     [{
-        "_id": "event",
         "name": "event",
+        "type": "event",
         "editor": {"related_plannings": {"enabled": true}, "language": {"enabled": true}},
         "schema": {
             "related_plannings": {"planning_auto_publish": true},
@@ -1217,8 +1244,8 @@ Feature: Events Post
         }
     },
     {
-        "_id": "planning",
         "name": "planning",
+        "type": "planning",
         "editor": {"slugline": {"enabled": true}, "language": {"enabled": true}},
         "schema": {
             "slugline": {"required": true},
@@ -1277,8 +1304,8 @@ Feature: Events Post
         Given "planning_types"
         """
         [{
-            "_id": "event",
             "name": "event",
+            "type": "event",
             "schema": {
                 "related_plannings": {
                     "planning_auto_publish": false,
@@ -1387,8 +1414,8 @@ Feature: Events Post
         Given "planning_types"
         """
         [{
-            "_id": "event",
             "name": "event",
+            "type": "event",
             "editor": {"related_plannings": {"enabled": true}},
             "schema": {"related_plannings": {"planning_auto_publish": true}}
         }]

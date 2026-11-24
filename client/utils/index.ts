@@ -17,7 +17,7 @@ import {
     JUMP_INTERVAL,
     ICoverageScheduledUpdate,
 } from '../interfaces';
-import {IArticle, IUser} from 'superdesk-api';
+import {IArticle, IUser, IDesk} from 'superdesk-api';
 import {superdeskApi} from '../superdeskApi';
 
 import planningApp from '../reducers';
@@ -260,6 +260,8 @@ export const createStore = (params = {}, app = planningApp) => {
 export const getErrorMessage = (error, defaultMessage) => {
     if (get(error, 'data._message')) {
         return get(error, 'data._message');
+    } else if (get(error, '_message')) {
+        return get(error, '_message');
     } else if (get(error, 'data._issues.validator exception')) {
         return get(error, 'data._issues.validator exception');
     } else if (get(error, 'data._error.message')) {
@@ -545,11 +547,11 @@ export const getUsersForDesk = (desk, globalUserList = []) => {
     return globalUserList.filter(({_id}) => deskMembersSet.has(_id));
 };
 
-export const getDesksForUser = (user, desksList = []) => {
-    if (!user) return desksList;
+export const getDesksForUser = (userId?: IUser['_id'], desksList: Array<IDesk> = []): Array<IDesk> => {
+    if (!userId) return desksList;
 
     return desksList.filter((desk) =>
-        map(desk.members, 'user').indexOf(user._id) !== -1);
+        map(desk.members, 'user').indexOf(userId) !== -1);
 };
 
 export const getItemType = (item) => {
@@ -872,6 +874,7 @@ export const itemsEqual = (nextItem, currentItem) => {
         'dates.end',
         'dates.recurring_rule.until',
         'planning_date',
+        'actioned_date',
     ];
 
     const formatDate = (item, field) => {

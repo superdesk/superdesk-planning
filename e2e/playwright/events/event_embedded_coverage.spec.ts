@@ -2,7 +2,7 @@ import {test, expect} from '@playwright/test';
 import moment from 'moment';
 
 import {setup, login, waitForPageLoad, SubNavBar, addItems, CLIENT_FORMAT} from '../utils/common';
-import {EventEditor, PlanningList, EmbeddedCoverageEditor} from '../utils/planning';
+import {EventEditor, PlanningList, EmbeddedCoverageEditor} from '../page-object-models/planning';
 import {setupPlanningPublishing} from '../utils/fixtures/publish_config';
 import {createEventFor} from '../utils/fixtures/events';
 
@@ -23,7 +23,11 @@ test.describe('Planning.Events: embedded coverage', () => {
         await waitForPageLoad.planning(page);
     });
 
-    test('can add a planning item to a new Event', async () => {
+    test('can add a planning item to a new Event', {
+        annotation: [
+            {type: 'confluence', description: '1311835165 complete'}, // Add planning item as event
+        ],
+    }, async () => {
         await subnav.createEvent();
         await editor.waitTillOpen();
 
@@ -47,6 +51,9 @@ test.describe('Planning.Events: embedded coverage', () => {
         await expect(editor.element.getByTestId('editor--planning-item__0')).toBeVisible();
 
         await expect(embeddedCoverages.getAddCoverageForm(0)).toBeVisible();
+
+        // The embedded planning item is only local until its own Save button is clicked
+        await embeddedCoverages.save(0);
 
         await editor.saveButton.click();
 
@@ -78,9 +85,12 @@ test.describe('Planning.Events: embedded coverage', () => {
         await editor.waitTillOpen();
         await editor.waitLoadingComplete();
 
-        await editor.clickBookmark('add_planning');
-
-        await editor.waitForAutosave();
+        // Attach the autosave listener before clicking, otherwise the PATCH can fire
+        // and resolve before waitForRequest starts listening.
+        await Promise.all([
+            editor.waitForAutosave(),
+            editor.clickBookmark('add_planning'),
+        ]);
         await editor.saveButton.click();
 
         // Wait for save to be completed
@@ -99,9 +109,10 @@ test.describe('Planning.Events: embedded coverage', () => {
         await editor.waitTillOpen();
         await editor.waitLoadingComplete();
 
-        await editor.clickBookmark('add_planning');
-
-        await editor.waitForAutosave();
+        await Promise.all([
+            editor.waitForAutosave(),
+            editor.clickBookmark('add_planning'),
+        ]);
         await editor.saveButton.click();
 
         // Wait for save to be completed
@@ -144,9 +155,12 @@ test.describe('Planning.Events: embedded coverage', () => {
         await editor.waitTillOpen();
         await editor.waitLoadingComplete();
 
-        await editor.clickBookmark('add_planning');
-
-        await editor.waitForAutosave();
+        // Attach the autosave listener before clicking, otherwise the PATCH can fire
+        // and resolve before waitForRequest starts listening.
+        await Promise.all([
+            editor.waitForAutosave(),
+            editor.clickBookmark('add_planning'),
+        ]);
 
         await expect(embeddedCoverages.getPlanningItem(0)).toBeVisible();
         await editor.saveButton.click();
@@ -160,6 +174,60 @@ test.describe('Planning.Events: embedded coverage', () => {
         await editor.unpostButton.click();
         await editor.waitForAutosave();
         await expect(embeddedCoverages.getPlanningItem(0)).toBeVisible();
+    });
+
+    test('can add planning items while event is posted', async ({page}) => {
+        await setupPlanningPublishing(page.request);
+        await addItems(
+            page.request,
+            'events',
+            [createEventFor.today({
+                type: 'event',
+                occur_status: {
+                    name: 'Planned, occurs certainly',
+                    label: 'Confirmed',
+                    qcode: 'eocstat:eos5',
+                },
+                calendars: [],
+                state: 'draft',
+                place: [],
+                name: 'Posted Event',
+                slugline: 'posted event with related planning',
+            })]
+        );
+
+        await list.item(0).dblclick();
+        await editor.waitTillOpen();
+        await editor.waitLoadingComplete();
+
+        // Post the event while keeping the editor open
+        await editor.postButton.click();
+        await editor.waitLoadingComplete();
+
+        // The editor must stay editable after posting in place
+        await expect(editor.updateButton).toBeVisible();
+
+        // Adding a related planning item to the still-open, posted event
+        // must keep the editor editable and render the new planning item
+        // (previously the editor incorrectly flipped to read-only).
+        await Promise.all([
+            editor.waitForAutosave(),
+            editor.clickBookmark('add_planning'),
+        ]);
+
+        await expect(embeddedCoverages.getPlanningItem(0)).toBeVisible();
+        await expect(editor.updateButton).toBeVisible();
+
+        // A posted event is saved via the "Update" button (Save & Post),
+        // not the "Save" button which only exists for drafts.
+        await editor.updateButton.click();
+        await editor.waitLoadingComplete();
+
+        await editor.closeButton.click();
+        await editor.waitTillClosed();
+
+        await list.toggleAssociatedPlanning(0);
+        await expect(list.nestedPlanningItems(0)).toHaveCount(1);
     });
 
     // TODO: consider re-enabling in the future when event syncing is reimplemented

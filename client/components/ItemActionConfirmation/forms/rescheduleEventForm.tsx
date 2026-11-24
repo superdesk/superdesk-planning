@@ -22,6 +22,7 @@ import {TextAreaInput, Field} from '../../UI/Form';
 
 import '../style.scss';
 import {isSameDay} from './../../../helpers';
+import {convertEventDatesForTimezone} from '../../../utils/events';
 
 export class RescheduleEventComponent extends React.Component {
     constructor(props) {
@@ -44,13 +45,12 @@ export class RescheduleEventComponent extends React.Component {
     }
 
     componentWillMount() {
-        const dates = cloneDeep(this.props.original.dates);
-        const isRemoteTimeZone = timeUtils.isEventInDifferentTimeZone(this.props.original || {});
+        const diff = {
+            dates: cloneDeep(this.props.original.dates),
+            [TO_BE_CONFIRMED_FIELD]: this.props.original[TO_BE_CONFIRMED_FIELD],
+        };
 
-        if (isRemoteTimeZone) {
-            dates.start = timeUtils.getDateInRemoteTimeZone(dates.start, dates.tz);
-            dates.end = timeUtils.getDateInRemoteTimeZone(dates.end, dates.tz);
-        }
+        convertEventDatesForTimezone(diff, diff.dates.tz);
 
         let reasonInvalid = false;
 
@@ -59,12 +59,7 @@ export class RescheduleEventComponent extends React.Component {
         }
 
         this.setState({
-            diff: {
-                dates: dates,
-                _startTime: cloneDeep(dates.start),
-                _endTime: cloneDeep(dates.end),
-                [TO_BE_CONFIRMED_FIELD]: this.props.original[TO_BE_CONFIRMED_FIELD],
-            },
+            diff: diff,
             reasonInvalid: reasonInvalid,
         });
     }
@@ -166,8 +161,7 @@ export class RescheduleEventComponent extends React.Component {
             {
                 ...this.state.diff,
                 reason: reason,
-            },
-            get(this.props, 'modalProps.onCloseModal')
+            }
         );
     }
 
@@ -333,7 +327,7 @@ const mapStateToProps = (state) => ({
 });
 
 const mapDispatchToProps = (dispatch) => ({
-    onSubmit: (original, updates, onCloseModal) => {
+    onSubmit: (original, updates) => {
         let newUpdates = cloneDeep(updates);
 
         if (timeUtils.isEventInDifferentTimeZone(updates)) {
@@ -347,15 +341,10 @@ const mapDispatchToProps = (dispatch) => ({
             );
         }
 
-        const promise = dispatch(
+        // rescheduleEvent reopens the editor, so onCloseModal must not reopen it too
+        return dispatch(
             actions.events.ui.rescheduleEvent(original, newUpdates)
         );
-
-        if (onCloseModal) {
-            promise.then(onCloseModal);
-        }
-
-        return promise;
     },
 
     onHide: (original: IEventItem, modalProps) => onItemActionModalHide(

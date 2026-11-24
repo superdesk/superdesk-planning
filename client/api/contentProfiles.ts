@@ -1,3 +1,5 @@
+import {omit, cloneDeep} from 'lodash';
+
 import {appConfig} from 'appConfig';
 import {IVocabularyItem} from 'superdesk-api';
 import {
@@ -7,14 +9,14 @@ import {
     IPlanningCoverageItem,
     IProfileMultilingualDetails,
     IProfileSchemaTypeString,
-    ICoverageContentProfile,
+    ISearchProfile, IProfileFieldEntry,
 } from '../interfaces';
 import {planningApi, superdeskApi} from '../superdeskApi';
 
-import {profiles} from '../selectors/forms';
+import {profiles, coverageProfiles, defaultCoverageProfile} from '../selectors/forms';
 import {updateContentProfiles} from '../actions/forms';
 
-import {sortProfileGroups} from '../utils/contentProfiles';
+import {sortProfileGroups, getGroupFieldsSorted} from '../utils/contentProfiles';
 
 import {showModalConnectedToStore} from '../utils/ui';
 import {ContentProfileModal} from '../components/ContentProfiles/ContentProfileModal';
@@ -22,7 +24,6 @@ import {getUsersDefaultLanguage} from '../utils/users';
 import {EVENT_ITEM_SYSTEM_REQUIRED_FIELDS, PLANNING_ITEM_SYSTEM_REQUIRED_FIELDS} from './utils/constants';
 
 const RESOURCE = 'planning_types';
-const COVERAGE_PROFILES_RESOURCE = 'coverage_profiles';
 
 function getAll(): Promise<Array<IPlanningContentProfile>> {
     return superdeskApi.dataApi.query<IPlanningContentProfile>(
@@ -35,6 +36,7 @@ function getAll(): Promise<Array<IPlanningContentProfile>> {
         .then((response) => {
             response._items.forEach(sortProfileGroups);
             enablePriorityInSearchProfile(response._items);
+            disableEventCoverageFiltersInSearchProfile(response._items);
 
             return response._items;
         });
@@ -44,7 +46,7 @@ function enablePriorityInSearchProfile(profiles: Array<IPlanningContentProfile>)
     // Hack to enable/disable priority field in search profiles based on the content profiles
     // TODO: Remove this hack when we implement a solution for all searchable fields
     const profilesById: {[id: string]: IPlanningContentProfile} = profiles.reduce((profileMap, profile) => {
-        profileMap[profile.name] = profile;
+        profileMap[profile.type] = profile;
 
         return profileMap;
     }, {});
@@ -71,6 +73,22 @@ function enablePriorityInSearchProfile(profiles: Array<IPlanningContentProfile>)
     if (priorityEnabled.planning) {
         searchProfile.planning.priority = priorityField;
     }
+}
+
+// Coverage filters do nothing for events if the event profile has no coverages
+function disableEventCoverageFiltersInSearchProfile(profiles: Array<IPlanningContentProfile>) {
+    const eventProfile = profiles.find((profile) => profile.type === 'event');
+    const searchProfile = profiles.find((profile) => profile.type === 'advanced_search');
+
+    if (eventProfile?.editor?.coverages?.enabled === true || searchProfile?.editor?.event == null) {
+        return;
+    }
+
+    ['no_coverage', 'with_coverage', 'g2_content_type', 'coverage_assignment_status'].forEach((field) => {
+        if (searchProfile.editor.event[field] != null) {
+            searchProfile.editor.event[field].enabled = false;
+        }
+    });
 }
 
 function getProfile(contentType: string): IPlanningContentProfile {
@@ -133,45 +151,16 @@ function getMultilingualConfig(contentType: string): IProfileMultilingualDetails
 }
 
 function patch(original: IPlanningContentProfile, updates: IPlanningContentProfile): Promise<IPlanningContentProfile> {
-    if (original._id == null) {
-        delete updates._created;
-        delete updates._updated;
-        delete updates._etag;
-        updates._id = original.name;
-
-        return superdeskApi.dataApi.create<IPlanningContentProfile>(RESOURCE, updates);
-    } else {
-        return superdeskApi.dataApi.patch<IPlanningContentProfile>(RESOURCE, original, updates);
-    }
-}
-
-function patchCoverageProfile(
-    original: ICoverageContentProfile,
-    updates: ICoverageContentProfile,
-): Promise<ICoverageContentProfile> {
     delete updates._created;
     delete updates._updated;
     delete updates._etag;
     delete updates._links;
 
-    if (updates._id != null) {
-        return superdeskApi.dataApi.patch<ICoverageContentProfile>(COVERAGE_PROFILES_RESOURCE, original, updates);
+    if (original._id == null) {
+        return superdeskApi.dataApi.create<IPlanningContentProfile>(RESOURCE, updates);
+    } else {
+        return superdeskApi.dataApi.patch<IPlanningContentProfile>(RESOURCE, original, updates);
     }
-
-    return superdeskApi.dataApi.create<ICoverageContentProfile>(COVERAGE_PROFILES_RESOURCE, updates);
-}
-
-function getAllCoverageProfiles(): Promise<Array<ICoverageContentProfile>> {
-    return superdeskApi.dataApi.query<ICoverageContentProfile>(
-        COVERAGE_PROFILES_RESOURCE,
-        1,
-        {field: 'name', direction: 'ascending'},
-        {},
-        200
-    )
-        .then((response) => {
-            return response._items;
-        });
 }
 
 function showManagePlanningProfileModal(): Promise<void> {
@@ -223,23 +212,16 @@ function showManageEventProfileModal(): Promise<void> {
     );
 }
 
-function updateProfilesInStore(): Promise<void> {
+function reloadProfiles(): Promise<void> {
     const {dispatch} = planningApi.redux.store;
 
-    return getAll().then((profileArray) => {
-        dispatch(updateContentProfiles(profileArray.reduce(
-            (profiles, profile) => {
-                profiles[profile.name] = profile;
-
-                return profiles;
-            },
-            {}
-        )));
+    return getAll().then((profiles) => {
+        dispatch(updateContentProfiles(profiles));
     });
 }
 
 function getDefaultValues(
-    profile: IPlanningContentProfile | ICoverageContentProfile,
+    profile: IPlanningContentProfile
 ): DeepPartial<IEventOrPlanningItem | IPlanningCoverageItem> {
     return Object.keys(profile?.schema ?? {}).reduce(
         (defaults, field) => {
@@ -253,18 +235,64 @@ function getDefaultValues(
     );
 }
 
+function getCoverageProfile(coverage: IPlanningCoverageItem): IPlanningContentProfile {
+    const storeState = planningApi.redux.store.getState();
+    const allProfiles = coverageProfiles(storeState);
+    const contentType = coverage.planning?.g2_content_type;
+    let coverageProfile: IPlanningContentProfile | undefined;
+
+    if (coverage.profile != null) {
+        coverageProfile = allProfiles.find((profile) => profile._id === coverage.profile);
+
+        if (coverageProfile != null) {
+            return cloneDeep(coverageProfile);
+        }
+
+        console.warn(`Coverage profile "${coverage.profile}" not found, falling back to coverage content profile`);
+    }
+
+    if (contentType != null) {
+        coverageProfile = allProfiles.find((profile) => profile.content_type === contentType);
+
+        if (coverageProfile != null) {
+            return cloneDeep(coverageProfile);
+        }
+    }
+
+    return omit(cloneDeep(defaultCoverageProfile(storeState)), '_id') as IPlanningContentProfile;
+}
+
+function getSearchProfile(profile: IPlanningContentProfile): ISearchProfile {
+    const searchProfile: ISearchProfile = {};
+    const autoAddToWorkflow = appConfig.planning_auto_assign_to_workflow;
+    const isFieldEnabled = profile.type !== 'coverage'
+        ? (item: IProfileFieldEntry) => item.field.enabled
+        : (item: IProfileFieldEntry) => (
+            item.field.enabled && autoAddToWorkflow ? item.name !== 'add_coverage_to_workflow' : true
+        );
+
+    getGroupFieldsSorted(profile)
+        .filter(isFieldEnabled)
+        .forEach((field, index) => {
+            searchProfile[field.name] = {
+                enabled: true,
+                index: index,
+            };
+        });
+
+    return searchProfile;
+}
+
 export const contentProfiles: IPlanningAPI['contentProfiles'] = {
     getAll: getAll,
     get: getProfile,
+    getCoverageProfile: getCoverageProfile,
+    getSearchProfile: getSearchProfile,
     getDefaultValues: getDefaultValues,
     patch: patch,
-    coverages: {
-        patch: patchCoverageProfile,
-        getAll: getAllCoverageProfiles,
-    },
     showManagePlanningProfileModal: showManagePlanningProfileModal,
     showManageEventProfileModal: showManageEventProfileModal,
-    updateProfilesInStore: updateProfilesInStore,
+    reloadProfiles: reloadProfiles,
     multilingual: {
         getLanguageSchema: getLanguageSchema,
         isEnabled: isMultilingualEnabled,

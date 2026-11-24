@@ -8,7 +8,7 @@
 # AUTHORS and LICENSE files distributed with this source code, or
 # at https://www.sourcefabric.org/superdesk/license
 
-from typing import NamedTuple, Dict, Any, Set, Optional, Union
+from typing import NamedTuple, Dict, Any, Optional, Union
 
 import re
 import time
@@ -32,16 +32,18 @@ from superdesk.errors import SuperdeskApiError
 from apps.archive.common import get_user, get_auth
 from apps.publish.content.common import ITEM_PUBLISH
 from superdesk.etree import parse_html
+from apps.item_lock.components.item_lock import LOCK_USER, LOCK_SESSION, LOCK_ACTION, LOCK_TIME
 
 from planning.types import (
     Planning,
     Coverage,
     Event,
-    EventAutosaveResourceModel,
-    PlanningAutosaveResourceModel,
+    AssignmentEventOrPlanning,
+    AssignmentResourceModel,
+    UnifiedPlanningResource,
+    PlanningItemType,
+    PlanningProfileResource,
 )
-
-from .item_lock import LOCK_SESSION, LOCK_ACTION, LOCK_TIME, LOCK_USER
 
 ITEM_STATE = "state"
 ITEM_EXPIRY = "expiry"
@@ -231,7 +233,7 @@ def get_planning_use_xmp_for_pic_slugline():
 
 
 def get_planning_xmp_slugline_mapping():
-    return get_app_config("PLANNING_XMP_SLUGLINE_MAPPING", "")
+    return get_app_config("PLANNING_XMP_SLUGLINE_MAPPING", {})
 
 
 def get_planning_allowed_coverage_link_types():
@@ -258,9 +260,14 @@ def get_config_default_create_planning_series_with_event_series():
     return get_app_config("DEFAULT_CREATE_PLANNING_SERIES_WITH_EVENT_SERIES", False)
 
 
-def get_config_event_fields_to_sync_with_planning() -> Set[str]:
-    config_value = get_app_config("SYNC_EVENT_FIELDS_TO_PLANNING", "")
-    return set(config_value.split(",") if isinstance(config_value, str) else config_value)
+def get_config_event_fields_to_sync_with_planning() -> set[str]:
+    config_value = get_config(str, "SYNC_EVENT_FIELDS_TO_PLANNING", "")
+    fields = set(config_value.split(",") if isinstance(config_value, str) else config_value)
+
+    if "language" in fields:
+        fields.add("languages")
+
+    return fields
 
 
 def get_config_event_related_item_search_provider_name() -> Optional[str]:
@@ -405,7 +412,47 @@ async def update_post_item(updates, original):
         # From item actions
         pub_status = POST_STATE.USABLE
 
+    # Ignore technical/system-only updates (for example lock/unlock metadata updates)
+    # to avoid creating unexpected repost/history side effects.
+    repost_ignored_fields = {
+        LOCK_USER,
+        LOCK_SESSION,
+        LOCK_TIME,
+        LOCK_ACTION,
+        "_etag",
+        "_updated",
+        "version",
+        "versioncreated",
+        "versionposted",
+        "update_method",
+    }
+
+    changed_fields = sorted([field for field, value in updates.items() if value != original.get(field)])
+
+    def has_meaningful_changes() -> bool:
+        for field, value in updates.items():
+            if field in repost_ignored_fields:
+                continue
+
+            if value != original.get(field):
+                return True
+
+        return False
+
     if pub_status is not None:
+        # Respect explicit publish/unpublish requests even if there are no other
+        # editorial changes in the patch payload.
+        explicit_post_state_change = updates.get("pubstatus") is not None or updates.get("ingest_pubstatus") is not None
+
+        if not explicit_post_state_change and not has_meaningful_changes():
+            logger.debug(
+                "planning:repost_skipped item=%s type=%s reason=system_only_update changed_fields=%s",
+                original.get(ID_FIELD),
+                original.get(ITEM_TYPE),
+                changed_fields,
+            )
+            return None
+
         if original.get(ITEM_TYPE):
             resource_name = "events_post" if original.get(ITEM_TYPE) == "event" else "planning_post"
             item_post_service = get_resource_service(resource_name)
@@ -414,7 +461,23 @@ async def update_post_item(updates, original):
                 original.get(ITEM_TYPE): original.get(ID_FIELD),
                 "pubstatus": pub_status,
             }
+            logger.info(
+                "planning:repost_triggered item=%s type=%s resource=%s explicit_post_state_change=%s pubstatus=%s changed_fields=%s",
+                original.get(ID_FIELD),
+                original.get(ITEM_TYPE),
+                resource_name,
+                explicit_post_state_change,
+                pub_status,
+                changed_fields,
+            )
             return await item_post_service.post_async([doc])
+
+    logger.debug(
+        "planning:repost_not_required item=%s type=%s changed_fields=%s",
+        original.get(ID_FIELD),
+        original.get(ITEM_TYPE),
+        changed_fields,
+    )
 
 
 def get_coverage_type_name(qcode):
@@ -433,14 +496,14 @@ def get_coverage_type_name(qcode):
     return coverage_type.get("name", qcode)
 
 
-async def remove_autosave_on_spike(item):
-    if item.get("lock_action") == "edit":
-        if item.get("type") == "event":
-            autosave_service = EventAutosaveResourceModel.get_service()
-        else:
-            autosave_service = PlanningAutosaveResourceModel.get_service()
+async def get_coverage_type_name_async(qcode: str) -> str | None:
+    coverage_types = await get_resource_service("vocabularies").find_one_async(req=None, _id="g2_content_type")
 
-        await autosave_service.delete_many(lookup={"_id": item.get(ID_FIELD)})
+    coverage_type: dict[str, str] = {}
+    if coverage_types:
+        coverage_type = next((x for x in coverage_types.get("items", []) if x["qcode"] == qcode), {})
+
+    return coverage_type.get("name", qcode)
 
 
 def update_returned_document(doc, item, custom_hateoas):
@@ -661,15 +724,15 @@ async def is_valid_event_planning_reason(updates, original):
 
     lock_action = original.get(LOCK_ACTION)
     item_type = original.get(ITEM_TYPE)
+    item_type = item_type.value if isinstance(item_type, PlanningItemType) else item_type
 
     # get the validator based on the item_type and lock_action
-    planning_types_service = get_resource_service("planning_types")
-    validator = await planning_types_service.find_one_async(req=None, name=f"{item_type}_{lock_action}")
+    validator = await PlanningProfileResource.get_service().find_one(type=f"{item_type}_{lock_action}")
 
-    if not validator or not validator.get("schema"):
+    if not validator or not validator.schema_config:
         return True
 
-    reason_mapping = validator.get("schema", {}).get("reason") or {}
+    reason_mapping = validator.schema_config.get("reason") or {}
     if reason_mapping.get("required") and not updates.get("reason"):
         return False
     return True
@@ -888,19 +951,47 @@ def assignment_allows_multiple_content_linked(assignment: dict) -> bool:
         return False
 
 
-def copy_translated_values_to_root_level_fields(item: dict, language: str) -> None:
+def get_hateoas_links(item: AssignmentEventOrPlanning | dict) -> dict:
     """
-    Copies translated values from the 'translations' nested structure to the root level fields
-    in the given item. This ensures that language-specific values are set directly in
-    the item based on the provided language.
+    Generate HATEOAS links for a given item based on its type.
 
-    :param item: The item to update
-    :param language: The language code used to filter translations for copying to root level.
+    This function generates a dictionary of HATEOAS links for a given item. The
+    links vary depending on whether the item is an assignment, an event, or a
+    planning item. Each link includes a title and an href pointing to the
+    appropriate resource.
+
+    :param item: The object for which HATEOAS links are to be generated. This can be an
+                 instance of AssignmentResourceModel, or an object with `item_type`
+                 indicating it is an event or a planning item.
+    :return: A dictionary containing the HATEOAS links for the given item. The
+             specific keys and values depend on the type of the provided item.
     """
 
-    if not item.get("translations"):
-        return
+    type_name = get_item_type_name(item)
+    item_id = item["_id"] if isinstance(item, dict) else item.id
+    return {
+        "self": {
+            "title": type_name.title(),
+            "href": f"/{type_name}/{item_id}",
+        }
+    }
 
-    for translation in item["translations"]:
-        if translation.get("language") == language:
-            item.setdefault(translation["field"], translation["value"])
+
+def get_item_type_name(item: AssignmentEventOrPlanning | dict) -> str:
+    if isinstance(item, dict):
+        try:
+            item_type: str = item["type"]
+        except KeyError:
+            raise SuperdeskApiError.badRequestError(gettext("Unknown item type"))
+
+        if item_type == "assignment":
+            return "assignments"
+        elif item_type == "event":
+            return "events"
+        return item_type
+    elif isinstance(item, AssignmentResourceModel):
+        return "assignments"
+    elif item.item_type == PlanningItemType.EVENT:
+        return "events"
+    else:
+        return item.item_type.value

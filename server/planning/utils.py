@@ -31,7 +31,7 @@ from superdesk.core import json, get_app_config
 from superdesk.core.resources.service import AsyncResourceService
 
 from planning import types
-from planning.types import EventResourceModel, PlanningResourceModel, AssignmentResourceModel, BasePlanningModel
+from planning.types import UnifiedPlanningResource, AssignmentResourceModel, BasePlanningModel
 from planning.types import Event, Planning, PLANNING_RELATED_EVENT_LINK_TYPE, PlanningRelatedEventLink
 
 
@@ -49,10 +49,11 @@ class FormattedContact(TypedDict):
 
 MULTI_DAY_SECONDS = 24 * 60 * 60  # Number of seconds for an multi-day event
 ALL_DAY_SECONDS = MULTI_DAY_SECONDS - 1  # Number of seconds for an all-day event
+RELATED_PLANNING_PAGE_SIZE = 25
 
 RESOURCE_MAPPING: dict[str, Type[BasePlanningModel]] = {
-    "events": EventResourceModel,
-    "planning": PlanningResourceModel,
+    "events": UnifiedPlanningResource,
+    "planning": UnifiedPlanningResource,
     "assignments": AssignmentResourceModel,
 }
 
@@ -190,23 +191,41 @@ async def get_related_planning_for_events_async(
         related_events_filters.append({"term": {"related_events.link_type": link_type}})
 
     bool_query: Dict[str, Any] = {
-        "filter": {
-            "nested": {
-                "path": "related_events",
-                "query": {"bool": {"filter": related_events_filters}},
-            },
-        }
+        "filter": [
+            {
+                "nested": {
+                    "path": "related_events",
+                    "query": {"bool": {"filter": related_events_filters}},
+                },
+            }
+        ]
     }
 
     if len(exclude_planning_ids or []) > 0:
         bool_query["must_not"] = {"terms": {"_id": exclude_planning_ids}}
 
     req = ParsedRequest()
-    req.args = {"source": json.dumps({"query": {"bool": bool_query}})}
+    req.args = {
+        "source": json.dumps(
+            {
+                "query": {"bool": bool_query},
+                "sort": [{"dates.start": "asc"}, {"guid": "asc"}],
+            }
+        )
+    }
+    req.max_results = RELATED_PLANNING_PAGE_SIZE
     if projection:
         req.projection = json.dumps(projection) if isinstance(projection, dict) else projection
 
-    return [cast_item(item) async for item in await get_resource_service("planning").get_async(req=req, lookup=None)]
+    items: list[Planning] = []
+    while True:
+        page = [
+            cast_item(item) async for item in await get_resource_service("planning").get_async(req=req, lookup=None)
+        ]
+        items.extend(page)
+        if len(page) < req.max_results:
+            return items
+        req.page += 1
 
 
 def event_has_planning_items(event_id: str, link_type: Optional[PLANNING_RELATED_EVENT_LINK_TYPE] = None) -> bool:
@@ -237,29 +256,6 @@ def get_first_related_event_id_for_planning(
         return get_related_event_links_for_planning(plan, link_type)[0]["_id"]
     except (KeyError, IndexError, TypeError):
         return None
-
-
-def get_related_event_items_for_planning(
-    plan: Planning, link_type: Optional[PLANNING_RELATED_EVENT_LINK_TYPE] = None
-) -> List[Event]:
-    event_ids = get_related_event_ids_for_planning(plan, link_type)
-    if not len(event_ids):
-        return []
-
-    # TODO-ASYNC[EventsService] - Convert this to async when function is updated to async
-    events = list(get_resource_service("events").find(where={"_id": {"$in": event_ids}}))
-
-    if len(event_ids) != len(events):
-        logger.warning(
-            "Not all Events were found for the Planning item",
-            extra=dict(
-                plan_id=plan[ID_FIELD],
-                event_ids_requested=event_ids,
-                events_ids_found=[event[ID_FIELD] for event in events],
-            ),
-        )
-
-    return events
 
 
 async def get_related_event_items_for_planning_async(
@@ -297,10 +293,10 @@ async def get_related_event_items_for_planning_async(
     return events
 
 
-def get_first_event_item_for_planning_id(
+async def get_first_event_item_for_planning_id(
     planning_id: str, link_type: Optional[PLANNING_RELATED_EVENT_LINK_TYPE] = None
 ) -> Optional[Event]:
-    planning_item = get_resource_service("planning").find_one(req=None, _id=planning_id)
+    planning_item = await get_resource_service("planning").find_one_async(req=None, _id=planning_id)
     if not planning_item:
         return None
 
@@ -308,8 +304,7 @@ def get_first_event_item_for_planning_id(
     if not first_event_id:
         return None
 
-    # TODO-ASYNC[EventsService] - Convert this to async when function is updated to async
-    return get_resource_service("events").find_one(req=None, _id=first_event_id)
+    return await get_resource_service("events").find_one_async(req=None, _id=first_event_id)
 
 
 def get_planning_event_link_method() -> types.PLANNING_EVENT_LINK_METHOD:
@@ -348,8 +343,8 @@ def is_coverage_planning_modified(updates: dict[str, Any], original: dict[str, A
 
 
 def is_coverage_assignment_modified(updates: dict[str, Any], original: dict[str, Any]):
-    assigned_to_updates = updates.get("assigned_to", {})
-    assigned_to_original = original.get("assigned_to", {})
+    assigned_to_updates = updates.get("assigned_to") or {}
+    assigned_to_original = original.get("assigned_to") or {}
 
     if assigned_to_updates:
         keys = ["desk", "user", "state", "coverage_provider"]

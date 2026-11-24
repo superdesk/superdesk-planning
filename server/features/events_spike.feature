@@ -63,11 +63,16 @@ Feature: Events Spike
             "_etag": "#SPIKED._etag#"
         }
         """
-        When we get "/events_history?where=event_id==%22#events._id#%22"
-        Then we get list with 1 items
+        When we get "/planning_history?where=item_id==%22#events._id#%22"
+        Then we get list with 2 items
         """
         {"_items": [{
-            "event_id": "#events._id#",
+            "item_id": "#events._id#",
+            "item_type": "event",
+            "operation": "create"
+        }, {
+            "item_id": "#events._id#",
+            "item_type": "event",
             "operation": "spiked",
             "update": {"state" : "spiked"}
         }]}
@@ -146,7 +151,7 @@ Feature: Events Spike
             "slugline": "TestPlan 1",
             "related_events": [{"_id": "#events._id#", "link_type": "primary"}],
             "lock_user": "#CONTEXT_USER_ID#",
-            "lock_session": "123",
+            "lock_session": "#FAKE_SESSION_ID#",
             "planning_date": "2016-01-02"
         }, {
             "slugline": "TestPlan 2",
@@ -162,7 +167,7 @@ Feature: Events Spike
                 "related_events": [{"_id": "#events._id#", "link_type": "primary"}],
                 "state": "draft",
                 "lock_user": "#CONTEXT_USER_ID#",
-                "lock_session": "123"
+                "lock_session": "#FAKE_SESSION_ID#"
             }, {
                 "slugline": "TestPlan 2",
                 "related_events": [{"_id": "#events._id#", "link_type": "primary"}],
@@ -187,7 +192,7 @@ Feature: Events Spike
                 "end": "2016-01-03"
             },
             "lock_user": "#CONTEXT_USER_ID#",
-            "lock_session": "session123"
+            "lock_session": "#FAKE_SESSION_ID#"
         }]
         """
         When we spike events "#events._id#"
@@ -213,11 +218,16 @@ Feature: Events Spike
             "lock_session": null
         }
         """
-        When we get "/events_history?where=event_id==%22#events._id#%22"
-        Then we get list with 1 items
+        When we get "/planning_history?where=item_id==%22#events._id#%22"
+        Then we get list with 2 items
         """
         {"_items": [{
-            "event_id": "#events._id#",
+            "item_id": "#events._id#",
+            "item_type": "event",
+            "operation": "create"
+        }, {
+            "item_id": "#events._id#",
+            "item_type": "event",
             "operation": "spiked",
             "update": {"state" : "spiked"}
         }]}
@@ -257,7 +267,7 @@ Feature: Events Spike
         }]
         """
         Then we get OK response
-        When we post to "/events/#EVENT3._id#/lock"
+        When we post to "planning/#EVENT3._id#/lock"
         """
         {"lock_action": "edit"}
         """
@@ -269,7 +279,7 @@ Feature: Events Spike
         """
         {"_message": "Spike failed. An event in the series is locked."}
         """
-        When we post to "/events/#EVENT3._id#/unlock"
+        When we post to "planning/#EVENT3._id#/unlock"
         """
         {}
         """
@@ -470,7 +480,7 @@ Feature: Events Spike
             "planning_date": "2016-01-02"
         }]
         """
-        When we post to "/events/#EVENT4._id#/lock" with success
+        When we post to "planning/#EVENT4._id#/lock" with success
         """
         {"lock_action": "reschedule"}
         """
@@ -497,7 +507,7 @@ Feature: Events Spike
             "planning_date": "2016-01-02"
         }]
         """
-        When we post to "/events/#EVENT6._id#/lock" with success
+        When we post to "planning/#EVENT6._id#/lock" with success
         """
         {"lock_action": "cancel"}
         """
@@ -887,6 +897,7 @@ Feature: Events Spike
         When we patch "/planning/#planning._id#"
         """
         {"coverages": [{
+            "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
             "planning": {
                 "ednote": "test coverage, I want 250 words",
                 "headline": "test headline",
@@ -999,6 +1010,7 @@ Feature: Events Spike
         When we patch "/planning/#planning._id#"
         """
         {"coverages": [{
+            "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
             "planning": {
                 "ednote": "test coverage, I want 250 words",
                 "headline": "test headline",

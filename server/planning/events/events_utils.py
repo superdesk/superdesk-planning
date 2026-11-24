@@ -1,12 +1,9 @@
 import arrow
-import re
-from dateutil import parser
-import pytz
 from copy import deepcopy
 
-from datetime import date, datetime, time
-from dateutil.rrule import rrule, DAILY, WEEKLY, MONTHLY, YEARLY, MO, TU, WE, TH, FR, SA, SU
-from typing import AsyncGenerator, Any, Generator, Tuple, Literal, cast
+from datetime import datetime, time, timezone
+from dateutil.rrule import DAILY, WEEKLY, MONTHLY, YEARLY, MO, TU, WE, TH, FR, SA, SU
+from typing import AsyncGenerator, Any, Tuple, Literal
 from eve.utils import ParsedRequest
 
 from apps.archive.common import get_auth
@@ -15,16 +12,12 @@ from apps.auth import get_user_id
 from quart_babel import gettext as _
 
 from superdesk import get_resource_service, json
-from superdesk.core.types import SortParam, SortListParam
 from superdesk.errors import SuperdeskApiError
 from superdesk.notification import push_notification
 from superdesk.utc import utcnow, utc_to_local, local_to_utc
 from superdesk.resource_fields import ID_FIELD
-from superdesk.metadata.item import GUID_NEWSML
-from superdesk.metadata.utils import generate_guid
 
 from planning.common import (
-    TEMP_ID_PREFIX,
     UPDATE_SINGLE,
     UPDATE_FUTURE,
     WORKFLOW_STATE,
@@ -33,9 +26,8 @@ from planning.common import (
     is_valid_event_planning_reason,
     update_post_item,
 )
-from planning.types import EventResourceModel, UpdateMethods
-from planning.types.event import EmbeddedPlanning, EmbeddedPlanningCoverage
-from planning.item_lock import LOCK_USER, LOCK_SESSION, LOCK_ACTION
+from planning.types import PlanningItemType, UnifiedPlanningResource
+from apps.item_lock.components.item_lock import LOCK_USER, LOCK_SESSION, LOCK_ACTION
 
 
 FrequencyType = Literal["DAILY", "WEEKLY", "MONTHLY", "YEARLY"]
@@ -56,136 +48,6 @@ DAYS = {
     "SA": SA,
     "SU": SU,
 }
-
-
-def generate_recurring_dates(
-    start: datetime,
-    frequency: FrequencyType,
-    interval: int = 1,
-    until: datetime | None = None,
-    byday: str | None = None,
-    count: int = 5,
-    tz: pytz.BaseTzInfo | None = None,
-    date_only: bool = False,
-    all_day: bool = False,
-    **_,
-) -> Generator[datetime | date, None, None]:
-    """
-
-    Returns list of dates related to recurring rules
-
-    :param start datetime: date when to start
-    :param frequency FrequencyType: DAILY, WEEKLY, MONTHLY, YEARLY
-    :param interval int: indicates how often the rule repeats as a positive integer
-    :param until datetime: date after which the recurrence rule expires
-    :param byday str or list: "MO TU"
-    :param count int: number of occurrences of the rule
-    :return Generator: list of datetime
-
-    """
-    # if tz is given, respect the timezone by starting from the local time
-    # NOTE: rrule uses only naive datetime
-    if tz:
-        if all_day:
-            # For all-day recurrences, keep recurrence anchored to UTC day boundaries.
-            # Interpret UNTIL using the event timezone's local day, then map that to
-            # the UTC end-of-day for stable cross-timezone behavior.
-            if start.tzinfo:
-                # start is expected to be UTC; just normalize for naive rrule usage
-                start = start.replace(tzinfo=None)
-            if until:
-                if isinstance(until, str):
-                    until = parser.isoparse(until)
-                if until.tzinfo is None:
-                    until = pytz.UTC.localize(until)
-                until_local_date = until.astimezone(tz).date()
-                until = datetime.combine(until_local_date, time(23, 59, 59, 999000))
-        else:
-            try:
-                # start can already be localized
-                start = pytz.UTC.localize(start)
-            except ValueError:
-                pass
-            start = start.astimezone(tz).replace(tzinfo=None)
-            if until:
-                if isinstance(until, str):
-                    until = parser.isoparse(until)
-                if until.tzinfo is None:
-                    until = pytz.UTC.localize(until)
-                until = until.astimezone(tz).replace(tzinfo=None, hour=23, minute=59, second=59, microsecond=999000)
-
-    if frequency == "DAILY":
-        byday = None
-
-    # check format of the recurring_rule byday value
-    if byday and re.match(r"^-?[1-5]+.*", byday):
-        # byday uses monthly or yearly frequency rule with day of week and
-        # preceding day of month integer by day value
-        # examples:
-        # 1FR - first friday of the month
-        # -2MON - second to last monday of the month
-        if byday[:1] == "-":
-            day_of_month = int(byday[:2])
-            day_of_week = byday[2:]
-        else:
-            day_of_month = int(byday[:1])
-            day_of_week = byday[1:]
-
-        byweekday = DAYS.get(day_of_week)(day_of_month)  # type: ignore[misc]
-    else:
-        # byday uses DAYS constants
-        byweekday = byday and [DAYS.get(d) for d in byday.split()] or None
-
-    # convert count of repeats to count of events
-    if count:
-        count = count * (len(byday.split()) if byday else 1)
-
-    # TODO: use dateutil.rrule.rruleset to incude ex_date and ex_rule
-    dates = rrule(
-        FREQUENCIES[frequency],
-        dtstart=start,
-        until=until,
-        byweekday=byweekday,
-        count=count,
-        interval=interval,
-    )
-    # if a timezone has been applied, returns UTC
-    if tz:
-        if all_day:
-            if date_only:
-                return (dt.date() for dt in dates)
-            else:
-                return (dt for dt in dates)
-        if date_only:
-            return (tz.localize(dt).astimezone(pytz.UTC).replace(tzinfo=None).date() for dt in dates)
-        else:
-            return (tz.localize(dt).astimezone(pytz.UTC).replace(tzinfo=None) for dt in dates)
-    else:
-        if date_only:
-            return (date.date() for date in dates)
-        else:
-            return (date for date in dates)
-
-
-def get_events_embedded_planning(event: dict[str, Any] | EventResourceModel) -> list[EmbeddedPlanning]:
-    if isinstance(event, dict):
-        event = EventResourceModel.from_dict(event)
-        event = cast(EventResourceModel, event)
-
-    def _get_coverage_id(coverage: EmbeddedPlanningCoverage) -> str:
-        if not coverage.coverage_id:
-            coverage.coverage_id = TEMP_ID_PREFIX + "-" + generate_guid(type=GUID_NEWSML)
-        return coverage.coverage_id
-
-    return [
-        EmbeddedPlanning(
-            planning_id=planning.planning_id,
-            update_method=planning.update_method or UpdateMethods.SINGLE,
-            coverages={_get_coverage_id(coverage): coverage for coverage in planning.coverages.values()},
-        )
-        for planning in event.embedded_planning or []
-        if planning.coverages
-    ]
 
 
 async def get_series(query: dict, sort: str | None = None, max_results: int = 25) -> AsyncGenerator[dict, None]:
@@ -239,6 +101,8 @@ async def get_recurring_timeline(
 
     query = {
         "$and": [
+            # Events & Planning share one collection now, so restrict the series to Events
+            {"type": PlanningItemType.EVENT.value},
             {"recurrence_id": selected["recurrence_id"]},
             {"_id": {"$ne": selected[ID_FIELD]}},
         ]
@@ -317,7 +181,6 @@ async def validate_event_action(
     Generic validation for event actions that can be called outside normal resource/service model
     Based off validate() from old event_base_service
     """
-    event_service = get_resource_service("events")
 
     if not original:
         raise SuperdeskApiError.notFoundError()
@@ -347,7 +210,11 @@ async def validate_event_action(
                 message=_("The lock must be for the `{}` action").format(ACTION.lower().replace("_", " "))
             )
 
-    event_service.validate_event(updates, original)
+    # Use the Pydantic model to run validation on the updated item
+    updated = deepcopy(original)
+    updated.update(updates)
+    item = UnifiedPlanningResource(**updated)
+    await item.validate_async()
 
 
 async def post_update_event_actions(
@@ -479,20 +346,24 @@ async def get_recurring_event_updates_iterator(
 
         return
 
-    # Get the timezone from the original Event (as the series was created with that timezone in mind)
-    timezone = original["dates"]["tz"]
+    event_timezone = updates["dates"].get("tz") or original["dates"].get("tz") or "UTC"
+
+    def local_datetime(dates: dict, field: str) -> datetime:
+        if dates.get("all_day") or (field == "end" and dates.get("no_end_time")):
+            return dates[field]
+        return utc_to_local(event_timezone, dates[field])
 
     # First get the local date/time for both the original and the updated schedule
-    original_start_local = utc_to_local(timezone, original["dates"]["start"])
-    updated_start_local = utc_to_local(timezone, updates["dates"]["start"])
+    original_start_local = local_datetime(original["dates"], "start")
+    updated_start_local = local_datetime(updates["dates"], "start")
 
     # Then calculate the difference between the two dates (ignoring the time values)
     date_delta = updated_start_local.date() - original_start_local.date()
 
-    # Next convert the updated start time to seconds since midnight (which gives us a timedelta instance)
-    delta_since_midnight = datetime.combine(date.min, updated_start_local.time()) - datetime.min
-
-    # And calculate the new duration of the events
+    all_day = bool(updates["dates"].get("all_day"))
+    no_end_time = bool(updates["dates"].get("no_end_time"))
+    end_is_date_only = all_day or no_end_time
+    end_day_delta = local_datetime(updates["dates"], "end").date() - updated_start_local.date()
     duration = updates["dates"]["end"] - updates["dates"]["start"]
 
     for event in new_series:
@@ -504,24 +375,26 @@ async def get_recurring_event_updates_iterator(
             "skip_on_update": True,
         }
 
-        # Calculate midnight in local time for this occurrence
-        start_of_day_local = utc_to_local(timezone, event["dates"]["start"]).replace(hour=0, minute=0, second=0)
-
-        # Shift the date if needed
-        if date_delta:
-            start_of_day_local += date_delta
-
-        # Then convert midnight in local time to UTC
-        start_date_time = local_to_utc(timezone, start_of_day_local)
-
-        # Finally add the delta since midnight
-        start_date_time += delta_since_midnight
+        start_day = local_datetime(event["dates"], "start").date() + date_delta
+        start_local = datetime.combine(start_day, updated_start_local.time())
+        # Localize the final wall time, not midnight: a DST transition can occur between them.
+        start_date_time = (
+            start_local.replace(tzinfo=timezone.utc) if all_day else local_to_utc(event_timezone, start_local)
+        )
+        end_date_time = (
+            datetime.combine(start_day + end_day_delta, time.min, tzinfo=timezone.utc)
+            if end_is_date_only
+            else start_date_time + duration
+        )
 
         # Set the new start and end times
         new_updates["dates"].update(
             {
                 "start": start_date_time,
-                "end": start_date_time + duration,
+                "end": end_date_time,
+                "all_day": all_day,
+                "no_end_time": no_end_time,
+                "tz": event_timezone,
             }
         )
         set_planning_schedule(new_updates)

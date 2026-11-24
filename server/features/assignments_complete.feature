@@ -1,23 +1,16 @@
 Feature: Assignment Complete
 
+  Background:
+    Given "desks"
+    """
+    [{"name": "Politic Desk", "members": [{"user": "#CONTEXT_USER_ID#"}]}]
+    """
+
   @auth
   @notification
   @vocabularies
   Scenario: Assignment State changes to completed
     Given empty "assignments"
-    Given "vocabularies"
-    """
-        [{
-          "_id": "g2_content_type",
-          "display_name": "Coverage content types",
-          "type": "manageable",
-          "unique_field": "qcode",
-          "selection_type": "do not show",
-          "items": [
-              {"is_active": true, "name": "Text", "qcode": "text", "content item type": "text"}
-          ]
-      }]
-    """
     Given "desks"
     """
         [
@@ -60,6 +53,7 @@ Feature: Assignment Complete
         """
         {
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "planning": {
                     "ednote": "test coverage, I want 250 words",
                     "headline": "test headline",
@@ -166,11 +160,11 @@ Feature: Assignment Complete
         """
         {"_items": [
             {
-                "assignment_id": "#firstassignment#",
+                "item_id": "#firstassignment#",
                 "operation": "create"
             },
             {
-                "assignment_id": "#firstassignment#",
+                "item_id": "#firstassignment#",
                 "operation": "complete"
             }
         ]}
@@ -181,19 +175,6 @@ Feature: Assignment Complete
     @auth
     @vocabularies
     Scenario: Fail to complete when assignment not in progess state for text assignments
-    Given "vocabularies"
-    """
-        [{
-          "_id": "g2_content_type",
-          "display_name": "Coverage content types",
-          "type": "manageable",
-          "unique_field": "qcode",
-          "selection_type": "do not show",
-          "items": [
-              {"is_active": true, "name": "Text", "qcode": "text", "content item type": "text"}
-          ]
-      }]
-    """
     Given empty "assignments"
         When we post to "/planning"
         """
@@ -209,6 +190,7 @@ Feature: Assignment Complete
         """
         {
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "planning": {
                     "ednote": "test coverage, I want 250 words",
                     "headline": "test headline",
@@ -216,7 +198,7 @@ Feature: Assignment Complete
                     "g2_content_type": "text"
                 },
                 "assigned_to": {
-                    "desk": "Politic Desk",
+                    "desk": "#desks._id#",
                     "user": "#CONTEXT_USER_ID#",
                     "state": "assigned"
                 }
@@ -238,7 +220,7 @@ Feature: Assignment Complete
                 "g2_content_type": "text"
             },
             "assigned_to": {
-                "desk": "Politic Desk",
+                "desk": "#desks._id#",
                 "user": "#CONTEXT_USER_ID#",
                 "state": "assigned"
             }
@@ -267,6 +249,7 @@ Feature: Assignment Complete
         """
         {
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "planning": {
                     "ednote": "test coverage, I want 250 words",
                     "headline": "test headline",
@@ -274,7 +257,7 @@ Feature: Assignment Complete
                     "g2_content_type": "video"
                 },
                 "assigned_to": {
-                    "desk": "Politic Desk",
+                    "desk": "#desks._id#",
                     "user": "#CONTEXT_USER_ID#",
                     "state": "assigned"
                 }
@@ -297,7 +280,7 @@ Feature: Assignment Complete
                 "g2_content_type": "video"
             },
             "assigned_to": {
-                "desk": "Politic Desk",
+                "desk": "#desks._id#",
                 "user": "#CONTEXT_USER_ID#",
                 "state": "assigned"
             }
@@ -316,7 +299,7 @@ Feature: Assignment Complete
                 "g2_content_type": "video"
             },
             "assigned_to": {
-                "desk": "Politic Desk",
+                "desk": "#desks._id#",
                 "user": "#CONTEXT_USER_ID#",
                 "state": "completed"
             }
@@ -341,6 +324,7 @@ Feature: Assignment Complete
         """
         {
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "planning": {
                     "ednote": "test coverage, I want 250 words",
                     "headline": "test headline",
@@ -348,7 +332,7 @@ Feature: Assignment Complete
                     "g2_content_type": "video"
                 },
                 "assigned_to": {
-                    "desk": "Politic Desk",
+                    "desk": "#desks._id#",
                     "user": "#CONTEXT_USER_ID#",
                     "state": "cancelled"
                 }
@@ -371,7 +355,7 @@ Feature: Assignment Complete
                 "g2_content_type": "video"
             },
             "assigned_to": {
-                "desk": "Politic Desk",
+                "desk": "#desks._id#",
                 "user": "#CONTEXT_USER_ID#",
                 "state": "cancelled"
             }
@@ -401,6 +385,7 @@ Feature: Assignment Complete
     """
     {
         "coverages": [{
+            "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
             "planning": {
                 "ednote": "test coverage, I want 250 words",
                 "headline": "test headline",
@@ -408,7 +393,7 @@ Feature: Assignment Complete
                 "g2_content_type":"live_video"
             },
             "assigned_to": {
-                "desk": "desk123",
+                "desk": "#desks._id#",
                 "user": "#CONTEXT_USER_ID#",
                 "state": "assigned"
             }
@@ -429,7 +414,7 @@ Feature: Assignment Complete
             "slugline": "test slugline"
         },
         "assigned_to": {
-            "desk": "desk123",
+            "desk": "#desks._id#",
             "user": "#CONTEXT_USER_ID#",
             "state": "assigned"
         }
@@ -457,7 +442,7 @@ Feature: Assignment Complete
             "slugline": "test slugline"
         },
         "assigned_to": {
-            "desk": "desk123",
+            "desk": "#desks._id#",
             "user": "#CONTEXT_USER_ID#",
             "state": "completed",
             "revert_state": "assigned"
@@ -482,6 +467,7 @@ Feature: Assignment Complete
         """
         {
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "planning": {
                     "ednote": "test coverage, I want 250 words",
                     "headline": "test headline",
@@ -489,7 +475,7 @@ Feature: Assignment Complete
                     "g2_content_type": "picture"
                 },
                 "assigned_to": {
-                    "desk": "Politic Desk",
+                    "desk": "#desks._id#",
                     "user": "#CONTEXT_USER_ID#",
                     "state": "assigned"
                 }
@@ -512,7 +498,7 @@ Feature: Assignment Complete
                 "g2_content_type": "picture"
             },
             "assigned_to": {
-                "desk": "Politic Desk",
+                "desk": "#desks._id#",
                 "user": "#CONTEXT_USER_ID#",
                 "state": "assigned"
             }
@@ -538,7 +524,7 @@ Feature: Assignment Complete
                 "g2_content_type": "picture"
             },
             "assigned_to": {
-                "desk": "Politic Desk",
+                "desk": "#desks._id#",
                 "user": "#CONTEXT_USER_ID#",
                 "state": "completed"
             }

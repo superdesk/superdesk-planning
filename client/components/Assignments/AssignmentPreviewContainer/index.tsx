@@ -6,7 +6,7 @@ import {IDesk, IUser, IArticle} from 'superdesk-api';
 import {
     IAssignmentItem,
     IAssignmentPriority,
-    ICoverageContentProfile,
+    IPlanningContentProfile,
     IEventItem, IFile,
     IFormProfiles,
     IG2ContentType,
@@ -53,10 +53,10 @@ interface IStateProps {
     lockedItems: ILockedItems;
     currentWorkspace: 'ASSIGNMENTS' | 'AUTHORING' | 'AUTHORING_WIDGET';
     contentTypes: Array<IG2ContentType>;
-    files: Array<IFile>;
+    files: {[key: string]: IFile};
     archiveItems: {[itemId: string]: IArticle};
 
-    assignmentCoverageProfile: ICoverageContentProfile;
+    assignmentCoverageProfile: IPlanningContentProfile;
 }
 
 interface IDispatchProps {
@@ -207,7 +207,7 @@ class AssignmentPreviewContainerComponent extends React.Component<IProps> {
                 {this.props.relatedEvents.length > 0 && (
                     <ContentBlock className="AssignmentPreview__event" padSmall={true}>
                         <h3 className="side-panel__heading side-panel__heading--big">
-                            {gettext('Associated Events')}
+                            {gettext('Related Events')}
                         </h3>
 
                         <Spacer v gap="8">
@@ -220,6 +220,7 @@ class AssignmentPreviewContainerComponent extends React.Component<IProps> {
                                             createUploadLink={getFileDownloadURL}
                                             files={files}
                                             hideEditIcon={true}
+                                            cardView={true}
                                         />
 
                                         <PreviewFieldRelatedArticles
@@ -253,7 +254,7 @@ class AssignmentPreviewContainerComponent extends React.Component<IProps> {
                         desks={desks}
                         allowEditPlanning={false}
                         currentCoverageId={assignment.coverage_item}
-
+                        cardView={true}
                     />
                 </ContentBlock>
             </div>

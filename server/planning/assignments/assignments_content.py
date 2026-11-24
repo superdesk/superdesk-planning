@@ -24,7 +24,6 @@ from apps.archive.common import BYLINE
 from apps.auth import get_user_id, get_user
 from apps.templates.content_templates import get_item_from_template
 
-from .assignments_history_async import AssignmentsHistoryAsyncService
 from planning.common import (
     ASSIGNMENT_WORKFLOW_STATE,
     get_coverage_type_name,
@@ -32,7 +31,10 @@ from planning.common import (
     get_coverage_for_assignment,
     get_archive_items_for_assignment,
     assignment_allows_multiple_content_linked,
+    get_config_assignment_manual_reassignment_only,
 )
+from planning.types import UnifiedPlanningResource
+from planning.history.assignments import AssignmentsHistoryService
 from planning.planning_notifications import PlanningNotifications
 from planning.archive import create_item_from_template
 from planning.signals import assignment_content_create
@@ -68,7 +70,7 @@ async def get_item_from_assignment(assignment, template=None):
     if template is not None:
         template = get_resource_service("content_templates").find_one(req=None, template_name=template)
     else:
-        template = get_desk_template(desk)
+        template = await get_desk_template(desk or {})
     item = get_item_from_template(template)
 
     planning_data = assignment.get("planning") or {}
@@ -88,7 +90,7 @@ async def get_item_from_assignment(assignment, template=None):
     planning = None
     # we now merge planning data if they are set
     if planning_item is not None:
-        planning = await get_resource_service("planning").find_one_async(req=None, _id=planning_item)
+        planning = await UnifiedPlanningResource.get_service().find_by_id_raw(planning_item)
         if planning is not None:
             for field in FIELDS_TO_COPY:
                 if planning.get(field):
@@ -125,7 +127,7 @@ async def get_item_from_assignment(assignment, template=None):
     if genre:
         item["genre"] = deepcopy(genre)
 
-    keyword = planning_data.get("keyword", [])
+    keyword = planning_data.get("keyword") or []
     if len(keyword) > 0:
         item["keywords"] = keyword
 
@@ -212,11 +214,14 @@ class AssignmentsContentService(AsyncBaseService):
                 )
 
             updates = {"assigned_to": deepcopy(assignment.get("assigned_to"))}
-            updates["assigned_to"]["user"] = str(item.get("task").get("user"))
-            updates["assigned_to"]["desk"] = str(item.get("task").get("desk"))
+
+            if not get_config_assignment_manual_reassignment_only():
+                updates["assigned_to"]["user"] = str(item.get("task").get("user"))
+                updates["assigned_to"]["desk"] = str(item.get("task").get("desk"))
+                updates["assigned_to"]["assignor_user"] = str(item.get("task").get("user"))
+                updates["assigned_to"]["assigned_date_user"] = utcnow()
+
             updates["assigned_to"]["state"] = get_next_assignment_status(updates, ASSIGNMENT_WORKFLOW_STATE.IN_PROGRESS)
-            updates["assigned_to"]["assignor_user"] = str(item.get("task").get("user"))
-            updates["assigned_to"]["assigned_date_user"] = utcnow()
 
             if not assignment.get("scheduled_update_id"):
                 # set the assignment to in progress
@@ -250,7 +255,7 @@ class AssignmentsContentService(AsyncBaseService):
                     no_email=True,
                 )
             # Save history
-            await AssignmentsHistoryAsyncService().on_item_start_working(updates, assignment)
+            await AssignmentsHistoryService().on_item_start_working(updates, assignment)
 
         return ids
 

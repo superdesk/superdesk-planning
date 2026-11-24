@@ -25,6 +25,13 @@ from .common import (
     FilterFunctionType,
     Params,
 )
+from .planning import (
+    search_coverage_assigned_user,
+    search_no_coverage,
+    search_with_coverage,
+    search_g2_content_type,
+    search_coverage_assignment_status,
+)
 
 
 def get_advanced_search(params: Dict[str, Any]):
@@ -36,7 +43,7 @@ def get_dates(params: Dict[str, Any]):
 
 
 def search_events(_: Dict[str, Any], query: elastic.ElasticQuery):
-    query.must.append(elastic.term(field="type", value="event"))
+    query.filter.append(elastic.term(field="type", value="event"))
 
 
 def search_slugline(params: Dict[str, Any], query: elastic.ElasticQuery):
@@ -167,6 +174,7 @@ def search_date_this_week(params: Dict[str, Any], query: elastic.ElasticQuery):
     if params.get("date_filter") == elastic.DATE_RANGE.THIS_WEEK:
         time_zone = params.get("time_zone")
         start_of_week = int(params.get("start_of_week") or 0)
+        date = elastic.local_now(time_zone)
 
         query.filter.append(
             elastic.bool_or(
@@ -176,28 +184,30 @@ def search_date_this_week(params: Dict[str, Any], query: elastic.ElasticQuery):
                             field="dates.start",
                             time_zone=time_zone,
                             start_of_week=start_of_week,
-                        )
+                        ),
+                        date,
                     ),
                     elastic.range_this_week(
                         elastic.ElasticRangeParams(
                             field="dates.end",
                             time_zone=time_zone,
                             start_of_week=start_of_week,
-                        )
+                        ),
+                        date,
                     ),
                     elastic.bool_and(
                         [
                             elastic.field_range(
                                 elastic.ElasticRangeParams(
                                     field="dates.start",
-                                    lt=elastic.start_of_this_week(start_of_week),
+                                    lt=elastic.start_of_this_week(start_of_week, date),
                                     time_zone=time_zone,
                                 )
                             ),
                             elastic.field_range(
                                 elastic.ElasticRangeParams(
                                     field="dates.end",
-                                    gte=elastic.start_of_next_week(start_of_week),
+                                    gte=elastic.start_of_next_week(start_of_week, date),
                                     time_zone=time_zone,
                                 )
                             ),
@@ -212,6 +222,7 @@ def search_date_next_week(params: Dict[str, Any], query: elastic.ElasticQuery):
     if params.get("date_filter") == elastic.DATE_RANGE.NEXT_WEEK:
         time_zone = params.get("time_zone")
         start_of_week = int(params.get("start_of_week") or 0)
+        date = elastic.local_now(time_zone)
 
         query.filter.append(
             elastic.bool_or(
@@ -221,28 +232,30 @@ def search_date_next_week(params: Dict[str, Any], query: elastic.ElasticQuery):
                             field="dates.start",
                             time_zone=time_zone,
                             start_of_week=start_of_week,
-                        )
+                        ),
+                        date,
                     ),
                     elastic.range_next_week(
                         elastic.ElasticRangeParams(
                             field="dates.end",
                             time_zone=time_zone,
                             start_of_week=start_of_week,
-                        )
+                        ),
+                        date,
                     ),
                     elastic.bool_and(
                         [
                             elastic.field_range(
                                 elastic.ElasticRangeParams(
                                     field="dates.start",
-                                    lt=elastic.start_of_next_week(start_of_week),
+                                    lt=elastic.start_of_next_week(start_of_week, date),
                                     time_zone=time_zone,
                                 )
                             ),
                             elastic.field_range(
                                 elastic.ElasticRangeParams(
                                     field="dates.end",
-                                    gte=elastic.end_of_next_week(start_of_week),
+                                    gte=elastic.end_of_next_week(start_of_week, date),
                                     time_zone=time_zone,
                                 )
                             ),
@@ -302,7 +315,13 @@ def search_date_default(params: Dict[str, Any], query: elastic.ElasticQuery):
 
     if not date_filter and not start_date and not end_date and only_future:
         query.filter.append(
-            elastic.date_range(elastic.ElasticRangeParams(field="dates.end", gte="now/d", time_zone=time_zone))
+            elastic.date_range(
+                elastic.ElasticRangeParams(
+                    field="dates.end",
+                    gte=elastic.local_day_start(time_zone),
+                    time_zone=time_zone,
+                )
+            )
         )
 
 
@@ -388,6 +407,11 @@ EVENT_SEARCH_FILTERS: list[FilterFunctionType] = [
     search_accreditation_info,
     search_invitation_details,
     search_registration,
+    search_coverage_assigned_user,
+    search_no_coverage,
+    search_with_coverage,
+    search_g2_content_type,
+    search_coverage_assignment_status,
 ]
 
 EVENT_SEARCH_FILTERS.extend(COMMON_SEARCH_FILTERS)
@@ -404,6 +428,11 @@ EVENT_PARAMS = [
     "accreditation_info",
     "reference",
     "registration",
+    "coverage_user_id",
+    "no_coverage",
+    "with_coverage",
+    "g2_content_type",
+    "coverage_assignment_status",
 ]
 
 EVENT_PARAMS.extend(COMMON_PARAMS)

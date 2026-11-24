@@ -1,26 +1,10 @@
 Feature: Search multilingual metadata
     Background: Init system metadata
-        Given "vocabularies"
+        Given "planning_types"
         """
         [{
-            "_id": "languages",
-            "display_name": "Languages",
-            "type": "manageable",
-            "unique_field": "qcode",
-            "service": {"all": 1},
-            "items": [
-                {"qcode": "nl", "name": "Dutch", "is_active": true},
-                {"qcode": "fr", "name": "French", "is_active": true},
-                {"qcode": "en", "name": "English", "is_active": true},
-                {"qcode": "de", "name": "German", "is_active": true}
-            ]
-        }]
-        """
-        And "planning_types"
-        """
-        [{
-            "_id": "event",
             "name": "event",
+            "type": "event",
             "editor": {
                 "language": {"enabled": true}
             },
@@ -61,11 +45,12 @@ Feature: Search multilingual metadata
             ]
         }]
         """
-        When we get "/planning_types/event"
+        When we get "/planning_types/#planning_types._id#"
         Then we get existing resource
         """
         {
             "name": "event",
+            "type": "event",
             "editor": {
                 "language": {"enabled": true}
             },

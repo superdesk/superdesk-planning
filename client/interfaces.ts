@@ -470,6 +470,10 @@ export interface IEventItem extends IBaseRestApiResponse {
     invitation_details?: string;
     anpa_category?: Array<IANPACategory>;
     files?: Array<string>;
+    coverages?: Array<IPlanningCoverageItem>;
+    flags?: {
+        overide_auto_assign_to_workflow?: boolean;
+    };
     relationships?: {
         broader?: string;
         narrower?: string;
@@ -1045,6 +1049,9 @@ export interface IEventSearchParams extends ICommonSearchParams<IEventItem> {
         definition_short?: string;
         definition_long?: string;
         registration?: string;
+        g2_content_type?: IG2ContentType;
+        noCoverage?: boolean;
+        withCoverage?: boolean;
     };
 }
 
@@ -1060,6 +1067,7 @@ export interface IPlanningSearchParams extends ICommonSearchParams<IPlanningItem
         featured?: boolean;
         g2_content_type?: IG2ContentType;
         noCoverage?: boolean;
+        withCoverage?: boolean;
         urgency?: IUrgency;
         description_text?: string;
         headline?: string;
@@ -1069,6 +1077,9 @@ export interface IPlanningSearchParams extends ICommonSearchParams<IPlanningItem
 export interface ICombinedSearchParams extends ICommonSearchParams<IEventOrPlanningItem> {
     advancedSearch?: ICommonAdvancedSearchParams & {
         reference?: string;
+        g2_content_type?: IG2ContentType;
+        noCoverage?: boolean;
+        withCoverage?: boolean;
     };
 }
 
@@ -1086,6 +1097,10 @@ interface IProfileEditorDatesField extends IProfileEditorField {
     all_day: {
         enabled: boolean;
     };
+}
+
+export interface IProfileEditorCoveragesField extends IProfileEditorField {
+    inline_form?: boolean;
 }
 
 interface IBaseProfileSchemaType<T> {
@@ -1151,13 +1166,27 @@ export interface IEditorProfileGroup {
 export interface IProfileFieldEntry {
     name: string;
     field: IProfileEditorField;
-    schema: IProfileSchemaType;
+
+    // Not every profile field carries a schema entry
+    schema?: IProfileSchemaType;
 }
+
+export type IProfileType = 'event'
+    | 'planning'
+    | 'coverage'
+    | 'advanced_search'
+    | 'event_postpone'
+    | 'event_reschedule'
+    | 'event_cancel'
+    | 'planning_planning_cancel'
+    | 'planning_cancel_all_coverage'
+    | 'coverage_cancel_coverage';
 
 export interface IEditorProfile {
     // The name identifies the form in the UI to which the type relates
     _id?: Readonly<string>;
     name: Readonly<string>;
+    type: IProfileType;
 
     // editor controls which fields are visible in the UI
     editor: {[key: string]: IProfileEditorField};
@@ -1178,15 +1207,12 @@ export interface IEditorProfile {
     firstcreated: Readonly<Date>;
     versioncreated: Readonly<Date>;
     init_version: Readonly<number>;
+    content_type?: string;
 }
 
 export type IPlanningContentProfile = IBaseRestApiResponse & IEditorProfile;
 
 export type ICoverageType = 'text' | 'picture' | 'video' | 'infographics' | 'audio' | 'liveVideo' | 'liveBlog';
-export type ICoverageContentProfile = IBaseRestApiResponse & Exclude<
-    IEditorProfile,
-    ['created_by', 'updated_by', 'firstcreated', 'versioncreated', 'init_version']
-> & {content_type: ICoverageType};
 
 export interface IEventFormProfile {
     editor: {
@@ -1211,8 +1237,10 @@ export interface IEventFormProfile {
         slugline: IProfileEditorField;
         subject: IProfileEditorField;
         related_plannings: IProfileEditorField;
+        coverages: IProfileEditorCoveragesField;
     };
     name: 'event';
+    groups?: {[key: string]: IEditorProfileGroup};
     schema: {
         anpa_category: IProfileSchemaTypeList;
         calendars: IProfileSchemaTypeList;
@@ -1235,6 +1263,7 @@ export interface IEventFormProfile {
         slugline: IProfileSchemaTypeString;
         subject: IProfileSchemaTypeList;
         related_plannings: IProfileSchemaTypeList;
+        coverages: IProfileSchemaTypeList;
     };
 }
 
@@ -1297,6 +1326,7 @@ export interface IPlanningSearchProfile {
     slugline: IAdvancedSearchFormProfileField;
     content_type: IAdvancedSearchFormProfileField;
     no_coverage: IAdvancedSearchFormProfileField;
+    with_coverage: IAdvancedSearchFormProfileField;
     featured: IAdvancedSearchFormProfileField;
     anpa_category: IAdvancedSearchFormProfileField;
     subject: IAdvancedSearchFormProfileField;
@@ -1498,6 +1528,7 @@ export interface ISearchParams {
     ad_hoc_planning?: boolean;
     exclude_rescheduled_and_cancelled?: boolean;
     no_coverage?: boolean;
+    with_coverage?: boolean;
     urgency?: IUrgency;
     g2_content_type?: IG2ContentType;
     coverage_assignment_status?: ICoverageAssigned['qcode'];
@@ -1564,6 +1595,7 @@ export interface ISearchAPIParams {
     ad_hoc_planning?: boolean;
     exclude_rescheduled_and_cancelled?: boolean;
     no_coverage?: boolean;
+    with_coverage?: boolean;
     urgency?: IUrgency['qcode'];
     g2_content_type?: IG2ContentType['qcode'];
     featured?: boolean;
@@ -1880,11 +1912,12 @@ export interface IEditorFormState {
 }
 
 export interface ICoverageProfilesState {
-    profiles: Array<ICoverageContentProfile>;
+    profiles: Array<IPlanningContentProfile>;
 }
 
 export interface IFormState {
     profiles: {[key: string]: IPlanningContentProfile};
+    coverageProfiles: Array<IPlanningContentProfile>;
     autosaves: {
         event?: DeepPartial<IEventOrPlanningItem>;
         planning?: DeepPartial<IEventOrPlanningItem>;
@@ -2144,6 +2177,7 @@ export interface IEditorProps {
     }): void;
     onChange?(diff: Partial<IEventOrPlanningItem>): void;
     onCancel?(): void;
+    onSaveComplete?(): void;
     notifyValidationErrors(errors: Array<string>): void;
     saveDiffToStore(diff: DeepPartial<IEventOrPlanningItem>): void;
     dispatch: Dispatch;
@@ -2303,6 +2337,7 @@ export interface IWebsocketMessageData {
         assignment_state: IAssignmentItem['assigned_to']['state'];
         lock_user: IAssignmentItem['lock_user'];
         session: ISession['sessionId'];
+        source?: string;
     };
     ASSIGNMENT_REMOVED: {
         item: IAssignmentItem['_id'];
@@ -2401,9 +2436,6 @@ export interface IEditorAPI {
             updateEventItem(item: IEventItem, updates: IEventItem, scrollOnChange: boolean): Promise<void>;
             unlinkEvent(item: DeepPartial<IEventItem>): void;
             getRelatedEventsDomRef(eventId: IEventItem['_id']): React.RefObject<any>;
-            getCoverageFields(
-                type: ICoverageType,
-            ): {searchProfile: ISearchProfile; profile: ICoverageContentProfile};
             getCoverageFieldDomRef(coverageId: IPlanningCoverageItem['coverage_id']): React.RefObject<any>;
             addCoverages(coverages: Array<DeepPartial<IPlanningCoverageItem>>): void;
         };
@@ -2459,7 +2491,7 @@ export interface IPlanningAPI {
                 updates: Array<ICoverageScheduledUpdate>,
                 updateToAddToWorkflow: ICoverageScheduledUpdate,
             ): Array<ICoverageScheduledUpdate>;
-            bulkAddCoverageToWorkflow(planingItems: Array<IPlanningItem>): Promise<Array<IPlanningItem>>;
+            bulkAddCoverageToWorkflow(items: Array<IEventOrPlanningItem>): Promise<Array<IEventOrPlanningItem>>;
         }
         create(updates: Partial<IPlanningItem>): Promise<IPlanningItem>;
         update(original: IPlanningItem, updates: Partial<IPlanningItem>): Promise<IPlanningItem>;
@@ -2546,6 +2578,8 @@ export interface IPlanningAPI {
     contentProfiles: {
         getAll(): Promise<Array<IPlanningContentProfile>>;
         get(contentType: string): IPlanningContentProfile;
+        getCoverageProfile(coverage: IPlanningCoverageItem): IPlanningContentProfile;
+        getSearchProfile(profile: IPlanningContentProfile): ISearchProfile;
         multilingual: {
             getLanguageSchema(profile: IPlanningContentProfile): IProfileSchemaTypeString
             isEnabled(profile: IPlanningContentProfile): boolean;
@@ -2554,23 +2588,16 @@ export interface IPlanningAPI {
             getConfig(contentType: string): IProfileMultilingualDetails;
         };
         getDefaultLanguage(
-            profile: IPlanningContentProfile | Partial<ICoverageContentProfile>,
+            profile: IPlanningContentProfile | Partial<IPlanningContentProfile>,
         ): IVocabularyItem['qcode'];
         getDefaultValues(profile: IPlanningContentProfile): DeepPartial<IEventOrPlanningItem | IPlanningCoverageItem>;
         patch(
             original: IPlanningContentProfile,
             updates: IPlanningContentProfile,
         ): Promise<IPlanningContentProfile>;
-        coverages: {
-            patch(
-                original: Partial<ICoverageContentProfile>,
-                updates: Partial<ICoverageContentProfile>,
-            ): Promise<ICoverageContentProfile>;
-            getAll(): Promise<Array<ICoverageContentProfile>>;
-        }
         showManagePlanningProfileModal(): Promise<void>;
         showManageEventProfileModal(): Promise<void>;
-        updateProfilesInStore(): Promise<void>;
+        reloadProfiles(): Promise<void>;
     };
     locks: {
         unlockEmbeddedItem<T extends IEventOrPlanningItem>(item: T, softOnly?: boolean): Promise<T>;

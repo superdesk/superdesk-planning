@@ -267,7 +267,8 @@ async def then_we_store_assignment_id_from_scheduled_update_coverage(context, ta
     coverage = (response.get("coverages") or [])[coverage_index]
     assert len(coverage.get("scheduled_updates")), "scheduled_updates are not defined."
     scheduled_update = coverage["scheduled_updates"][index]
-    set_placeholder(context, tag, scheduled_update.get("assigned_to", {}).get("assignment_id"))
+    assignment_id = scheduled_update.get("assigned_to", {}).get("assignment_id")
+    set_placeholder(context, tag, assignment_id)
 
 
 @then("the assignment not created for coverage {index}")
@@ -277,7 +278,7 @@ async def then_assignment_not_created_for_coverage(context, index):
     response = await get_json_data(context.response)
     assert len(response.get("coverages")), "Coverage are not defined."
     coverage = response.get("coverages")[index]
-    assert not coverage.get("assigned_to", {}).get("assignment_id"), "Coverage has an assignment"
+    assert not (coverage.get("assigned_to") or {}).get("assignment_id"), "Coverage has an assignment"
 
 
 @then("assignment {index} is scheduled for end of today")
@@ -423,6 +424,11 @@ def then_set_auto_workflow(context):
     context.app.config["PLANNING_AUTO_ASSIGN_TO_WORKFLOW"] = True
 
 
+@when('we set config DEFAULT_TIMEZONE to "{timezone}"')
+def then_set_default_timezone(context, timezone):
+    context.app.config["DEFAULT_TIMEZONE"] = timezone
+
+
 @when("we set config assignment manual reassignment only to True")
 def then_set_assignment_manual_reassignment_only(context):
     context.app.config["ASSIGNMENT_MANUAL_REASSIGNMENT_ONLY"] = True
@@ -515,7 +521,7 @@ async def create_autosave_from_context_item(context, resource, name):
         item.pop(field, None)
 
     context.response = await context.client.post(
-        get_prefixed_url(context.app, f"/{resource}_autosave"), data=json.dumps(item), headers=context.headers
+        get_prefixed_url(context.app, "/planning_autosave"), data=json.dumps(item), headers=context.headers
     )
 
 

@@ -70,6 +70,7 @@ export class ItemActionsMenu extends React.Component<IProps, IState> {
                 onClick={this.toggleMenu}
                 title={gettext('Actions')}
                 aria-label={gettext('More actions')}
+                data-test-id="item-actions-menu"
             >
                 <Icon icon="ellipsis-vertical" />
 

@@ -23,7 +23,7 @@ Feature: Events Template
                 "code": 400, "message": "Insertion failure: 1 document(s) contain(s) error(s)"
             },
             "_issues": {
-                "based_on_event": {"required": 1}
+                "based_on_event": {"required": "Field is required"}
             },
             "_status": "ERR"
         }
@@ -43,9 +43,7 @@ Feature: Events Template
             "_error": {
                 "code": 400, "message": "Insertion failure: 1 document(s) contain(s) error(s)"
             },
-            "_issues": {
-                "based_on_event": "value 'urn:newsml:localhost:5000:2019-06-04T11:55:43.319428:4e1d8468-8330-463f-9d8a-20fc02869752' must exist in resource 'events', field '_id'."
-            },
+            "_message": "Original item for template not found",
             "_status": "ERR"
         }
         """
@@ -164,22 +162,7 @@ Feature: Events Template
                 "message": "Insertion failure: 1 document(s) contain(s) error(s)"
             },
             "_issues": {
-                "based_on_event": "value '5cefd99cfe985e0a311bb677' must exist in resource 'events', field '_id'.",
-                "data": {
-                    "calendars": "field is read-only",
-                    "definition_long": "field is read-only",
-                    "definition_short": "field is read-only",
-                    "ednote": "field is read-only",
-                    "event_contact_info": "field is read-only",
-                    "files": "field is read-only",
-                    "internal_note": "field is read-only",
-                    "links": "field is read-only",
-                    "location": "field is read-only",
-                    "name": "field is read-only",
-                    "occur_status": "field is read-only",
-                    "slugline": "field is read-only",
-                    "subject": "field is read-only"
-                }
+                "data": "Data field is read-only"
             },
             "_status": "ERR"
         }
@@ -293,21 +276,6 @@ Feature: Events Template
         Given "vocabularies"
         """
         [
-            {
-                "_id": "eventoccurstatus",
-                        "display_name": "Event Occurence Status",
-                        "type": "manageable",
-                        "unique_field": "qcode",
-                        "items": [
-                            {"is_active": true, "qcode": "eocstat:eos0", "name": "Unplanned event"},
-                            {"is_active": true, "qcode": "eocstat:eos1", "name": "Planned, occurence planned only"},
-                            {"is_active": true, "qcode": "eocstat:eos2", "name": "Planned, occurence highly uncertain"},
-                            {"is_active": true, "qcode": "eocstat:eos3", "name": "Planned, May occur"},
-                            {"is_active": true, "qcode": "eocstat:eos4", "name": "Planned, occurence highly likely"},
-                            {"is_active": true, "qcode": "eocstat:eos5", "name": "Planned, occurs certainly"},
-                            {"is_active": true, "qcode": "eocstat:eos6", "name": "Planned, then cancelled"}
-                        ]
-            },
             {
                 "_id" : "event_calendars",
                 "display_name" : "Event Calendars",
@@ -733,15 +701,7 @@ Feature: Events Template
         """
         {
             "_issues": {
-                "data": {
-                    "name": "field is read-only",
-                    "slugline": "field is read-only",
-                    "definition_short": "field is read-only",
-                    "definition_long": "field is read-only",
-                    "internal_note": "field is read-only",
-                    "links": "field is read-only",
-                    "ednote": "field is read-only"
-                }
+                "data": "Data field is read-only"
             },
             "_status": "ERR"
         }
@@ -806,15 +766,7 @@ Feature: Events Template
         """
         {
             "_issues": {
-                "data": {
-                    "definition_long": "field is read-only",
-                    "definition_short": "field is read-only",
-                    "ednote": "field is read-only",
-                    "internal_note": "field is read-only",
-                    "links": "field is read-only",
-                    "name": "field is read-only",
-                    "slugline": "field is read-only"
-                }
+                "data": "Data field is read-only"
             },
             "_status": "ERR"
         }
@@ -1001,22 +953,11 @@ Feature: Events Template
         """
         Given "events_template"
         """
-        [
-            {
-                "_id": "5cefd99cfe985e0a311bb888",
-                "slugline": "Go kart",
-                "name": "Go kart",
-                "definition_short": "Go kart Prague",
-                "definition_long": "THIS IS LONG DESC",
-                "internal_note": "THIS IS INT NOTE",
-                "ednote": "THIS IS ED NOTE",
-                "links": [
-                    "http://example.com",
-                    "http://somedomain.cz"
-                ],
-                 "based_on_event": "5cefd99cfe985e0a311bb666"
-            }
-        ]
+        [{
+            "_id": "5cefd99cfe985e0a311bb888",
+            "based_on_event": "5cefd99cfe985e0a311bb666",
+            "template_name": "Test Template"
+        }]
         """
         When we post to "/events_template"
         """
@@ -1065,5 +1006,89 @@ Feature: Events Template
                 "validator exception": "400: Request is not valid"
             },
             "_status": "ERR"
+        }
+        """
+
+    @auth
+    Scenario: Can create template with embedded_planning
+        Given "desks"
+        """
+        [{"name": "Sports Desk", "members": [{"user": "#CONTEXT_USER_ID#"}]}]
+        """
+        And "events"
+        """
+        [{
+            "slugline": "Go kart",
+            "name": "Go kart",
+            "definition_short": "Go kart Prague",
+            "definition_long": "THIS IS LONG DESC",
+            "internal_note": "THIS IS INT NOTE",
+            "ednote": "THIS IS ED NOTE",
+            "dates": {
+                "start": "2019-06-11T09:00:00+0000",
+                "end": "2019-06-30T21:00:00+0000",
+                "tz": "Africa/Accra"
+            }
+        }]
+        """
+        When we post to "/events_template"
+        """
+        [{
+            "based_on_event": "#events._id#",
+            "template_name": "Event with Sidebar",
+            "data": {
+                "embedded_planning": [{
+                    "coverages": [{
+                        "coverage_id": "txt_coverage_1",
+                        "g2_content_type": "text",
+                        "desk": "#desks._id#",
+                        "user": "#CONTEXT_USER_ID#",
+                        "language": "en",
+                        "news_coverage_status": "ncostat:int",
+                        "scheduled": "2019-06-30T22:00:00+0000",
+                        "genre": "sidebar",
+                        "slugline": "text side piece",
+                        "ednote": "covers the left side only",
+                        "internal_note": "dont forget the upside down"
+                    }]
+                }]
+            }
+        }]
+        """
+        Then we get OK response
+        When we get "/events_template/#events_template._id#"
+        Then we get existing resource
+        """
+        {
+            "based_on_event": "#events._id#",
+            "template_name": "Event with Sidebar",
+            "data": {
+                "slugline": "Go kart",
+                "name": "Go kart",
+                "definition_short": "Go kart Prague",
+                "definition_long": "THIS IS LONG DESC",
+                "internal_note": "THIS IS INT NOTE",
+                "ednote": "THIS IS ED NOTE",
+                "dates": {
+                    "start": "2019-06-11T09:00:00+0000",
+                    "end": "2019-06-30T21:00:00+0000",
+                    "tz": "Africa/Accra"
+                },
+                "embedded_planning": [{
+                    "coverages": [{
+                        "coverage_id": "txt_coverage_1",
+                        "g2_content_type": "text",
+                        "desk": "#desks._id#",
+                        "user": "#CONTEXT_USER_ID#",
+                        "language": "en",
+                        "news_coverage_status": "ncostat:int",
+                        "scheduled": "2019-06-30T22:00:00+0000",
+                        "genre": "sidebar",
+                        "slugline": "text side piece",
+                        "ednote": "covers the left side only",
+                        "internal_note": "dont forget the upside down"
+                    }]
+                }]
+            }
         }
         """

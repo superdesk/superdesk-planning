@@ -1,5 +1,11 @@
 Feature: Assignment content
     Background: Setup data
+        Given "users"
+        """
+        [
+            {"_id": "507f191e810c19729de870eb", "name": "test user", "email": "test-user@example.com", "username": "test_user"}
+        ]
+        """
         Given "content_types"
         """
         [{"schema": {"body_html": {}, "slugline": {}, "headline": {}, "ednote": null }}]
@@ -42,28 +48,7 @@ Feature: Assignment content
 
         Given "vocabularies"
         """
-        [
-            {"_id": "g2_content_type", "items": [
-                {"is_active": true, "name": "Text", "qcode": "text"},
-                {"is_active": true, "name": "Photo", "qcode": "photo"}
-            ]},
-            {
-                "_id": "newscoveragestatus",
-                "display_name": "News Coverage Status",
-                "type": "manageable",
-                "unique_field": "qcode",
-                "items": [
-                    {"is_active": true, "qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
-                    {"is_active": true, "qcode": "ncostat:notdec", "name": "coverage not decided yet",
-                        "label": "On merit"},
-                    {"is_active": true, "qcode": "ncostat:notint", "name": "coverage not intended",
-                        "label": "Not planned"},
-                    {"is_active": true, "qcode": "ncostat:onreq", "name": "coverage upon request",
-                        "label": "On request"}
-                ]
-            },
-            {"_id": "single", "selection_type": "single selection"}
-        ]
+        [{"_id": "single", "selection_type": "single selection"}]
         """
         When we post to "/planning"
         """
@@ -101,14 +86,14 @@ Feature: Assignment content
                     "assigned_to": {
                         "desk": "#desks._id#"
                     },
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
-                    "workflow_status": "assigned"
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
+                    "workflow_status": "active"
                 }
             ]
         }
         """
+        Then we get OK response
+        When we get "/planning/#planning._id#"
         Then we get OK response
         Then we store coverage id in "firstcoverage" from coverage 0
         Then we store assignment id in "firstassignment" from coverage 0
@@ -200,11 +185,11 @@ Feature: Assignment content
         """
         {"_items": [
             {
-                "assignment_id": "#firstassignment#",
+                "item_id": "#firstassignment#",
                 "operation": "create"
             },
             {
-                "assignment_id": "#firstassignment#",
+                "item_id": "#firstassignment#",
                 "operation": "start_working"
             }
         ]}
@@ -230,10 +215,8 @@ Feature: Assignment content
                         "assignment_id": "#firstassignment#",
                         "state": "assigned"
                     },
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
-                    "workflow_status": "assigned"
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
+                    "workflow_status": "active"
                 }
             ]
         }
@@ -338,6 +321,7 @@ Feature: Assignment content
         {
             "flags": {"marked_for_not_publication": true},
             "coverages": [{
+                "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                 "coverage_id": "#firstcoverage#",
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
@@ -416,9 +400,7 @@ Feature: Assignment content
             "coverages": [
                 {
                     "workflow_status": "draft",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -433,6 +415,8 @@ Feature: Assignment content
             ]
         }
         """
+        Then we get OK response
+        When we get "/planning/#planning._id#"
         Then we get OK response
         Then we store coverage id in "firstcoverage" from coverage 0
         Then we store assignment id in "firstassignment" from coverage 0
@@ -475,9 +459,7 @@ Feature: Assignment content
                 {
                     "coverage_id": "#firstcoverage#",
                     "workflow_status": "draft",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -497,9 +479,7 @@ Feature: Assignment content
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "draft",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-27T14:00:00.000Z"
@@ -513,9 +493,7 @@ Feature: Assignment content
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "draft",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-28T14:00:00+0000"
@@ -525,6 +503,8 @@ Feature: Assignment content
             ]
         }
         """
+        When we get "/planning/#planning._id#"
+        Then we get OK response
         Then we store scheduled_update id in "firstscheduled" from scheduled_update 0 of coverage 0
         Then we store scheduled_update id in "secondscheduled" from scheduled_update 1 of coverage 0
         Then we store assignment id in "firstscheduledassignment" from scheduled_update 0 of coverage 0
@@ -600,9 +580,7 @@ Feature: Assignment content
                 {
                     "coverage_id": "#firstcoverage#",
                     "workflow_status": "active",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -620,13 +598,11 @@ Feature: Assignment content
                             "assignment_id": "#firstscheduledassignment#",
                             "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
-                            "state": "active"
+                            "state": "assigned"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "active",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-27T14:00:00.000Z"
@@ -638,13 +614,11 @@ Feature: Assignment content
                             "assignment_id": "#secondscheduledassignment#",
                             "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
-                            "state": "active"
+                            "state": "assigned"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "active",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-28T14:00:00+0000"
@@ -723,9 +697,7 @@ Feature: Assignment content
             "coverages": [
                 {
                     "workflow_status": "draft",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -740,6 +712,8 @@ Feature: Assignment content
             ]
         }
         """
+        Then we get OK response
+        When we get "/planning/#planning._id#"
         Then we get OK response
         Then we store coverage id in "firstcoverage" from coverage 0
         Then we store assignment id in "firstassignment" from coverage 0
@@ -782,9 +756,7 @@ Feature: Assignment content
                 {
                     "coverage_id": "#firstcoverage#",
                     "workflow_status": "draft",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -804,9 +776,7 @@ Feature: Assignment content
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "draft",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-27T14:00:00.000Z"
@@ -820,9 +790,7 @@ Feature: Assignment content
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "draft",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-28T14:00:00+0000"
@@ -832,6 +800,8 @@ Feature: Assignment content
             ]
         }
         """
+        When we get "/planning/#planning._id#"
+        Then we get OK response
         Then we store scheduled_update id in "firstscheduled" from scheduled_update 0 of coverage 0
         Then we store scheduled_update id in "secondscheduled" from scheduled_update 1 of coverage 0
         Then we store assignment id in "firstscheduledassignment" from scheduled_update 0 of coverage 0
@@ -907,9 +877,7 @@ Feature: Assignment content
                 {
                     "coverage_id": "#firstcoverage#",
                     "workflow_status": "active",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -927,13 +895,11 @@ Feature: Assignment content
                             "assignment_id": "#firstscheduledassignment#",
                             "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
-                            "state": "active"
+                            "state": "assigned"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "active",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-27T14:00:00.000Z"
@@ -945,13 +911,11 @@ Feature: Assignment content
                             "assignment_id": "#secondscheduledassignment#",
                             "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
-                            "state": "active"
+                            "state": "assigned"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "active",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-28T14:00:00+0000"
@@ -997,9 +961,7 @@ Feature: Assignment content
             "coverages": [
                 {
                     "workflow_status": "draft",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -1014,6 +976,8 @@ Feature: Assignment content
             ]
         }
         """
+        Then we get OK response
+        When we get "/planning/#planning._id#"
         Then we get OK response
         Then we store coverage id in "firstcoverage" from coverage 0
         Then we store assignment id in "firstassignment" from coverage 0
@@ -1056,9 +1020,7 @@ Feature: Assignment content
                 {
                     "coverage_id": "#firstcoverage#",
                     "workflow_status": "draft",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -1078,9 +1040,7 @@ Feature: Assignment content
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "draft",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-27T14:00:00.000Z"
@@ -1094,9 +1054,7 @@ Feature: Assignment content
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "draft",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-28T14:00:00+0000"
@@ -1106,6 +1064,8 @@ Feature: Assignment content
             ]
         }
         """
+        When we get "/planning/#planning._id#"
+        Then we get OK response
         Then we store scheduled_update id in "firstscheduled" from scheduled_update 0 of coverage 0
         Then we store scheduled_update id in "secondscheduled" from scheduled_update 1 of coverage 0
         Then we store assignment id in "firstscheduledassignment" from scheduled_update 0 of coverage 0
@@ -1181,9 +1141,7 @@ Feature: Assignment content
                 {
                     "coverage_id": "#firstcoverage#",
                     "workflow_status": "active",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -1201,13 +1159,11 @@ Feature: Assignment content
                             "assignment_id": "#firstscheduledassignment#",
                             "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
-                            "state": "active"
+                            "state": "assigned"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "active",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-27T14:00:00.000Z"
@@ -1219,13 +1175,11 @@ Feature: Assignment content
                             "assignment_id": "#secondscheduledassignment#",
                             "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
-                            "state": "active"
+                            "state": "assigned"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "active",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-28T14:00:00+0000"
@@ -1281,9 +1235,7 @@ Feature: Assignment content
             "coverages": [
                 {
                     "workflow_status": "draft",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -1298,6 +1250,8 @@ Feature: Assignment content
             ]
         }
         """
+        Then we get OK response
+        When we get "/planning/#planning._id#"
         Then we get OK response
         Then we store coverage id in "firstcoverage" from coverage 0
         Then we store assignment id in "firstassignment" from coverage 0
@@ -1340,9 +1294,7 @@ Feature: Assignment content
                 {
                     "coverage_id": "#firstcoverage#",
                     "workflow_status": "draft",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -1362,9 +1314,7 @@ Feature: Assignment content
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "draft",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-27T14:00:00.000Z"
@@ -1378,9 +1328,7 @@ Feature: Assignment content
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "draft",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-28T14:00:00+0000"
@@ -1390,6 +1338,8 @@ Feature: Assignment content
             ]
         }
         """
+        When we get "/planning/#planning._id#"
+        Then we get OK response
         Then we store scheduled_update id in "firstscheduled" from scheduled_update 0 of coverage 0
         Then we store scheduled_update id in "secondscheduled" from scheduled_update 1 of coverage 0
         Then we store assignment id in "firstscheduledassignment" from scheduled_update 0 of coverage 0
@@ -1465,9 +1415,7 @@ Feature: Assignment content
                 {
                     "coverage_id": "#firstcoverage#",
                     "workflow_status": "active",
-                    "news_coverage_status": {
-                      "qcode": "ncostat:int"
-                    },
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                     "planning": {
                         "ednote": "test coverage, I want 250 words",
                         "headline": "test headline",
@@ -1485,13 +1433,11 @@ Feature: Assignment content
                             "assignment_id": "#firstscheduledassignment#",
                             "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
-                            "state": "active"
+                            "state": "assigned"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "active",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-27T14:00:00.000Z"
@@ -1503,13 +1449,11 @@ Feature: Assignment content
                             "assignment_id": "#secondscheduledassignment#",
                             "desk": "#desks._id#",
                             "user": "507f191e810c19729de870eb",
-                            "state": "active"
+                            "state": "assigned"
                         },
                         "coverage_id": "#firstcoverage#",
                         "workflow_status": "active",
-                        "news_coverage_status": {
-                          "qcode": "ncostat:int"
-                        },
+                        "news_coverage_status": {"qcode": "ncostat:int", "name": "coverage intended", "label": "Planned"},
                         "planning": {
                             "internal_note": "Int. note",
                             "scheduled": "2029-11-28T14:00:00+0000"

@@ -7,11 +7,15 @@ export class Modal extends Popup {
     }
 
     get footer(): Locator {
-        return this.element.locator('.modal__footer');
+        return this.element.getByTestId('modal-footer');
     }
 
     getFooterButton(label: string): Locator {
         return this.footer.getByRole('button', {name: label, exact: true});
+    }
+
+    async selectUpdateMethod(method: 'single' | 'future' | 'all'): Promise<void> {
+        await this.element.getByTestId('field-update_method').selectOption(method);
     }
 
     async shouldContainTitle(title: string): Promise<void> {
