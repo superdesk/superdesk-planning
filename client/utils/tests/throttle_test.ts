@@ -130,6 +130,46 @@ describe('utils.throttlePromise', () => {
         })().then(done, done.fail);
     });
 
+    it('extends the initial delay for a call received while waiting', (done) => {
+        (async() => {
+            const first = throttled(COOLDOWN_MS);
+
+            await delay(COOLDOWN_MS / 2);
+            const second = throttled(COOLDOWN_MS);
+
+            await delay(COOLDOWN_MS * 0.75);
+            expect(callCount).toBe(0);
+
+            await delay(COOLDOWN_MS);
+            expect(callCount).toBe(1);
+
+            deferreds[0].resolve('one');
+            expect(await first).toBe('one');
+            expect(await second).toBe('one');
+        })().then(done, done.fail);
+    });
+
+    it('honors a call delay received during the cooldown', (done) => {
+        (async() => {
+            const first = throttled();
+
+            await delay(COOLDOWN_MS / 2);
+            const second = throttled(COOLDOWN_MS);
+
+            deferreds[0].resolve('one');
+            expect(await first).toBe('one');
+
+            await delay(COOLDOWN_MS * 0.75);
+            expect(callCount).toBe(1);
+
+            await delay(COOLDOWN_MS);
+            expect(callCount).toBe(2);
+
+            deferreds[1].resolve('two');
+            expect(await second).toBe('two');
+        })().then(done, done.fail);
+    });
+
     it('propagates a rejection to that cycle and recovers afterwards', (done) => {
         (async() => {
             const first = throttled();

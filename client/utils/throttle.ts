@@ -18,9 +18,9 @@ export function throttlePromise<T>(
 ): (delayMs?: number) => Promise<T> {
     let pending: Promise<T> | null = null;
 
-    // Resolves once the current execution has finished and its cooldown has elapsed,
-    // or once the requested delay before the first execution has elapsed
+    // Resolves once the current execution has finished and its cooldown has elapsed
     let gate: Promise<void> | null = null;
+    let pendingNotBefore = 0;
 
     function wait(ms: number): Promise<void> {
         return new Promise<void>((resolve) => {
@@ -38,8 +38,18 @@ export function throttlePromise<T>(
         return result;
     }
 
+    function waitUntilPendingIsReady(): Promise<void> {
+        const remainingMs = pendingNotBefore - Date.now();
+
+        return remainingMs <= 0
+            ? Promise.resolve()
+            : wait(remainingMs).then(waitUntilPendingIsReady);
+    }
+
     return (delayMs: number = 0) => {
         if (pending != null) {
+            pendingNotBefore = Math.max(pendingNotBefore, Date.now() + delayMs);
+
             return pending;
         }
 
@@ -47,14 +57,14 @@ export function throttlePromise<T>(
             if (delayMs <= 0) {
                 return execute();
             }
-
-            gate = wait(delayMs).then(() => {
-                gate = null;
-            });
         }
 
-        pending = gate.then(() => {
+        pendingNotBefore = Date.now() + delayMs;
+        const currentGate = gate ?? Promise.resolve();
+
+        pending = currentGate.then(waitUntilPendingIsReady).then(() => {
             pending = null;
+            pendingNotBefore = 0;
 
             return execute();
         });
