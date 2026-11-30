@@ -28,7 +28,7 @@ function delay(ms: number): Promise<void> {
 describe('utils.throttlePromise', () => {
     let deferreds: Array<IDeferred>;
     let callCount: number;
-    let throttled: () => Promise<any>;
+    let throttled: (delayMs?: number) => Promise<any>;
 
     beforeEach(() => {
         deferreds = [];
@@ -110,6 +110,23 @@ describe('utils.throttlePromise', () => {
 
             deferreds[1].resolve('two');
             expect(await second).toBe('two');
+        })().then(done, done.fail);
+    });
+
+    it('delays the first execution when called with a delay', (done) => {
+        (async() => {
+            const first = throttled(COOLDOWN_MS);
+            const second = throttled();
+
+            expect(callCount).toBe(0);
+            expect(second).toBe(first);
+
+            await delay(COOLDOWN_MS * 2);
+            expect(callCount).toBe(1);
+
+            deferreds[0].resolve('one');
+            expect(await first).toBe('one');
+            expect(await second).toBe('one');
         })().then(done, done.fail);
     });
 

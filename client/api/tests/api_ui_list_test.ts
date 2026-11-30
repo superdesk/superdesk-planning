@@ -52,7 +52,7 @@ describe('planningApi.ui.list', () => {
                 .catch(done.fail);
         });
 
-        it('triggers a reload when forViewType matches the current view', (done) => {
+        it('triggers a delayed reload when forViewType matches the current view', (done) => {
             redux.dispatch({type: MAIN.ACTIONS.FILTER, payload: PLANNING_VIEW.EVENTS});
 
             planningApi.ui.list.reloadListPages(PLANNING_VIEW.EVENTS)
@@ -61,6 +61,11 @@ describe('planningApi.ui.list', () => {
                     done();
                 })
                 .catch(done.fail);
+
+            // Wait for Elastic to make newly created items searchable
+            jasmine.clock().tick(999);
+            expect(planningApi.events.search.callCount).toBe(0);
+            jasmine.clock().tick(1);
         });
 
         it('always reloads when the current view is COMBINED, regardless of forViewType', (done) => {
@@ -71,6 +76,13 @@ describe('planningApi.ui.list', () => {
                     done();
                 })
                 .catch(done.fail);
+
+            jasmine.clock().tick(1000);
+        });
+
+        it('reloads immediately when the search is updated', () => {
+            planningApi.ui.list.updateSearchAndReloadList();
+            expect(planningApi.combined.search.callCount).toBe(1);
         });
     });
 

@@ -1,10 +1,10 @@
 /**
  * Wraps a promise returning function so bursts of calls are collapsed.
  *
- * The first call executes `fn` immediately. Calls received while an execution
- * is in progress, or before `cooldownMs` has elapsed since that execution
- * started, share a single follow-up execution and all receive its result.
- * Executions never overlap.
+ * The first call executes `fn` immediately, unless the call passes `delayMs`, in which
+ * case execution starts after that delay. Calls received while an execution is pending,
+ * in progress, or before `cooldownMs` has elapsed since that execution started, share
+ * a single follow-up execution and all receive its result. Executions never overlap.
  *
  * Not replaceable with `lodash.throttle`: that one measures its window in wall
  * clock time only, so it fires the trailing call even if the previous async
@@ -12,32 +12,45 @@
  * the window get the result of the execution that started before their call
  * rather than one that reflects it.
  */
-export function throttlePromise<T>(fn: () => Promise<T>, cooldownMs: number): () => Promise<T> {
+export function throttlePromise<T>(
+    fn: () => Promise<T>,
+    cooldownMs: number
+): (delayMs?: number) => Promise<T> {
     let pending: Promise<T> | null = null;
 
-    // Resolves once the current execution has finished and its cooldown has elapsed
+    // Resolves once the current execution has finished and its cooldown has elapsed,
+    // or once the requested delay before the first execution has elapsed
     let gate: Promise<void> | null = null;
+
+    function wait(ms: number): Promise<void> {
+        return new Promise<void>((resolve) => {
+            setTimeout(resolve, ms);
+        });
+    }
 
     function execute(): Promise<T> {
         const result = fn();
-        const cooldown = new Promise<void>((resolve) => {
-            setTimeout(resolve, cooldownMs);
-        });
 
-        gate = Promise.all([result.catch(() => null), cooldown]).then(() => {
+        gate = Promise.all([result.catch(() => null), wait(cooldownMs)]).then(() => {
             gate = null;
         });
 
         return result;
     }
 
-    return () => {
+    return (delayMs: number = 0) => {
         if (pending != null) {
             return pending;
         }
 
         if (gate == null) {
-            return execute();
+            if (delayMs <= 0) {
+                return execute();
+            }
+
+            gate = wait(delayMs).then(() => {
+                gate = null;
+            });
         }
 
         pending = gate.then(() => {
