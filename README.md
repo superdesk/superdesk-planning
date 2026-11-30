@@ -107,6 +107,10 @@ git clone git@github.com:superdesk/superdesk-planning.git
 ```
 
 #### Client
+The planning client development and test environment uses Node.js 22. The root
+`.npmrc` enables legacy peer dependency resolution for existing React peer
+dependency conflicts.
+
 Running the following will link the superdesk-planning module in development mode:
 ```
 cd superdesk/client

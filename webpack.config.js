@@ -1,5 +1,9 @@
 var path = require('path');
 var webpack = require('webpack');
+var coreDir = path.dirname(require.resolve('superdesk-core/package.json'));
+var commonDir = path.dirname(require.resolve('@sourcefabric/common/package.json', {paths: [coreDir]}));
+var dateFnsDir = path.dirname(require.resolve('date-fns', {paths: [commonDir]}));
+var dateFnsTzDir = path.dirname(require.resolve('@sourcefabric/date-fns-tz/package.json', {paths: [coreDir]}));
 
 module.exports = {
     entry: [path.join(__dirname, 'index')],
@@ -32,6 +36,8 @@ module.exports = {
                     path.join(__dirname, 'index.ts'),
                     path.join(__dirname, 'node_modules/superdesk-core'),
                     path.join(__dirname, 'node_modules/superdesk-ui-framework/node_modules/date-fns'),
+                    dateFnsDir,
+                    dateFnsTzDir,
                 ],
                 loader: 'ts-loader',
                 options: {
