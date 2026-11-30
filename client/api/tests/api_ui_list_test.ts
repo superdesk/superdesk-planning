@@ -18,6 +18,7 @@ describe('planningApi.ui.list', () => {
 
     beforeEach(() => {
         jasmine.clock().install();
+        jasmine.clock().mockDate();
         redux = createTestStore();
         planningApi.redux.store = redux;
         sinon.stub(planningApi.redux.store, 'dispatch').callThrough();
@@ -62,10 +63,13 @@ describe('planningApi.ui.list', () => {
                 })
                 .catch(done.fail);
 
-            // Wait for Elastic to make newly created items searchable
-            jasmine.clock().tick(999);
-            expect(planningApi.events.search.callCount).toBe(0);
-            jasmine.clock().tick(1);
+            Promise.resolve().then(() => {
+                // Wait for Elastic to make newly created items searchable
+                jasmine.clock().tick(999);
+                expect(planningApi.events.search.callCount).toBe(0);
+                jasmine.clock().tick(1);
+            })
+                .catch(done.fail);
         });
 
         it('always reloads when the current view is COMBINED, regardless of forViewType', (done) => {
@@ -77,7 +81,10 @@ describe('planningApi.ui.list', () => {
                 })
                 .catch(done.fail);
 
-            jasmine.clock().tick(1000);
+            Promise.resolve().then(() => {
+                jasmine.clock().tick(1000);
+            })
+                .catch(done.fail);
         });
 
         it('reloads immediately when the search is updated', () => {
