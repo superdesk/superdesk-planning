@@ -119,6 +119,20 @@ export class EventEditor extends Editor {
         return this.element.getByTestId('field-coverages');
     }
 
+    get relatedPlanningsGroup(): Locator {
+        return this.getFormGroup('related_plannings');
+    }
+
+    get relatedPlanningItems(): Locator {
+        return this.relatedPlanningsGroup.getByTestId('related-planning-item');
+    }
+
+    // A CollapseBox only renders its card while collapsed; clicking one swaps it
+    // for the expanded coverage content, so these match collapsed cards only
+    get relatedPlanningCoverageCards(): Locator {
+        return this.relatedPlanningsGroup.getByTestId('coverage-item');
+    }
+
     /**
      * Adds a new coverage to this event
      * @param {string} coverageType - Name of the coverage type to add

@@ -55,6 +55,37 @@ export async function forceUnlockItem(request: APIRequestContext, itemType: stri
 }
 
 /**
+ * Locks an item on behalf of another user, by authenticating a separate API session
+ * and locking the item from it. To the browser session this is indistinguishable
+ * from that user holding the item open for editing. The unified lock endpoint
+ * handles events and planning items alike, so no item type is needed.
+ *
+ * @param {APIRequestContext} request - The API request context used to make the HTTP calls.
+ * @param {string} itemId - The unique identifier of the event or planning item to lock.
+ * @param {string} username - The user to lock the item as. All prepopulate users share the "admin" password.
+ * @param {string} lockAction - The lock action to register, defaults to "edit".
+ * @return {Promise<void>} A promise that resolves when the item has been locked.
+ */
+export async function lockItemAsUser(
+    request: APIRequestContext,
+    itemId: string,
+    username: string,
+    lockAction: string = 'edit',
+): Promise<void> {
+    const authResponse = await request.post(`${baseBackendUrl}/auth_db`, {
+        failOnStatusCode: true,
+        data: {username: username, password: 'admin'},
+    });
+    const {token} = await authResponse.json();
+
+    await request.post(`${baseBackendUrl}/planning/${itemId}/lock`, {
+        failOnStatusCode: true,
+        headers: {Authorization: 'Basic ' + Buffer.from(`${token}:`).toString('base64')},
+        data: {lock_action: lockAction},
+    });
+}
+
+/**
  * Logs into the application using provided credentials by interacting with the login form.
  *
  * @param {Page} page - The Playwright Page object representing the browser page to perform actions.
