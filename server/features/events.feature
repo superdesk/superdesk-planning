@@ -292,6 +292,21 @@ Feature: Events
             ]
         }
         """
+        When we patch "/events/#events._id#"
+        """
+        {"slugline": "test"}
+        """
+        Then we get OK response
+        When we get "user_metrics"
+        Then we get list with 1 items
+        """
+        {
+            "_items": [
+                {"name": "published_events", "value": 1}
+            ]
+        }
+        """
+
         When we post to "/events/post"
         """
         {"event": "#events._id#", "etag": "#events._etag#", "pubstatus": "cancelled"}
@@ -309,12 +324,23 @@ Feature: Events
         }]
         """
         When we get "/planning_history"
-        Then we get a list with 3 items
+        Then we get a list with 5 items
         """
         {"_items": [{
                 "item_id": "#events._id#",
                 "item_type": "event",
                 "operation": "create"
+            },
+            {
+                "item_id": "#events._id#",
+                "item_type": "event",
+                "operation": "post",
+                "update": {"state": "scheduled"}
+            },
+            {
+                "item_id": "#events._id#",
+                "item_type": "event",
+                "operation": "edited"
             },
             {
                 "item_id": "#events._id#",

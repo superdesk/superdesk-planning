@@ -12,7 +12,7 @@ import {
     IPlanningNewsCoverageStatus,
 } from '../../interfaces';
 import {EVENTS, WORKFLOW_STATE} from '../../constants';
-import {modifyCoverageForServer} from '../../utils/planning';
+import {getRelatedEventIdsForPlanning, modifyCoverageForServer} from '../../utils/planning';
 import * as selectors from '../../selectors';
 import * as actions from '../../actions';
 import planningApis from '../../actions/planning/api';
@@ -30,6 +30,7 @@ interface IReduxStateProps {
     users: Array<IUser>;
     desks: Array<IDesk>;
     coverageAddAdvancedMode: boolean;
+    events: {[eventId: string]: IEventItem};
 }
 
 interface IProps extends IOwnProps, IReduxStateProps {
@@ -145,6 +146,20 @@ class EditCoveragesModalComponent extends React.Component<IProps, IState> {
             });
     }
 
+    // Use the same defaults (due date, desk, language...) as the coverage editor
+    createCoverage = (qcode: IG2ContentType['qcode']) => {
+        const {item, events} = this.props;
+        const eventId = item.type === 'event'
+            ? null
+            : getRelatedEventIdsForPlanning(item as IPlanningItem, 'primary')[0];
+
+        return planningApi.planning.coverages.setDefaultValues(
+            item as IPlanningItem,
+            eventId != null ? events[eventId] : undefined,
+            qcode,
+        );
+    };
+
     onSave = (field: string, value: any) => {
         const itemToSave = this.state.lockedItem;
         const coveragesToSave = Array.isArray(value)
@@ -173,15 +188,7 @@ class EditCoveragesModalComponent extends React.Component<IProps, IState> {
                     field="coverages"
                     value={this.props.item.coverages ?? []}
                     onSave={this.onSave}
-                    createCoverage={(qcode) => ({
-                        planning: {
-                            g2_content_type: qcode,
-                            // Default to the item's language like the coverage editor does. The server rejects
-                            // a null language and applies its own default when the field is missing.
-                            ...(this.props.item.language ? {language: this.props.item.language} : {}),
-                        },
-                        workflow_status: 'draft',
-                    })}
+                    createCoverage={this.createCoverage}
                     users={this.props.users}
                     desks={this.props.desks}
                     coverageAddAdvancedMode={this.props.coverageAddAdvancedMode}
@@ -198,6 +205,7 @@ const mapStateToProps = (state): IReduxStateProps => ({
     users: selectors.general.users(state),
     desks: selectors.general.desks(state),
     coverageAddAdvancedMode: selectors.general.coverageAddAdvancedMode(state),
+    events: selectors.events.storedEvents(state),
 });
 
 export const EditCoveragesModal = connect(mapStateToProps)(EditCoveragesModalComponent);
