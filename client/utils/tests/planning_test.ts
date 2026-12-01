@@ -2,13 +2,13 @@ import moment from 'moment';
 import {get, noop, omit} from 'lodash';
 
 import {appConfig} from 'appConfig';
-import {ILockedItems} from '../../interfaces';
+import {ILockedItems, IPlanningItem, IPlanningNewsCoverageStatus} from '../../interfaces';
 
 import {lockUtils, planningUtils} from '../index';
 import lockReducer from '../../reducers/locks';
 import {EVENTS, PLANNING, ASSIGNMENTS, PRIVILEGES, MAIN} from '../../constants';
 import {expectActions} from '../testUtils';
-import {sessions} from '../testData';
+import {events, sessions} from '../testData';
 
 const contentTypes = [
     {
@@ -1257,7 +1257,7 @@ describe('PlanningUtils', () => {
             };
 
             try {
-                const coverage = planningUtils.defaultCoverageValues(newsCoverageStatus, event, event);
+                const coverage = planningUtils.defaultCoverageValues(newsCoverageStatus, event);
 
                 expect(coverage.planning.scheduled.isValid()).toBe(true);
                 expect(coverage.planning._scheduledTime.isValid()).toBe(true);
@@ -1265,7 +1265,7 @@ describe('PlanningUtils', () => {
                 appConfig.coverage = originalCoverageConfig;
             }
         });
-        it('uses the date from a custom due date strategy', () => {
+        it('passes the parent event to a custom due date strategy without a separate related event', () => {
             const newsCoverageStatus = [{qcode: 'ncostat:int'}];
             const eventEnd = moment('2119-03-17T09:00:00+11:00');
             const event = {
@@ -1277,13 +1277,57 @@ describe('PlanningUtils', () => {
 
             appConfig.coverage = {
                 ...originalCoverageConfig,
-                getDueDateStrategy: (_planningItem, eventItem) => moment(eventItem.dates?.end),
+                getDueDateStrategy: (item, eventItem) => {
+                    expect(item).toBe(event);
+                    expect(eventItem).toBe(event);
+
+                    return item.type === 'event' ? moment(item.dates.end) : null;
+                },
             };
 
             try {
-                const coverage = planningUtils.defaultCoverageValues(newsCoverageStatus, event, event);
+                const coverage = planningUtils.defaultCoverageValues(newsCoverageStatus, event);
 
                 expect(coverage.planning.scheduled.toISOString()).toBe(eventEnd.toISOString());
+                expect(coverage.planning._scheduledTime).toEqual(eventEnd);
+            } finally {
+                appConfig.coverage = originalCoverageConfig;
+            }
+        });
+        it('still passes the planning parent and related event to a custom due date strategy', () => {
+            const newsCoverageStatus: Array<IPlanningNewsCoverageStatus> = [
+                {qcode: 'ncostat:int', name: 'Coverage intended', label: 'Planned'},
+            ];
+            const plan: Partial<IPlanningItem> = {
+                type: 'planning',
+                planning_date: moment('2119-03-15T09:00:00+11:00'),
+            };
+            const event = {
+                ...events[0],
+                dates: {
+                    ...events[0].dates,
+                    start: moment('2119-03-17T08:00:00+11:00'),
+                    end: moment('2119-03-17T09:00:00+11:00'),
+                },
+            };
+            const originalCoverageConfig = appConfig.coverage;
+
+            appConfig.coverage = {
+                ...originalCoverageConfig,
+                getDueDateStrategy: (item, eventItem) => {
+                    expect(item).toBe(plan);
+                    expect(eventItem).toBe(event);
+
+                    return item.type === 'planning' ? moment(item.planning_date).add(2, 'hours') : null;
+                },
+            };
+
+            try {
+                const coverage = planningUtils.defaultCoverageValues(newsCoverageStatus, plan, event);
+
+                expect(coverage.planning.scheduled).toEqual(
+                    moment(plan.planning_date).add(2, 'hours')
+                );
             } finally {
                 appConfig.coverage = originalCoverageConfig;
             }

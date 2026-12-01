@@ -280,7 +280,7 @@ declare module 'superdesk-api' {
         };
 
         coverage?: {
-            getDueDateStrategy?(planningItem: IPlanningItem, eventItem?: IEventItem): moment.Moment | null;
+            getDueDateStrategy?(item: IPlanningItem | IEventItem, eventItem?: IEventItem): moment.Moment | null;
 
             assignments?: {
                 fields?: {

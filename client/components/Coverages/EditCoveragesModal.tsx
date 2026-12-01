@@ -154,7 +154,7 @@ class EditCoveragesModalComponent extends React.Component<IProps, IState> {
             : getRelatedEventIdsForPlanning(item as IPlanningItem, 'primary')[0];
 
         return planningApi.planning.coverages.setDefaultValues(
-            item as IPlanningItem,
+            item,
             eventId != null ? events[eventId] : undefined,
             qcode,
         );

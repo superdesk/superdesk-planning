@@ -2479,7 +2479,7 @@ export interface IPlanningAPI {
         };
         coverages: {
             setDefaultValues(
-                item: DeepPartial<IPlanningItem>,
+                item: DeepPartial<IEventOrPlanningItem>,
                 event?: IEventItem,
                 g2contentType?: IG2ContentType['qcode'],
             ): DeepPartial<IPlanningCoverageItem>;
