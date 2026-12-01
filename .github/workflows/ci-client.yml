@@ -5,33 +5,25 @@ on: [push, pull_request]
 jobs:
   client:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        node-version: ['14', '22']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: '22'
           cache: npm
-      - run: npm install # needed to support multiple node versions
+      - run: npm ci
       - run: npm run test
       - run: npm run lint
 
   extension:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        node-version: ['14', '22']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: '22'
           cache: npm
-      - run: npm install # needed to support multiple node versions
+      - run: npm ci
       - name: install
         working-directory: client/planning-extension
         run: npm ci

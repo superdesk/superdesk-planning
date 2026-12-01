@@ -1,4 +1,4 @@
-import {setup, login, waitForPageLoad, SubNavBar, changeWorkspace, Modal} from '../../support/common';
+import {setup, login, waitForPageLoad, SubNavBar, changeWorkspace, Modal, Workqueue} from '../../support/common';
 import {PlanningList, PlanningEditor, AssignmentEditor} from '../../support/planning';
 import {getMenuItem} from '../../support/common/ui/actionMenu';
 
@@ -6,6 +6,7 @@ describe('Planning.Assignment: remove assignment', () => {
     const editor = new PlanningEditor();
     const subnav = new SubNavBar();
     const list = new PlanningList();
+    const workqueue = new Workqueue();
     let modal = new Modal();
 
     beforeEach(() => {
@@ -20,6 +21,7 @@ describe('Planning.Assignment: remove assignment', () => {
 
     it('can remove Assignment', () => {
         editor.type({slugline: 'Slugline'});
+        workqueue.expectTitle(0, 'Slugline*');
         editor.addCoverage('Text');
 
         const coverageEditor = editor.getCoverageEditor(0);

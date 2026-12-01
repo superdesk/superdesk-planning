@@ -11,6 +11,7 @@ describe('Planning.Events: multilingual functionality', () => {
     const manageProfiles = new ManageContentProfiles();
 
     beforeEach(() => {
+        editor = new EventEditor();
         setup({fixture_profile: 'planning_prepopulate_data'}, '/#/planning');
         addItems('vocabularies', [CVs.LANGUAGES]);
 

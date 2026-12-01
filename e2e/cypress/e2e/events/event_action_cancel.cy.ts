@@ -185,6 +185,7 @@ describe('Planning.Events: event cancel action', () => {
         editor.waitTillOpen();
         editor.waitLoadingComplete();
         editor.type({slugline: 'Changed2'});
+        editor.saveButton.should('be.enabled');
 
         // 4.c Start cancel action, showing ignore/cancel/save dialog
         // And cancel
@@ -243,6 +244,7 @@ describe('Planning.Events: event cancel action', () => {
         editor.waitTillOpen();
         editor.waitLoadingComplete();
         editor.type({slugline: 'Changed3'});
+        editor.saveButton.should('be.enabled');
 
         // 5.c Start cancel action, showing ignore/cancel/save dialog
         // saving changes
