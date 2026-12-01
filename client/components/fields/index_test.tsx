@@ -1,5 +1,5 @@
 import {renderProfileGroupedFields, renderProfileFieldsFlat} from './index';
-import {ToggleBox} from '../UI/ToggleBox';
+import {ToggleBox} from 'superdesk-ui-framework/react';
 
 describe('profile driven field rendering', () => {
     // A fresh profile per test: rendering sorts and re-indexes fields in place

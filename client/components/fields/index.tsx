@@ -33,6 +33,7 @@ import {PreviewFieldCustomVocabulary} from './preview/CustomVocabulary';
 import {PreviewFieldCustomTextField} from './preview/CustomTextField';
 
 import {ToggleBox} from '../UI/ToggleBox';
+import {ToggleBox as UiToggleBox} from 'superdesk-ui-framework/react';
 import './style.scss';
 import {related_events} from './related_events';
 import {related_plannings} from './related_plannings';
@@ -441,14 +442,16 @@ export function renderProfileGroupedFields(
             }
 
             return group.useToggleBox ? (
-                <ToggleBox
+                <UiToggleBox
+                    variant="simple"
                     key={groupId}
-                    isOpen={false}
                     title={group.title}
-                    testId={`toggle-${groupId}`}
+                    circledChevron={true}
+                    margin="small"
+                    data-test-id={`toggle-${groupId}`}
                 >
                     {renderedFields}
-                </ToggleBox>
+                </UiToggleBox>
             ) : (
                 <div key={groupId} data-test-id={`preview-group__${groupId}`}>
                     {renderedFields}
