@@ -21,8 +21,8 @@ export class TreeSelect extends Input {
             cy.wrap(values).each((value: string) => {
                 this.addButton.click();
                 cy.get('body').type(value);
-                cy.get('[data-test-id="tree-select-popover"] ul li')
-                    .eq(0)
+                cy.get('[data-test-id="tree-select-popover"] ul')
+                    .contains('li', value)
                     .should('exist')
                     .click();
             });
@@ -31,8 +31,8 @@ export class TreeSelect extends Input {
 
             this.addButton.click();
             cy.get('body').type(value);
-            cy.get('[data-test-id="tree-select-popover"] ul li')
-                .eq(0)
+            cy.get('[data-test-id="tree-select-popover"] ul')
+                .contains('li', value)
                 .should('exist')
                 .click();
         }

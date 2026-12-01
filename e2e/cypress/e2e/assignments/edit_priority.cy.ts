@@ -1,4 +1,4 @@
-import {setup, login, waitForPageLoad, SubNavBar, changeWorkspace, Modal, UrgencyInput} from '../../support/common';
+import {setup, login, waitForPageLoad, SubNavBar, changeWorkspace, Modal, UrgencyInput, Workqueue} from '../../support/common';
 import {PlanningList, PlanningEditor, AssignmentEditor} from '../../support/planning';
 import {getMenuItem} from '../../support/common/ui/actionMenu';
 
@@ -6,6 +6,7 @@ describe('Planning.Assignment: edit assignment priority', () => {
     const editor = new PlanningEditor();
     const subnav = new SubNavBar();
     const list = new PlanningList();
+    const workqueue = new Workqueue();
     let modal = new Modal();
     const priorityInput = new UrgencyInput(() => modal.element, '.sd-line-input');
 
@@ -21,6 +22,7 @@ describe('Planning.Assignment: edit assignment priority', () => {
 
     it('can edit Assignment priority', () => {
         editor.type({slugline: 'Slugline'});
+        workqueue.expectTitle(0, 'Slugline*');
         editor.addCoverage('Text');
 
         const coverageEditor = editor.getCoverageEditor(0);

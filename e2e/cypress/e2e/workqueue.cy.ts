@@ -70,6 +70,7 @@ describe('Planning.Workqueue', () => {
 
         // Make some changes then minimize the Editor
         editor.type({slugline: '1st Event'});
+        editor.saveButton.should('be.enabled');
         editor.minimiseButton
             .should('exist')
             .and('be.enabled')
@@ -98,6 +99,7 @@ describe('Planning.Workqueue', () => {
 
         // Change the slugline again and minimise the Editor
         editor.type({slugline: 'Update 2'});
+        editor.saveButton.should('be.enabled');
         editor.minimiseButton
             .should('exist')
             .and('be.enabled')
