@@ -84,11 +84,15 @@ function _refetchListItemPages(): Promise<{items: Array<IEventOrPlanningItem>, t
 
 const RELOAD_LIST_PAGES_COOLDOWN_MS = 1000;
 
-// Collapse bursts of websocket notifications: the first call reloads immediately, while
-// calls received during a reload or its cooldown share a single follow-up reload.
+// Newly created items are not searchable until Elastic refreshes its index (1s by default),
+// so reloads triggered by websocket notifications wait before fetching
+const RELOAD_LIST_PAGES_NOTIFICATION_DELAY_MS = 1000;
+
+// Collapse bursts of reload requests: calls received while a reload is pending, running
+// or cooling down share a single follow-up reload, so reloads never overlap.
 const reloadListPagesThrottled = throttlePromise(_reloadListPages, RELOAD_LIST_PAGES_COOLDOWN_MS);
 
-function reloadListPages(forViewType: PLANNING_VIEW): Promise<IReloadPagePayload | null> {
+function _reloadListPagesForView(forViewType: PLANNING_VIEW, delayMs: number): Promise<IReloadPagePayload | null> {
     const currentView = activeFilter(planningApi.redux.store.getState());
 
     if (![forViewType, PLANNING_VIEW.COMBINED].includes(currentView)) {
@@ -96,7 +100,14 @@ function reloadListPages(forViewType: PLANNING_VIEW): Promise<IReloadPagePayload
         return Promise.resolve(null);
     }
 
-    return reloadListPagesThrottled();
+    return reloadListPagesThrottled(delayMs);
+}
+
+/**
+ * Reload the list in response to a websocket notification
+ */
+function reloadListPages(forViewType: PLANNING_VIEW): Promise<IReloadPagePayload | null> {
+    return _reloadListPagesForView(forViewType, RELOAD_LIST_PAGES_NOTIFICATION_DELAY_MS);
 }
 
 function _reloadListPages(): Promise<IReloadPagePayload | null> {
@@ -252,7 +263,7 @@ function updateSearchAndReloadList(
             ...params,
             page: 1,
         }));
-        return reloadListPages(PLANNING_VIEW.PLANNING);
+        return _reloadListPagesForView(PLANNING_VIEW.PLANNING, 0);
     } else if (currentView === MAIN.FILTERS.EVENTS) {
         dispatch(actions.eventsPlanning.ui.clearList());
         dispatch(actions.planning.ui.clearList());
@@ -261,7 +272,7 @@ function updateSearchAndReloadList(
             ...params,
             page: 1,
         }));
-        return reloadListPages(PLANNING_VIEW.EVENTS);
+        return _reloadListPagesForView(PLANNING_VIEW.EVENTS, 0);
     } else {
         dispatch(actions.events.ui.clearList());
         dispatch(actions.planning.ui.clearList());
@@ -272,7 +283,7 @@ function updateSearchAndReloadList(
                 page: 1,
             })
         );
-        return reloadListPages(PLANNING_VIEW.COMBINED);
+        return _reloadListPagesForView(PLANNING_VIEW.COMBINED, 0);
     }
 }
 
