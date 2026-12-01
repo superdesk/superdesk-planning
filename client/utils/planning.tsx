@@ -1702,10 +1702,6 @@ function defaultCoverageValues(
         newCoverage.planning.priority = planningItem.priority;
     }
 
-    if (planningItem?._time_to_be_confirmed) {
-        newCoverage._time_to_be_confirmed = planningItem._time_to_be_confirmed;
-    }
-
     if (planningItem?.location || eventItem?.location) {
         newCoverage.planning.location = planningItem?.location ?? eventItem?.location;
     }

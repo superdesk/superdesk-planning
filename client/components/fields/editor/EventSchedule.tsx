@@ -245,6 +245,7 @@ export class EditorFieldEventSchedule extends React.PureComponent<IEventSchedule
                 {
                     this.props.showTimeZone &&
                     this.props.item._startTime &&
+                    this.props.item[TO_BE_CONFIRMED_FIELD] !== true &&
                     this.props.item.dates?.all_day !== true && (
                         <EditorFieldTreeSelect
                             testId={`${this.props.testId}_timezone`}
@@ -256,6 +257,7 @@ export class EditorFieldEventSchedule extends React.PureComponent<IEventSchedule
                             getLabel={getTimeZoneName}
                             onChange={this.changeTimezone}
                             disabled={this.props.disabled}
+                            required={true}
                             errors={this.props.errors}
                             showErrors={this.props.showErrors}
                         />

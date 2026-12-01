@@ -1,4 +1,5 @@
 import type {Page, Locator} from '@playwright/test';
+import {expect} from '@playwright/test';
 import {Editor} from '../../../utils/common/editor';
 import {
     Input,
@@ -9,15 +10,20 @@ import {
     LinkInput,
     ContactsInput,
     LocationInput,
+    TimePickerInput,
 } from '../../../utils/common/inputs';
 import {Popup} from '../../../utils/common';
 import {CoverageEditor} from '../planning/coverageEditor';
 
 export class EventEditor extends Editor {
+    readonly timezone: SelectMetaTerms;
+
     constructor(page: Page, languages: Array<string> = [], multilingualFields: Array<string> = []) {
         super(page, '.icon-event', 'event');
 
         const getParent = () => this.element;
+
+        this.timezone = new SelectMetaTerms(page, getParent, '[data-test-id="field-dates_timezone"]');
 
         this.fields = {
             name: new Input(page, getParent, '[data-test-id="field-name"] input'),
@@ -51,6 +57,7 @@ export class EventEditor extends Editor {
                         '[data-test-id="field-dates_end"] input[name="_endTime"]',
                     ),
                 },
+                tz: this.timezone,
                 recurring: {
                     enable: new ToggleInput(
                         page,
@@ -61,6 +68,16 @@ export class EventEditor extends Editor {
                         page,
                         getParent,
                         '[data-test-id="field-recurring_rules_rules"] [data-test-id="dates.recurring_rule.until"]',
+                    ),
+                    endRepeatMode: new SelectInput(
+                        page,
+                        getParent,
+                        '[data-test-id="dates.recurring_rule.endRepeatMode"]',
+                    ),
+                    count: new Input(
+                        page,
+                        getParent,
+                        '[data-test-id="dates.recurring_rule.count"]',
                     ),
                 },
             },
@@ -137,6 +154,38 @@ export class EventEditor extends Editor {
         return new CoverageEditor(this, index);
     }
 
+    async setStartTimeToBeConfirmed(): Promise<void> {
+        const time = new TimePickerInput(
+            this.page,
+            () => this.element,
+            '[data-test-id="field-dates_start"] input[name="_startTime"]',
+        );
+
+        await time.setToBeConfirmed();
+    }
+
+    async setEndTimeToBeConfirmed(): Promise<void> {
+        const time = new TimePickerInput(
+            this.page,
+            () => this.element,
+            '[data-test-id="field-dates_end"] input[name="_endTime"]',
+        );
+
+        await time.setToBeConfirmed();
+    }
+
+    async clearStartTime(usingPopup: boolean = false): Promise<void> {
+        const input = this.getField('dates.start.time').element;
+
+        if (usingPopup) {
+            await input.press('Enter');
+            await this.page.getByTestId('time-popup-clear').click();
+        } else {
+            await input.clear();
+            await input.press('Tab');
+        }
+    }
+
     async toggleShowAllLanguages(): Promise<void> {
         await this.element.locator('#editor--language-controls')
             .getByRole('checkbox')
@@ -146,5 +195,22 @@ export class EventEditor extends Editor {
     getMainLanguageButton(languageQcode: string): Locator {
         return this.element.locator('#editor--language-controls')
             .getByTestId(`main-language--${languageQcode}`);
+    }
+
+    async createAndWait(): Promise<void> {
+        // Creation reopens the saved event; wait for its new autosave before closing it.
+        const autosaveCreated = this.page.waitForResponse((response) => (
+            response.url().includes(this.autosaveUrl) && response.request().method() === 'POST'
+        ));
+
+        await this.createButton.click();
+        expect((await autosaveCreated).ok()).toBe(true);
+        await this.waitLoadingComplete();
+    }
+
+    async closeAfterSaving(): Promise<void> {
+        // While saving, the dirty form still exposes Cancel rather than Close.
+        await this.element.getByRole('button', {name: 'Close', exact: true}).click();
+        await this.waitTillClosed();
     }
 }

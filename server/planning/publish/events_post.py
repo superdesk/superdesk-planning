@@ -85,7 +85,7 @@ class EventsPostService(AsyncBaseService):
             update_method = get_update_method(doc, event)
 
             if (
-                not doc.get("firstpublished")
+                not event.get("firstpublished")
                 and doc.get("pubstatus") == POST_STATE.USABLE
                 and event.get("original_creator")
             ):
