@@ -17,6 +17,7 @@ const DropdownTree = superdesk.components.getDropdownTree<IAssignmentItem>();
 const {GroupLabel, IconBig, TopMenuDropdownButton, getLiveQueryHOC, WithLiveResources} = superdesk.components;
 const LiveAssignmentsHOC = getLiveQueryHOC<IAssignmentItem>();
 const {gettext} = superdesk.localization;
+const {getClass} = superdesk.utilities.CSS;
 
 interface IProps {
     // empty
@@ -68,100 +69,109 @@ export class AssignmentsList extends React.PureComponent<IProps, {loading: true}
         const {currentUser} = this.state;
 
         return (
-            <LiveAssignmentsHOC
-                resource="assignments"
-                query={getAssignmentsQuery(
-                    currentUser._id,
-                    [ASSIGNMENT_STATE.ASSIGNED, ASSIGNMENT_STATE.SUBMITTED, ASSIGNMENT_STATE.IN_PROGRESS],
-                )}
-            >
-                {
-                    (res) => {
-                        if (res.loading) {
-                            return null;
+            <div className={getClass('assignments-overview')}>
+                <LiveAssignmentsHOC
+                    resource="assignments"
+                    query={getAssignmentsQuery(
+                        currentUser._id,
+                        [ASSIGNMENT_STATE.ASSIGNED, ASSIGNMENT_STATE.SUBMITTED, ASSIGNMENT_STATE.IN_PROGRESS],
+                    )}
+                >
+                    {
+                        (res) => {
+                            if (res.loading) {
+                                return null;
+                            }
+
+                            const assignments = res.data._items;
+                            const itemsCount = res.data._meta.total;
+                            const grouped = groupBy(assignments, (item) => item.assigned_to.desk);
+
+                            superdesk.dispatchEvent(
+                                'menuItemBadgeValueChange',
+                                {menuId: 'MENU_ITEM_PLANNING_ASSIGNMENTS', badgeValue: itemsCount.toString()},
+                            );
+
+                            const resources: ILiveResourcesProps['resources'] = [
+                                {resource: 'desks', ids: Object.keys(grouped)},
+                                {resource: 'vocabularies', ids: ['g2_content_type']},
+                            ];
+
+                            return (
+                                <WithLiveResources resources={resources}>
+                                    {(resourcesResponse) => {
+                                        const desksResponse = resourcesResponse[0] as IRestApiResponse<IDesk>;
+                                        const desks = keyBy(desksResponse._items, ({_id}) => _id);
+                                        const vocabulariesResponse =
+                                            resourcesResponse[1] as IRestApiResponse<IVocabulary>;
+                                        const contentTypes = vocabulariesResponse._items[0].items;
+
+                                        return (
+                                            <DropdownTree
+                                                groups={Object.keys(grouped).map((deskId) => ({
+                                                    render: () => (
+                                                        <GroupLabel>
+                                                            <Badge
+                                                                type="highlight"
+                                                                text={grouped[deskId].length.toString()}
+                                                            />
+                                                            <span className="sd-margin-l--1">{desks[deskId].name}</span>
+                                                        </GroupLabel>
+                                                    ),
+                                                    items: grouped[deskId],
+                                                }))}
+                                                getToggleElement={
+                                                    (isOpen, onClick) => (
+                                                        <TopMenuDropdownButton
+                                                            onClick={() => {
+                                                                if (itemsCount > 0) {
+                                                                    onClick();
+                                                                }
+                                                            }}
+                                                            active={isOpen}
+                                                            disabled={itemsCount < 1}
+                                                            pulsate={false}
+                                                            data-test-id="toggle-button"
+                                                            tooltip={gettext('Assignments')}
+                                                        >
+                                                            <Badge type="highlight" text={itemsCount.toString()}>
+                                                                <span
+                                                                    style={{
+                                                                        color: isOpen
+                                                                            ? 'var(--sd-slugline-color)'
+                                                                            : 'var(--color-bg-00)'
+                                                                    }}
+                                                                >
+                                                                    <IconBig name="tasks" />
+                                                                </span>
+                                                            </Badge>
+                                                        </TopMenuDropdownButton>
+                                                    )
+                                                }
+                                                renderItem={(key, assignment, closeDropdown) => (
+                                                    <AssignmentsOverviewListItem
+                                                        key={key}
+                                                        assignment={assignment}
+                                                        contentTypes={contentTypes}
+                                                        onClick={closeDropdown}
+                                                    />
+                                                )}
+                                                wrapperStyles={{
+                                                    width: 430,
+                                                    maxWidth: 'calc(100vw - 16px)',
+                                                    maxHeight: 'calc(100vh - 64px)',
+                                                    overflowY: 'auto',
+                                                    padding: '0 16px 16px',
+                                                }}
+                                            />
+                                        );
+                                    }}
+                                </WithLiveResources>
+                            );
                         }
-
-                        const assignments = res.data._items;
-                        const itemsCount = res.data._meta.total;
-                        const grouped = groupBy(assignments, (item) => item.assigned_to.desk);
-
-                        superdesk.dispatchEvent(
-                            'menuItemBadgeValueChange',
-                            {menuId: 'MENU_ITEM_PLANNING_ASSIGNMENTS', badgeValue: itemsCount.toString()},
-                        );
-
-                        const resources: ILiveResourcesProps['resources'] = [
-                            {resource: 'desks', ids: Object.keys(grouped)},
-                            {resource: 'vocabularies', ids: ['g2_content_type']},
-                        ];
-
-                        return (
-                            <WithLiveResources resources={resources}>
-                                {(resourcesResponse) => {
-                                    const desksResponse = resourcesResponse[0] as IRestApiResponse<IDesk>;
-                                    const desks = keyBy(desksResponse._items, ({_id}) => _id);
-                                    const vocabulariesResponse = resourcesResponse[1] as IRestApiResponse<IVocabulary>;
-                                    const contentTypes = vocabulariesResponse._items[0].items;
-
-                                    return (
-                                        <DropdownTree
-                                            groups={Object.keys(grouped).map((deskId) => ({
-                                                render: () => (
-                                                    <GroupLabel>
-                                                        <Badge
-                                                            type="highlight"
-                                                            text={grouped[deskId].length.toString()}
-                                                        />
-                                                        <span className="sd-margin-l--1">{desks[deskId].name}</span>
-                                                    </GroupLabel>
-                                                ),
-                                                items: grouped[deskId],
-                                            }))}
-                                            getToggleElement={
-                                                (isOpen, onClick) => (
-                                                    <TopMenuDropdownButton
-                                                        onClick={() => {
-                                                            if (itemsCount > 0) {
-                                                                onClick();
-                                                            }
-                                                        }}
-                                                        active={isOpen}
-                                                        disabled={itemsCount < 1}
-                                                        pulsate={false}
-                                                        data-test-id="toggle-button"
-                                                        tooltip={gettext('Assignments')}
-                                                    >
-                                                        <Badge type="highlight" text={itemsCount.toString()}>
-                                                            <span
-                                                                style={{
-                                                                    color: isOpen
-                                                                        ? 'var(--sd-slugline-color)'
-                                                                        : 'var(--color-bg-00)'
-                                                                }}
-                                                            >
-                                                                <IconBig name="tasks" />
-                                                            </span>
-                                                        </Badge>
-                                                    </TopMenuDropdownButton>
-                                                )
-                                            }
-                                            renderItem={(key, assignment, closeDropdown) => (
-                                                <AssignmentsOverviewListItem
-                                                    key={key}
-                                                    assignment={assignment}
-                                                    contentTypes={contentTypes}
-                                                    onClick={closeDropdown}
-                                                />
-                                            )}
-                                            wrapperStyles={{whiteSpace: 'nowrap', padding: '0 16 16'}}
-                                        />
-                                    );
-                                }}
-                            </WithLiveResources>
-                        );
                     }
-                }
-            </LiveAssignmentsHOC>
+                </LiveAssignmentsHOC>
+            </div>
         );
     }
 }
