@@ -109,7 +109,7 @@ click-repl==0.3.0
     # via celery
 croniter==6.0.0
     # via superdesk-core
-cryptography==48.0.0
+cryptography==50.0.0
     # via
     #   authlib
     #   jwcrypto
@@ -144,7 +144,7 @@ h11==0.16.0
     # via
     #   hypercorn
     #   wsproto
-h2==4.3.0
+h2==4.4.1
     # via hypercorn
 hachoir==3.3.0
     # via superdesk-core
@@ -154,13 +154,13 @@ honcho==2.0.0
     # via -r core-requirements.in
 hpack==4.2.0
     # via h2
-httplib2==0.31.2
+httplib2==0.32.0
     # via oauth2client
 hypercorn==0.18.0
     # via quart
 hyperframe==6.1.0
     # via h2
-idna==3.13
+idna==3.15
     # via
     #   requests
     #   yarl
@@ -205,7 +205,7 @@ moto[sqs]==5.2.1
     # via aiomoto
 motor==3.7.1
     # via superdesk-core
-multidict==6.7.1
+multidict==6.9.1
     # via
     #   aiobotocore
     #   aiohttp
@@ -341,7 +341,7 @@ tzlocal==5.3.1
     #   superdesk-core
 unidecode==1.4.0
     # via superdesk-core
-urllib3==2.6.3
+urllib3==2.8.0
     # via
     #   botocore
     #   elasticsearch
@@ -358,7 +358,7 @@ wcwidth==0.7.0
     # via prompt-toolkit
 websockets==16.0
     # via superdesk-core
-werkzeug==3.1.8
+werkzeug==3.1.9
     # via
     #   flask
     #   moto
