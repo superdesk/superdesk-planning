@@ -644,7 +644,7 @@ class AssignmentsService(superdesk.Service):
                         assignor=(
                             lazy_gettext("by ") + user.get("display_name", "")
                             if str(user.get(config.ID_FIELD, None)) != assigned_to.get("user", "")
-                            else lazy_gettext("to yourself")
+                            else str(lazy_gettext("to yourself"))
                         ),
                         assignment=assignment,
                         event=event_item,
