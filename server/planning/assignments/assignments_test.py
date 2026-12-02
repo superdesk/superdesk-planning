@@ -2,6 +2,7 @@ from planning.tests import TestCase
 from superdesk import get_resource_service
 import flask
 from bson import ObjectId
+from unittest.mock import patch
 
 
 class AssignmentsTestCase(TestCase):
@@ -79,3 +80,39 @@ class AssignmentsTestCase(TestCase):
             self.assertIsNotNone(delivery_service.find_one(req=None, item_id="item1"))
             assignment_service.delete_action(lookup={"_id": ObjectId("5b20652a1d41c812e24aa49e")})
             self.assertIsNone(delivery_service.find_one(req=None, item_id="item1"))
+
+
+class AssignmentNotificationsTestCase(TestCase):
+    def test_assignment_notifications(self):
+        with self.app.app_context():
+            users = [
+                {"_id": ObjectId(), "username": "u1", "display_name": "Assignor"},
+                {"_id": ObjectId(), "username": "u2"},
+            ]
+            self.app.data.insert("users", users)
+            flask.g.user = users[0]
+            service = get_resource_service("assignments")
+            assignment = {
+                "_id": "assignment",
+                "assigned_to": {"user": str(users[0]["_id"]), "state": "assigned"},
+                "planning": {},
+            }
+
+            with patch.dict(self.app.config, {"PLANNING_SEND_NOTIFICATION_FOR_SELF_ASSIGNMENT": False}):
+                service.send_assignment_notification(assignment, {})
+                self.assertEqual(list(self.app.data.find_all("activity")), [])
+
+            with patch.dict(self.app.config, {"PLANNING_SEND_NOTIFICATION_FOR_SELF_ASSIGNMENT": True}):
+                service.send_assignment_notification(assignment, {})
+                activities = list(self.app.data.find_all("activity"))
+                self.assertEqual(len(activities), 1)
+                self.assertEqual(activities[0]["data"]["assignor"], "to yourself")
+                self.assertEqual(activities[0]["recipients"][0]["user_id"], users[0]["_id"])
+
+            assignment["assigned_to"]["user"] = str(users[1]["_id"])
+            with patch.dict(self.app.config, {"PLANNING_SEND_NOTIFICATION_FOR_SELF_ASSIGNMENT": False}):
+                service.send_assignment_notification(assignment, {})
+                activities = list(self.app.data.find_all("activity"))
+                self.assertEqual(len(activities), 2)
+                activity = next(a for a in activities if a["recipients"][0]["user_id"] == users[1]["_id"])
+                self.assertEqual(activity["data"]["assignor"], "by Assignor")
