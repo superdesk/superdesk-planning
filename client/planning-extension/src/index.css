@@ -1,5 +1,14 @@
 /* ASSIGNMENTS OVERVIEW START */
 
+.assignments-overview,
+.assignments-overview > div {
+    display: flex;
+}
+
+.assignments-overview > div {
+    height: 100%;
+}
+
 .assignments-overview--item {
     display: block;
     width: 100%;

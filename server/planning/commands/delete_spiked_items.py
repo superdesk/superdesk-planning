@@ -98,7 +98,7 @@ class DeleteSpikedItems(Command):
 
         # There are future events, so the entire series is not expired.
         if len(future) > 0:
-            return False
+            return False, []
 
         def check_series_expired_and_spiked(series):
             for event in series:
@@ -110,7 +110,7 @@ class DeleteSpikedItems(Command):
         if check_series_expired_and_spiked(historic) and check_series_expired_and_spiked(past):
             return True, [historic + past]
 
-        return False
+        return False, []
 
     def _delete_spiked_planning(self, expiry_datetime):
         logger.info("{} Starting to delete spiked planning items".format(self.log_msg))
