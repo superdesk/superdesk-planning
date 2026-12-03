@@ -15,7 +15,7 @@ package_data = {
 
 setup(
     name="superdesk-planning",
-    version="2.11.7",
+    version="2.11.8rc1",
     description=DESCRIPTION,
     long_description=DESCRIPTION,
     package_dir={"": "server"},
