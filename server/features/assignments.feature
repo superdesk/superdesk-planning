@@ -1378,10 +1378,6 @@ Feature: Assignments
           }
           ]
         """
-        And "desks"
-        """
-        [{"name": "Sports", "content_expiry": 60}]
-        """
         When we post to "/archive" with success
         """
         [{"type": "text", "headline": "test", "state": "fetched",
@@ -2830,4 +2826,111 @@ Feature: Assignments
                 "body_html": "__no_value__"
             }]
         }]}
+        """
+
+    @auth
+    @vocabularies
+    @notification
+    Scenario: Assignment notifications work for a coverage attached directly to an Event
+        When we post to "users"
+        """
+        {
+            "username": "event_assignee",
+            "email": "event_assignee@example.com",
+            "is_active": true,
+            "sign_off": "abc",
+            "user_preferences": {
+                "email:notification": {"enabled": true},
+                "email:notification:assignments": {"email": true}
+            }
+        }
+        """
+        Then we get OK response
+        And we store "event_assignee" with value "#users._id#" to context
+        When we patch "/desks/#desks._id#"
+        """
+        {"members": [{"user": "#CONTEXT_USER_ID#"}, {"user": "#event_assignee#"}]}
+        """
+        Then we get OK response
+        When we post to "/events"
+        """
+        [
+            {
+                "guid": "event-with-direct-coverage",
+                "name": "Event with direct coverage",
+                "slugline": "event-with-direct-coverage",
+                "dates": {
+                    "start": "2050-01-02T10:00:00+0000",
+                    "end": "2050-01-02T11:00:00+0000"
+                },
+                "coverages": [
+                    {
+                        "planning": {
+                            "scheduled": "2050-01-02T10:00:00+0000",
+                            "slugline": "event coverage",
+                            "g2_content_type": "text"
+                        },
+                        "news_coverage_status": {
+                            "qcode": "ncostat:int",
+                            "name": "coverage intended",
+                            "label": "Planned"
+                        },
+                        "workflow_status": "active",
+                        "assigned_to": {
+                            "desk": "#desks._id#",
+                            "user": "#CONTEXT_USER_ID#"
+                        }
+                    }
+                ]
+            }
+        ]
+        """
+        Then we get OK response
+        Then we store assignment id in "event_assignment" from coverage 0
+        When we get "/planning"
+        Then we get list with 0 items
+        When we reset notifications
+        Given empty "activity"
+        When we patch "/assignments/#event_assignment#"
+        """
+        {
+            "assigned_to": {
+                "desk": "#desks._id#",
+                "user": "#event_assignee#"
+            }
+        }
+        """
+        Then we get OK response
+        And we get 1 emails
+        And we get emails
+        """
+        [{
+            "recipients": "event_assignee@example.com",
+            "subject": "Superdesk assignment: event coverage",
+            "body": "Text coverage \"event coverage\" has been reassigned to you on desk (Sports)\n\nPlanning Item: event coverage\nAssignment ID:",
+            "html": "Planning Item: event coverage<br>\nAssignment ID:"
+        }]
+        """
+        And we get notifications
+        """
+        [{
+            "event": "assignments:updated",
+            "extra": {
+                "planning": "#events._id#",
+                "planning_type": "event",
+                "assigned_user": "#event_assignee#"
+            }
+        }]
+        """
+        When we get "/activity"
+        Then we get existing resource
+        """
+        {
+            "_items": [
+                {
+                    "message": "{{coverage_type}} coverage \"{{slugline}}\" has been reassigned to you on desk ({{desk}})",
+                    "recipients": [{"read": false, "user_id": "#event_assignee#"}]
+                }
+            ]
+        }
         """

@@ -1,7 +1,12 @@
+from datetime import datetime, timezone
+from unittest import mock
+
 from planning.tests import TestCase
 from superdesk import get_resource_service
 from superdesk.flask import g
 from bson import ObjectId
+from planning.types.unified import UnifiedPlanningResource
+from planning.utils import get_first_event_item_for_planning_id
 
 
 class AssignmentsTestCase(TestCase):
@@ -108,3 +113,95 @@ class AssignmentsTestCase(TestCase):
                 "assignment_id": self.assignment_item["_id"],
             },
         )
+
+    async def test_get_first_event_item_for_event_with_direct_coverage(self):
+        event = (
+            await UnifiedPlanningResource.get_service().create(
+                [
+                    {
+                        "type": "event",
+                        "dates": {
+                            "start": datetime(2032, 7, 3, 14, tzinfo=timezone.utc),
+                            "end": datetime(2032, 7, 3, 15, tzinfo=timezone.utc),
+                        },
+                        "coverages": [
+                            {
+                                "coverage_id": "event-coverage",
+                                "news_coverage_status": {
+                                    "qcode": "ncostat:int",
+                                    "name": "Coverage intended",
+                                    "label": "Planned",
+                                },
+                                "planning": {
+                                    "scheduled": datetime(2032, 7, 3, 14, tzinfo=timezone.utc),
+                                    "slugline": "event coverage",
+                                },
+                            }
+                        ],
+                    }
+                ]
+            )
+        )[0]
+
+        event_item = await get_first_event_item_for_planning_id(event.id, "primary")
+
+        self.assertEqual(event_item["_id"], event.id)
+        self.assertEqual(event_item["type"], "event")
+
+        with mock.patch("planning.assignments.assignments.push_notification") as push_notification:
+            await get_resource_service("assignments").notify(
+                "assignments:updated",
+                {
+                    "_id": ObjectId(),
+                    "planning_item": event.id,
+                    "assigned_to": {"state": "assigned"},
+                },
+                {},
+            )
+
+        self.assertEqual(push_notification.call_args.kwargs["planning_type"], "event")
+
+    async def test_event_metadata_update_notifies_direct_event_coverages(self):
+        event = (
+            await UnifiedPlanningResource.get_service().create(
+                [
+                    {
+                        "type": "event",
+                        "dates": {
+                            "start": datetime(2032, 7, 3, 14, tzinfo=timezone.utc),
+                            "end": datetime(2032, 7, 3, 15, tzinfo=timezone.utc),
+                        },
+                        "coverages": [
+                            {
+                                "coverage_id": "event-coverage",
+                                "news_coverage_status": {
+                                    "qcode": "ncostat:int",
+                                    "name": "Coverage intended",
+                                    "label": "Planned",
+                                },
+                                "planning": {
+                                    "scheduled": datetime(2032, 7, 3, 14, tzinfo=timezone.utc),
+                                    "slugline": "event coverage",
+                                    "g2_content_type": "text",
+                                },
+                                "assigned_to": {"state": "assigned"},
+                            }
+                        ],
+                    }
+                ]
+            )
+        )[0]
+
+        with (
+            mock.patch(
+                "planning.assignments.assignments.PlanningNotifications.notify_assignment",
+                new_callable=mock.AsyncMock,
+            ) as notify_assignment,
+        ):
+            await get_resource_service("assignments").on_events_updated(
+                {"location": [{"name": "Updated location"}]},
+                event,
+            )
+
+        notify_assignment.assert_awaited_once()
+        self.assertEqual(notify_assignment.await_args.kwargs["slugline"], "event coverage")

@@ -11,13 +11,6 @@ Feature: Assignment Complete
   @vocabularies
   Scenario: Assignment State changes to completed
     Given empty "assignments"
-    Given "desks"
-    """
-        [
-            {"name": "Politic Desk",
-            "members": [{"user": "#CONTEXT_USER_ID#"}]}
-        ]
-    """
         When we post to "/archive"
         """
         [{

@@ -32,6 +32,7 @@ from superdesk.core.resources.service import AsyncResourceService
 
 from planning import types
 from planning.types import UnifiedPlanningResource, AssignmentResourceModel, BasePlanningModel
+from planning.types.unified import PlanningItemType
 from planning.types import Event, Planning, PLANNING_RELATED_EVENT_LINK_TYPE, PlanningRelatedEventLink
 
 
@@ -296,15 +297,19 @@ async def get_related_event_items_for_planning_async(
 async def get_first_event_item_for_planning_id(
     planning_id: str, link_type: Optional[PLANNING_RELATED_EVENT_LINK_TYPE] = None
 ) -> Optional[Event]:
-    planning_item = await get_resource_service("planning").find_one_async(req=None, _id=planning_id)
+    planning_service = UnifiedPlanningResource.get_service()
+    planning_item = await planning_service.find_by_id_raw(planning_id)
     if not planning_item:
         return None
+
+    if planning_item.get("type") == PlanningItemType.EVENT:
+        return planning_item
 
     first_event_id = get_first_related_event_id_for_planning(planning_item, link_type)
     if not first_event_id:
         return None
 
-    return await get_resource_service("events").find_one_async(req=None, _id=first_event_id)
+    return await planning_service.find_by_id_raw(first_event_id)
 
 
 def get_planning_event_link_method() -> types.PLANNING_EVENT_LINK_METHOD:

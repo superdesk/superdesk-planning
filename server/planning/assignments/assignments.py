@@ -68,6 +68,7 @@ from planning.common import (
 )
 
 from planning.types import AssignmentResourceModel, UnifiedPlanningResource, WorkflowState
+from planning.types.unified import RelatedEventLinkType
 from planning.planning_notifications import PlanningNotifications
 from planning.common import format_address, get_assginment_name, assignment_allows_multiple_content_linked
 from planning.history.assignments import AssignmentsHistoryService, AssignmentHistoryActions
@@ -75,13 +76,12 @@ from planning.utils import (
     get_event_formatted_dates,
     get_formatted_contacts,
     update_event_item_with_translations_value,
-    get_related_planning_for_events_async,
     get_related_event_ids_for_planning,
-    get_first_related_event_id_for_planning,
     get_first_event_item_for_planning_id,
 )
 from planning.coverage_assignments import update_planning_from_assignment_changes
 from planning.unified.coverages import remove_assignment_from_coverage, set_assignment_xmp_file_info
+from planning.unified.common import get_related_planning_for_events
 from planning.locks.unlock import unlock_item
 
 logger = logging.getLogger(__name__)
@@ -219,7 +219,7 @@ class AssignmentsService(AsyncBaseService):
     async def _send_assignment_creation_notification(self, doc):
         assignment_state = doc["assigned_to"].get("state")
         if assignment_state != ASSIGNMENT_WORKFLOW_STATE.DRAFT:
-            self.notify("assignments:created", doc, {})
+            await self.notify("assignments:created", doc, {})
 
             if assignment_state != ASSIGNMENT_WORKFLOW_STATE.COMPLETED:
                 await set_assignment_xmp_file_info(doc)
@@ -269,7 +269,7 @@ class AssignmentsService(AsyncBaseService):
             state = "unposted" if (plan or {}).get("state") == WORKFLOW_STATE.KILLED else (plan or {}).get("state")
             raise SuperdeskApiError.forbiddenError(gettext("Action failed. Related planning item is {}").format(state))
 
-    def notify(self, event_name, updates, original, source: str | None = None):
+    async def notify(self, event_name, updates, original, source: str | None = None):
         # No notifications for 'draft' assignments
         if self.is_assignment_draft(updates, original):
             return
@@ -305,6 +305,13 @@ class AssignmentsService(AsyncBaseService):
         if source is not None:
             kwargs["source"] = source
 
+        if event_name == "assignments:updated":
+            planning_id = doc.get("planning_item")
+            if planning_id:
+                planning_item = await UnifiedPlanningResource.get_service().find_by_id_raw(planning_id)
+                if planning_item:
+                    kwargs["planning_type"] = planning_item.get("type")
+
         if event_name == "assignments:updated" and not updates.get("assigned_to") and updates.get("priority"):
             kwargs["priority"] = doc.get("priority")
 
@@ -312,7 +319,7 @@ class AssignmentsService(AsyncBaseService):
 
     async def on_updated_async(self, updates, original):
         source = notification_source_ctx.get()
-        self.notify("assignments:updated", updates, original, source=source)
+        await self.notify("assignments:updated", updates, original, source=source)
         await self.send_assignment_notification(updates, original)
 
         assignment = deepcopy(original)
@@ -930,7 +937,7 @@ class AssignmentsService(AsyncBaseService):
                 original_assignment,
                 AssignmentHistoryActions.CANCELLED,
             )
-            self.notify("assignments:updated", updated_assignment, original_assignment)
+            await self.notify("assignments:updated", updated_assignment, original_assignment)
             await self.send_assignment_cancellation_notification(
                 updated_assignment,
                 original_assignment.get("assigned_to")["state"],
@@ -1098,19 +1105,14 @@ class AssignmentsService(AsyncBaseService):
     async def on_events_updated(self, updates: dict[str, Any], original: UnifiedPlanningResource):
         """Send assignment notifications if any relevant Event metadata has changed"""
 
-        event = deepcopy(original.to_dict())
+        original_event = original.to_dict()
+        event = deepcopy(original_event)
         event.update(updates)
-        plannings = await get_related_planning_for_events_async([event[ID_FIELD]], "primary")
-
-        if not plannings:
-            # If this Event has no associated Planning items
-            # then there is no need to send notifications
-            return
 
         changed_fields = []
 
         for field in ["location", "event_contact_info", "files", "links"]:
-            if (updates.get(field) or []) != (original.get(field) or []):
+            if (updates.get(field) or []) != (original_event.get(field) or []):
                 changed_fields.append(field)
 
         if not changed_fields:
@@ -1118,25 +1120,29 @@ class AssignmentsService(AsyncBaseService):
             # then there is no need to send notifications
             return
 
-        for planning in plannings:
-            for coverage in planning.get("coverages") or []:
-                assigned_to = coverage.get("assigned_to") or {}
+        coverages = event.get("coverages") or []
+        plannings = await get_related_planning_for_events([event[ID_FIELD]], RelatedEventLinkType.PRIMARY)
+        async for planning in plannings:
+            coverages.extend(planning.to_dict().get("coverages") or [])
 
-                slugline = (coverage.get("planning") or {}).get("slugline") or ""
-                coverage_type = (coverage.get("planning") or {}).get("g2_content_type") or ""
+        for coverage in coverages:
+            assigned_to = coverage.get("assigned_to") or {}
 
-                await PlanningNotifications().notify_assignment(
-                    coverage_status=(coverage.get("assigned_to") or {}).get("state"),
-                    target_user=assigned_to.get("user"),
-                    target_desk=assigned_to.get("desk") if not assigned_to.get("user") else None,
-                    message="assignment_event_metadata_msg",
-                    slugline=slugline,
-                    coverage_type=get_coverage_type_name(coverage_type),
-                    event=event,
-                    client_url=get_app_config("CLIENT_URL"),
-                    no_email=True,
-                    contact_id=assigned_to.get("contact"),
-                )
+            slugline = (coverage.get("planning") or {}).get("slugline") or ""
+            coverage_type = (coverage.get("planning") or {}).get("g2_content_type") or ""
+
+            await PlanningNotifications().notify_assignment(
+                coverage_status=assigned_to.get("state"),
+                target_user=assigned_to.get("user"),
+                target_desk=assigned_to.get("desk") if not assigned_to.get("user") else None,
+                message="assignment_event_metadata_msg",
+                slugline=slugline,
+                coverage_type=get_coverage_type_name(coverage_type),
+                event=event,
+                client_url=get_app_config("CLIENT_URL"),
+                no_email=True,
+                contact_id=assigned_to.get("contact"),
+            )
 
     async def create_delivery_for_content_update(self, items):
         """Duplicates the coverage/assignment for the archive rewrite
@@ -1224,7 +1230,7 @@ class AssignmentsService(AsyncBaseService):
         await self.system_update_async(original.get(ID_FIELD), updates, original)
 
         # send notification
-        self.notify("assignments:updated", updates, original)
+        await self.notify("assignments:updated", updates, original)
 
     async def _get_assignment_from_archive_item(self, updates, original):
         if not original.get("assignment_id"):
@@ -1351,11 +1357,18 @@ class AssignmentsService(AsyncBaseService):
         # has been removed
         archive_item = await get_resource_service("archive").find_one_async(req=None, assignment_id=doc.get(ID_FIELD))
         if updated_planning:
+            planning_type = (updated_planning or {}).get("type")
+            planning_id = doc.get("planning_item")
+            if not planning_type and planning_id:
+                planning_item = await UnifiedPlanningResource.get_service().find_by_id_raw(planning_id)
+                planning_type = (planning_item or {}).get("type")
+
             push_notification(
                 "assignments:removed",
                 item=archive_item[ID_FIELD] if archive_item else None,
                 assignments=deleted_assignments,
                 planning=doc.get("planning_item"),
+                planning_type=planning_type,
                 coverage=doc.get("coverage_item"),
                 planning_etag=updated_planning.get(ETAG),
                 event_ids=get_related_event_ids_for_planning(updated_planning),
@@ -1505,7 +1518,7 @@ class AssignmentsService(AsyncBaseService):
         await AssignmentsHistoryService().on_item_updated(update, original, AssignmentHistoryActions.ACCEPTED)
 
         # send notification
-        self.notify("assignments:accepted", update, original)
+        await self.notify("assignments:accepted", update, original)
 
         await self.send_acceptance_notification(original)
 

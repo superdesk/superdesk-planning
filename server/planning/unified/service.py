@@ -8,6 +8,7 @@ from superdesk.errors import SuperdeskApiError
 from superdesk.utc import utcnow
 from apps.auth import get_user_id
 
+from planning import signals
 from planning.types.unified import (
     UnifiedPlanningResource,
     PlanningItemType,
@@ -264,6 +265,7 @@ class UnifiedPlanningResourceService(AsyncResourceService[UnifiedPlanningResourc
 
         if original.item_type == PlanningItemType.EVENT:
             await on_event_updated(updates, original)
+            await signals.events_update.send(updates, original)
         else:
             await on_planning_updated(updates, original)
 
