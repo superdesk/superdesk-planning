@@ -2,6 +2,7 @@ import logging
 from io import BytesIO
 from copy import deepcopy
 
+from bson import ObjectId
 from quart_babel import gettext
 
 from superdesk.core import get_current_app, get_config
@@ -157,6 +158,36 @@ async def on_coverage_updated(original: UnifiedPlanningResource, updates: dict) 
         #     assignment["scheduled_update_id"] = scheduled_update
 
         await AssignmentsHistoryService().on_item_deleted(assignment)
+
+
+async def notify_created_assignments(
+    item: UnifiedPlanningResource, original: UnifiedPlanningResource | None = None
+) -> None:
+    """Notify newly linked assignments only after the parent and its coverages are persisted."""
+
+    def assignment_ids(parent: UnifiedPlanningResource | None) -> set[ObjectId]:
+        if parent is None:
+            return set()
+
+        entities: list[CoverageItem | CoverageScheduledUpdate] = []
+        for coverage in parent.coverages or []:
+            entities.append(coverage)
+            entities.extend(coverage.scheduled_updates or [])
+
+        return {
+            entity.assigned_to.assignment_id
+            for entity in entities
+            if entity.assigned_to and entity.assigned_to.assignment_id
+        }
+
+    new_assignment_ids = assignment_ids(item) - assignment_ids(original)
+    if not new_assignment_ids:
+        return
+
+    assignment_service = get_resource_service("assignments")
+    cursor = await assignment_service.find_async({"_id": {"$in": list(new_assignment_ids)}})
+    async for assignment in cursor:
+        await assignment_service._send_assignment_creation_notification(assignment)
 
 
 async def _remove_coverage(req: ItemUpdateRequest, coverage: CoverageItem) -> None:

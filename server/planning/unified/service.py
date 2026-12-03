@@ -29,7 +29,13 @@ from .planning import (
     on_planning_update,
     on_planning_updated,
 )
-from .coverages import validate_scheduled_updates, add_coverage, on_coverage_update, on_coverage_updated
+from .coverages import (
+    validate_scheduled_updates,
+    add_coverage,
+    on_coverage_update,
+    on_coverage_updated,
+    notify_created_assignments,
+)
 from .notifications import send_created_notifications, send_updated_notifications, send_deleted_notifications
 from .files import delete_item_files
 from .metadata.multilingual import get_translated_fields
@@ -101,6 +107,7 @@ class UnifiedPlanningResourceService(AsyncResourceService[UnifiedPlanningResourc
             doc.embedded_planning = embedded_planning
             await sync_event_metadata_with_planning_items(None, doc, embedded_planning)
 
+        await notify_created_assignments(doc)
         return db_response
 
     async def update_in_dbs(
@@ -142,6 +149,8 @@ class UnifiedPlanningResourceService(AsyncResourceService[UnifiedPlanningResourc
         if original.item_type == PlanningItemType.EVENT:
             await sync_event_metadata_with_planning_items(original, updated, updated.embedded_planning or [])
 
+        if "coverages" in updates:
+            await notify_created_assignments(updated, original)
         return rtn
 
     async def validate_create(self, doc: UnifiedPlanningResource) -> None:

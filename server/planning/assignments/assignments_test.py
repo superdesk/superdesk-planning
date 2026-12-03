@@ -6,7 +6,9 @@ from superdesk import get_resource_service
 from superdesk.flask import g
 from bson import ObjectId
 from planning.types.unified import UnifiedPlanningResource
+from planning.planning_notifications import PlanningNotifications
 from planning.utils import get_first_event_item_for_planning_id
+from icalendar import Calendar
 
 
 class AssignmentsTestCase(TestCase):
@@ -205,3 +207,189 @@ class AssignmentsTestCase(TestCase):
 
         notify_assignment.assert_awaited_once()
         self.assertEqual(notify_assignment.await_args.kwargs["slugline"], "event coverage")
+
+    async def test_event_coverage_is_synced_before_assignment_update_notification(self):
+        planning_service = UnifiedPlanningResource.get_service()
+        event = (
+            await planning_service.create(
+                [
+                    {
+                        "type": "event",
+                        "dates": {
+                            "start": datetime(2032, 7, 3, 14, tzinfo=timezone.utc),
+                            "end": datetime(2032, 7, 3, 15, tzinfo=timezone.utc),
+                        },
+                        "coverages": [
+                            {
+                                "coverage_id": "event-coverage",
+                                "workflow_status": "active",
+                                "news_coverage_status": {
+                                    "qcode": "ncostat:int",
+                                    "name": "Coverage intended",
+                                    "label": "Planned",
+                                },
+                                "planning": {
+                                    "scheduled": datetime(2032, 7, 3, 14, tzinfo=timezone.utc),
+                                    "slugline": "event coverage",
+                                },
+                                "assigned_to": {
+                                    "desk": self.desks[0]["_id"],
+                                    "user": self.users[0]["_id"],
+                                },
+                            }
+                        ],
+                    }
+                ]
+            )
+        )[0]
+        assignment_id = event.coverages[0].assigned_to.assignment_id
+        assignment_service = get_resource_service("assignments")
+        notify = assignment_service.notify
+
+        async def check_coverage_before_notification(*args, **kwargs):
+            updated_event = await planning_service.find_by_id_raw(event.id)
+            assigned_to = updated_event["coverages"][0]["assigned_to"]
+            self.assertEqual(assigned_to["user"], self.users[1]["_id"])
+            self.assertEqual(assigned_to["state"], "in_progress")
+            await notify(*args, **kwargs)
+
+        with mock.patch.object(
+            assignment_service, "notify", side_effect=check_coverage_before_notification
+        ) as notification:
+            await assignment_service.patch_async(
+                assignment_id,
+                {"assigned_to": {"user": self.users[1]["_id"], "state": "in_progress"}},
+            )
+
+        notification.assert_awaited_once()
+
+    async def test_initial_event_assignment_email_includes_event_metadata(self):
+        self.app.config["ASSIGNMENT_MAIL_ICAL_USE_EVENT_DATES"] = True
+        recipient_id = self.app.data.insert(
+            "users",
+            [
+                {
+                    "username": "event_email_recipient",
+                    "email": "event_recipient@example.com",
+                    "user_preferences": {"email:notification": {"enabled": True}},
+                }
+            ],
+        )[0]
+        contact_id = self.app.data.insert(
+            "contacts",
+            [{"first_name": "Event contact", "public": True, "contact_email": ["contact@example.com"]}],
+        )[0]
+        start = datetime(2032, 7, 3, 14, tzinfo=timezone.utc)
+        end = datetime(2032, 7, 3, 15, tzinfo=timezone.utc)
+        planning_service = UnifiedPlanningResource.get_service()
+        assignment_service = get_resource_service("assignments")
+        send_creation_notification = assignment_service._send_assignment_creation_notification
+
+        async def check_persisted_parent(assignment):
+            event = await planning_service.find_by_id_raw(assignment["planning_item"])
+            self.assertIsNotNone(event)
+            self.assertEqual(event["coverages"][0]["assigned_to"]["assignment_id"], assignment["_id"])
+            await send_creation_notification(assignment)
+
+        with (
+            self.app.mail.record_messages() as outbox,
+            mock.patch.object(
+                assignment_service, "_send_assignment_creation_notification", side_effect=check_persisted_parent
+            ) as creation_notification,
+            mock.patch(
+                "planning.assignments.assignments.PlanningNotifications.notify_assignment",
+                wraps=PlanningNotifications().notify_assignment,
+            ) as notification,
+        ):
+            await UnifiedPlanningResource.get_service().create(
+                [
+                    {
+                        "type": "event",
+                        "dates": {"start": start, "end": end},
+                        "location": [{"name": "Event venue"}],
+                        "event_contact_info": [contact_id],
+                        "coverages": [
+                            {
+                                "workflow_status": "active",
+                                "news_coverage_status": {
+                                    "qcode": "ncostat:int",
+                                    "name": "Coverage intended",
+                                    "label": "Planned",
+                                },
+                                "planning": {
+                                    "scheduled": datetime(2032, 7, 3, 16, tzinfo=timezone.utc),
+                                    "slugline": "event coverage",
+                                },
+                                "assigned_to": {"user": recipient_id, "desk": self.desks[0]["_id"]},
+                            }
+                        ],
+                    }
+                ]
+            )
+
+        self.assertEqual(len(outbox), 1)
+        self.assertEqual(outbox[0].recipients, "event_recipient@example.com")
+        attachment = next(outbox[0].iter_attachments())
+        calendar = Calendar.from_ical(attachment.get_payload(decode=True))
+        calendar_event = calendar.walk("VEVENT")[0]
+        self.assertEqual(calendar_event.decoded("DTSTART"), start)
+        self.assertEqual(calendar_event.decoded("DTEND"), end)
+        self.assertEqual(str(calendar_event["LOCATION"]), "Event venue")
+        notification.assert_awaited_once()
+        creation_notification.assert_awaited_once()
+        notification_data = notification.await_args.kwargs
+        self.assertEqual(notification_data["contacts"][0]["name"], "Event contact")
+        self.assertEqual(notification_data["event"]["dates"]["start"], start)
+        self.assertEqual(notification_data["event"]["dates"]["end"], end)
+
+    async def test_recurring_event_assignments_notify_after_each_parent_is_saved(self):
+        planning_service = UnifiedPlanningResource.get_service()
+        assignment_service = get_resource_service("assignments")
+        notify = assignment_service._send_assignment_creation_notification
+
+        async def check_persisted_parent(assignment):
+            event = await planning_service.find_by_id_raw(assignment["planning_item"])
+            self.assertIsNotNone(event)
+            self.assertEqual(event["coverages"][0]["assigned_to"]["assignment_id"], assignment["_id"])
+            await notify(assignment)
+
+        with mock.patch.object(
+            assignment_service, "_send_assignment_creation_notification", side_effect=check_persisted_parent
+        ) as creation_notification:
+            events = await planning_service.create(
+                [
+                    {
+                        "type": "event",
+                        "dates": {
+                            "start": "2032-07-03T14:00:00+0000",
+                            "end": "2032-07-03T15:00:00+0000",
+                            "tz": "UTC",
+                            "recurring_rule": {
+                                "frequency": "DAILY",
+                                "interval": 1,
+                                "count": 3,
+                                "end_repeat_mode": "count",
+                            },
+                        },
+                        "coverages": [
+                            {
+                                "workflow_status": "active",
+                                "news_coverage_status": {
+                                    "qcode": "ncostat:int",
+                                    "name": "Intended",
+                                    "label": "Planned",
+                                },
+                                "planning": {"scheduled": "2032-07-03T16:00:00+0000"},
+                                "assigned_to": {"desk": self.desks[0]["_id"]},
+                            }
+                        ],
+                    }
+                ]
+            )
+
+        self.assertEqual(len(events), 3)
+        self.assertEqual(creation_notification.await_count, 3)
+        self.assertEqual(
+            {call.args[0]["planning_item"] for call in creation_notification.await_args_list},
+            {event.id for event in events},
+        )

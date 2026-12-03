@@ -211,7 +211,8 @@ class AssignmentsService(AsyncBaseService):
 
     async def on_created_async(self, docs):
         for doc in docs:
-            await self._send_assignment_creation_notification(doc)
+            if not self._skip_planning_sync:
+                await self._send_assignment_creation_notification(doc)
             await self._update_planning_coverages_from_assignment(doc)
 
         await AssignmentsHistoryService().on_item_created(docs)
@@ -318,13 +319,14 @@ class AssignmentsService(AsyncBaseService):
         push_notification(event_name, **kwargs)
 
     async def on_updated_async(self, updates, original):
-        source = notification_source_ctx.get()
-        await self.notify("assignments:updated", updates, original, source=source)
         await self.send_assignment_notification(updates, original)
 
         assignment = deepcopy(original)
         assignment.update(updates)
         await self._update_planning_coverages_from_assignment(assignment)
+
+        source = notification_source_ctx.get()
+        await self.notify("assignments:updated", updates, original, source=source)
 
         # If Assignee details have changed, and the current request comes from an Assignment API endpoint
         # then re-publish the Planning item (So updated Assignment details are published to subscribers)
@@ -379,6 +381,7 @@ class AssignmentsService(AsyncBaseService):
         return rtn
 
     async def post_from_planning(self, docs):
+        """Create assignments; the parent save sends creation notifications after persisting coverages."""
         self._skip_planning_sync = True
         try:
             return await self.post_async(docs)
@@ -1112,7 +1115,7 @@ class AssignmentsService(AsyncBaseService):
         changed_fields = []
 
         for field in ["location", "event_contact_info", "files", "links"]:
-            if (updates.get(field) or []) != (original_event.get(field) or []):
+            if field in updates and (updates.get(field) or []) != (original_event.get(field) or []):
                 changed_fields.append(field)
 
         if not changed_fields:
@@ -1120,7 +1123,7 @@ class AssignmentsService(AsyncBaseService):
             # then there is no need to send notifications
             return
 
-        coverages = event.get("coverages") or []
+        coverages = list(event.get("coverages") or [])
         plannings = await get_related_planning_for_events([event[ID_FIELD]], RelatedEventLinkType.PRIMARY)
         async for planning in plannings:
             coverages.extend(planning.to_dict().get("coverages") or [])
@@ -1357,7 +1360,7 @@ class AssignmentsService(AsyncBaseService):
         # has been removed
         archive_item = await get_resource_service("archive").find_one_async(req=None, assignment_id=doc.get(ID_FIELD))
         if updated_planning:
-            planning_type = (updated_planning or {}).get("type")
+            planning_type = updated_planning.get("type") if update_planning else None
             planning_id = doc.get("planning_item")
             if not planning_type and planning_id:
                 planning_item = await UnifiedPlanningResource.get_service().find_by_id_raw(planning_id)
