@@ -49,7 +49,10 @@ def init_app(app):
 
     def disconnect_history_listeners(async_app):
         for signal, listener in history_listeners:
-            signal.disconnect(listener)
+            try:
+                signal.disconnect(listener)
+            except KeyError:
+                pass
 
     app.async_app.on_app_shutdown.connect(disconnect_history_listeners)
 
