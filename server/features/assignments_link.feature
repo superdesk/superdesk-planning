@@ -3,7 +3,7 @@ Feature: Assignment link
         Given "users"
         """
         [
-            {"_id": "507f191e810c19729de870eb", "name": "test user", "email": "test-user@example.com", "username": "test_user"},
+            {"_id": "507f191e810c19729de870eb", "name": "test user", "email": "test-user@example.com", "username": "assignment_test_user"},
             {"_id": "54fe3b8c10245412eac572bd", "name": "other user", "email": "other-user@example.com", "username": "other_test_user"}
         ]
         """
@@ -1039,10 +1039,6 @@ Feature: Assignment link
             "schema": {}
         }
         ]
-        """
-        And "desks"
-        """
-        [{"name": "Sports", "content_expiry": 60}]
         """
         When we post to "/archive" with success
         """
