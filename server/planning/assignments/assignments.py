@@ -91,6 +91,7 @@ planning_type = {"type": "string", "required": True}
 # planning_type = deepcopy(superdesk.Resource.rel("planning", type="string", required=True))
 # planning_type["mapping"] = not_analyzed
 notification_source_ctx: ContextVar[str | None] = ContextVar("assignment_notification_source", default=None)
+skip_planning_sync_ctx: ContextVar[bool] = ContextVar("skip_assignment_planning_sync", default=False)
 
 
 class AssignmentsService(AsyncBaseService):
@@ -98,10 +99,9 @@ class AssignmentsService(AsyncBaseService):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._skip_planning_sync: bool = False
 
     async def _update_planning_coverages_from_assignment(self, assignment: dict) -> None:
-        if self._skip_planning_sync:
+        if skip_planning_sync_ctx.get():
             # Avoid clashing with planning updates that already manage coverages
             return
 
@@ -211,7 +211,7 @@ class AssignmentsService(AsyncBaseService):
 
     async def on_created_async(self, docs):
         for doc in docs:
-            if not self._skip_planning_sync:
+            if not skip_planning_sync_ctx.get():
                 await self._send_assignment_creation_notification(doc)
             await self._update_planning_coverages_from_assignment(doc)
 
@@ -361,15 +361,16 @@ class AssignmentsService(AsyncBaseService):
         notification_source: str | None = None,
         **kwargs,
     ):
-        self._skip_planning_sync = skip_planning_sync
-        updates_to_apply = deepcopy(updates)
+        skip_planning_sync_token = skip_planning_sync_ctx.set(skip_planning_sync)
         notification_source_token = notification_source_ctx.set(notification_source)
         try:
+            updates_to_apply = deepcopy(updates)
             rtn = await super().system_update_async(id, updates_to_apply, original, **kwargs)
             if self.is_assignment_being_activated(updates, original):
                 doc = deepcopy(original)
                 doc.update(updates)
-                await self._send_assignment_creation_notification(doc)
+                if not skip_planning_sync_ctx.get():
+                    await self._send_assignment_creation_notification(doc)
                 await AssignmentsHistoryService().on_item_add_to_workflow(updates, original)
             elif (
                 original.get(LOCK_ACTION) != "content_edit"
@@ -380,16 +381,16 @@ class AssignmentsService(AsyncBaseService):
                 await app.on_updated_assignments.call_async(updates, original)
         finally:
             notification_source_ctx.reset(notification_source_token)
-            self._skip_planning_sync = False
+            skip_planning_sync_ctx.reset(skip_planning_sync_token)
         return rtn
 
     async def post_from_planning(self, docs):
         """Create assignments; the parent save sends creation notifications after persisting coverages."""
-        self._skip_planning_sync = True
+        skip_planning_sync_token = skip_planning_sync_ctx.set(True)
         try:
             return await self.post_async(docs)
         finally:
-            self._skip_planning_sync = False
+            skip_planning_sync_ctx.reset(skip_planning_sync_token)
 
     def is_assignment_modified(self, updates, original):
         """Checks whether the assignment is modified or not"""

@@ -1,8 +1,11 @@
+import asyncio
 from datetime import datetime, timezone
 from unittest import mock
 
 from planning.tests import TestCase
+from planning.history.assignments import AssignmentsHistoryService
 from superdesk import get_resource_service
+from superdesk.eve_async.service import AsyncBaseService
 from superdesk.flask import g
 from bson import ObjectId
 from planning.types.unified import UnifiedPlanningResource
@@ -86,6 +89,95 @@ class AssignmentsTestCase(TestCase):
 
         g.user = self.users[0]
         g.auth = self.auth[0]
+
+    async def test_planning_notification_suppression_is_task_local(self):
+        assignment_service = get_resource_service("assignments")
+        post_started = asyncio.Event()
+        continue_post = asyncio.Event()
+        parent_assignment = {"_id": "parent-assignment"}
+        unrelated_assignment = {"_id": "unrelated-assignment"}
+
+        async def post_assignments(docs):
+            post_started.set()
+            await continue_post.wait()
+            await assignment_service.on_created_async([parent_assignment])
+            return []
+
+        with (
+            mock.patch.object(assignment_service, "post_async", side_effect=post_assignments),
+            mock.patch.object(
+                assignment_service, "_send_assignment_creation_notification", new_callable=mock.AsyncMock
+            ) as send_creation_notification,
+            mock.patch.object(assignment_service, "_update_planning_coverages_from_assignment", new_callable=mock.AsyncMock),
+            mock.patch.object(AssignmentsHistoryService, "on_item_created", new_callable=mock.AsyncMock),
+        ):
+            post_task = asyncio.create_task(assignment_service.post_from_planning([]))
+            try:
+                await post_started.wait()
+                await assignment_service.on_created_async([unrelated_assignment])
+                send_creation_notification.assert_awaited_once_with(unrelated_assignment)
+            finally:
+                continue_post.set()
+                await post_task
+
+            send_creation_notification.assert_awaited_once_with(unrelated_assignment)
+
+    async def test_system_update_does_not_clear_parent_notification_suppression(self):
+        assignment_service = get_resource_service("assignments")
+        post_started = asyncio.Event()
+        continue_post = asyncio.Event()
+        parent_assignment = {"_id": "parent-assignment"}
+
+        async def post_assignments(docs):
+            post_started.set()
+            await continue_post.wait()
+            await assignment_service.on_created_async([parent_assignment])
+            return []
+
+        with (
+            mock.patch.object(assignment_service, "post_async", side_effect=post_assignments),
+            mock.patch.object(
+                assignment_service, "_send_assignment_creation_notification", new_callable=mock.AsyncMock
+            ) as send_creation_notification,
+            mock.patch.object(assignment_service, "_update_planning_coverages_from_assignment", new_callable=mock.AsyncMock),
+            mock.patch.object(AssignmentsHistoryService, "on_item_created", new_callable=mock.AsyncMock),
+            mock.patch.object(AsyncBaseService, "system_update_async", new_callable=mock.AsyncMock, return_value={}),
+        ):
+            post_task = asyncio.create_task(assignment_service.post_from_planning([]))
+            try:
+                await post_started.wait()
+                await assignment_service.system_update_async("assignment-id", {}, {}, skip_planning_sync=False)
+            finally:
+                continue_post.set()
+                await post_task
+
+            send_creation_notification.assert_not_awaited()
+
+    async def test_system_update_suppresses_activation_notification_when_parent_owns_sync(self):
+        assignment_service = get_resource_service("assignments")
+        updates = {"assigned_to": {"state": "assigned"}}
+        original = {"assigned_to": {"state": "draft"}}
+
+        with (
+            mock.patch.object(
+                assignment_service, "_send_assignment_creation_notification", new_callable=mock.AsyncMock
+            ) as send_creation_notification,
+            mock.patch.object(
+                AssignmentsHistoryService, "on_item_add_to_workflow", new_callable=mock.AsyncMock
+            ) as add_to_workflow,
+            mock.patch.object(AsyncBaseService, "system_update_async", new_callable=mock.AsyncMock, return_value={}),
+        ):
+            await assignment_service.system_update_async(
+                "assignment-id", updates, original, skip_planning_sync=True
+            )
+            send_creation_notification.assert_not_awaited()
+            add_to_workflow.assert_awaited_once_with(updates, original)
+
+            await assignment_service.system_update_async(
+                "assignment-id", updates, original, skip_planning_sync=False
+            )
+            send_creation_notification.assert_awaited_once_with({**original, **updates})
+            self.assertEqual(add_to_workflow.await_count, 2)
 
     async def test_delivery_record_deleted(self):
         delivery_service = get_resource_service("delivery")
