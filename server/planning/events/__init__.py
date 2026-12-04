@@ -44,17 +44,7 @@ def init_app(app):
         (signals.event_reschedule, events_history_service.on_reschedule),
         (signals.event_rescheduled, events_history_service.on_reschedule),
     )
-    for signal, listener in history_listeners:
-        signal.connect(listener)
-
-    def disconnect_history_listeners(async_app):
-        for signal, listener in history_listeners:
-            try:
-                signal.disconnect(listener)
-            except KeyError:
-                pass
-
-    app.async_app.on_app_shutdown.connect(disconnect_history_listeners)
+    signals.connect_app_listeners(app.async_app, history_listeners)
 
     app.on_deleted_item_events += events_history_service.on_item_deleted
     app.on_updated_events_reschedule += events_history_service.on_reschedule
