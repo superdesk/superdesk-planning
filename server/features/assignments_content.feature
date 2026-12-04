@@ -3,7 +3,7 @@ Feature: Assignment content
         Given "users"
         """
         [
-            {"_id": "507f191e810c19729de870eb", "name": "test user", "email": "test-user@example.com", "username": "test_user"}
+            {"_id": "507f191e810c19729de870eb", "name": "test user", "email": "test-user@example.com", "username": "assignment_test_user"}
         ]
         """
         Given "content_types"

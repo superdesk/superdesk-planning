@@ -136,13 +136,11 @@ Feature: Export planning items with default template
             }
         }]
         """
-        Given "desks"
+        When we patch "/desks/#desks._id#"
         """
-        [{
-            "name": "sports",
-            "default_content_template": "#content_templates._id#"
-        }]
+        {"default_content_template": "#content_templates._id#"}
         """
+        Then we get OK response
         Given "planning_export_templates"
         """
         [{
@@ -231,13 +229,11 @@ Feature: Export planning items with default template
             }
         }]
         """
-        Given "desks"
+        When we patch "/desks/#desks._id#"
         """
-        [{
-            "name": "sports",
-            "default_content_template": "#content_templates._id#"
-        }]
+        {"default_content_template": "#content_templates._id#"}
         """
+        Then we get OK response
         Given "planning_export_templates"
         """
         [{
