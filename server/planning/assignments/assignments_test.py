@@ -108,7 +108,9 @@ class AssignmentsTestCase(TestCase):
             mock.patch.object(
                 assignment_service, "_send_assignment_creation_notification", new_callable=mock.AsyncMock
             ) as send_creation_notification,
-            mock.patch.object(assignment_service, "_update_planning_coverages_from_assignment", new_callable=mock.AsyncMock),
+            mock.patch.object(
+                assignment_service, "_update_planning_coverages_from_assignment", new_callable=mock.AsyncMock
+            ),
             mock.patch.object(AssignmentsHistoryService, "on_item_created", new_callable=mock.AsyncMock),
         ):
             post_task = asyncio.create_task(assignment_service.post_from_planning([]))
@@ -139,7 +141,9 @@ class AssignmentsTestCase(TestCase):
             mock.patch.object(
                 assignment_service, "_send_assignment_creation_notification", new_callable=mock.AsyncMock
             ) as send_creation_notification,
-            mock.patch.object(assignment_service, "_update_planning_coverages_from_assignment", new_callable=mock.AsyncMock),
+            mock.patch.object(
+                assignment_service, "_update_planning_coverages_from_assignment", new_callable=mock.AsyncMock
+            ),
             mock.patch.object(AssignmentsHistoryService, "on_item_created", new_callable=mock.AsyncMock),
             mock.patch.object(AsyncBaseService, "system_update_async", new_callable=mock.AsyncMock, return_value={}),
         ):
@@ -167,15 +171,11 @@ class AssignmentsTestCase(TestCase):
             ) as add_to_workflow,
             mock.patch.object(AsyncBaseService, "system_update_async", new_callable=mock.AsyncMock, return_value={}),
         ):
-            await assignment_service.system_update_async(
-                "assignment-id", updates, original, skip_planning_sync=True
-            )
+            await assignment_service.system_update_async("assignment-id", updates, original, skip_planning_sync=True)
             send_creation_notification.assert_not_awaited()
             add_to_workflow.assert_awaited_once_with(updates, original)
 
-            await assignment_service.system_update_async(
-                "assignment-id", updates, original, skip_planning_sync=False
-            )
+            await assignment_service.system_update_async("assignment-id", updates, original, skip_planning_sync=False)
             send_creation_notification.assert_awaited_once_with({**original, **updates})
             self.assertEqual(add_to_workflow.await_count, 2)
 
