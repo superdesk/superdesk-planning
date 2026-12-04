@@ -2,6 +2,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
 import {get, cloneDeep, isEmpty} from 'lodash';
+import {Alert} from 'superdesk-ui-framework/react';
 
 import {IEventItem} from '../../../interfaces';
 
@@ -114,14 +115,14 @@ export class PostponeEventComponent extends React.Component {
                 />
 
                 {numPlannings > 0 && (
-                    <div className="sd-alert sd-alert--hollow sd-alert--alert sd-alert--flex-direction">
+                    <Alert style="hollow" type="alert" margin="none" className="sd-alert--flex-direction">
                         <strong>{gettext('This will also postpone the following planning items')}</strong>
                         <RelatedPlannings
                             plannings={original._plannings}
                             openPlanningItem={false}
                             short={true}
                         />
-                    </div>
+                    </Alert>
                 )}
 
                 <Row>

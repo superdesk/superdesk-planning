@@ -32,12 +32,11 @@ time.Datetime {
 
 .select__meta-terms {
     .sd-line-input__input {
-        background-color: var(--color-input-bg);
+        background-color: var(--input-color-bg-default);
     }
 
     &.sd-line-input--invalid {
         .sd-line-input__input {
-            background-color: rgba(228, 27, 37, 0.075);
             border-color: $red !important;
         }
     }
@@ -45,7 +44,7 @@ time.Datetime {
 
 .date-time-input__row {
     .sd-line-input__input {
-        background-color: var(--color-input-bg) !important;
+        background-color: var(--input-color-bg-default) !important;
         height: 3.2rem !important;
         padding: 0 0.8rem !important;
     }
@@ -53,7 +52,7 @@ time.Datetime {
 
 .addgeolookup2 {
     .sd-line-input__input {
-        background-color: var(--color-input-bg) !important;
+        background-color: var(--input-color-bg-default) !important;
         height: 3.2rem !important;
         padding-left: 0.8rem !important;
     }
@@ -73,7 +72,7 @@ time.Datetime {
         }
 
         .icn-mix__sub-icn {
-            color: var(--color-text-lighter);
+            color: var(--color-text-subdued);
         }
     }
 }
@@ -93,7 +92,7 @@ time.Datetime {
         li {
             cursor: not-allowed !important;
             &:hover {
-                color: var(--color-text);
+                color: var(--color-text-default);
                 //background-color: rgba(0,0,0,0.05);
             }
         }
@@ -112,17 +111,17 @@ time.Datetime {
 
 // .sd-collapse-box--autoFocus {
 //     &:focus {
-//         outline: 1px solid var(--sd-colour-interactive);
+//         outline: 1px solid var(--color-interactive-default);
 
 //     }
 // }
 
 .sd-collapse-box {
     &:focus-visible {
-        outline: 1px solid var(--sd-colour-interactive);
+        outline: 1px solid var(--color-interactive-default);
     }
     &:focus {
-        outline: 1px solid var(--sd-colour-interactive) !important;
+        outline: 1px solid var(--color-interactive-default) !important;
         background-color: transparent !important;
     }
 }
@@ -182,7 +181,7 @@ time.Datetime {
         grid-column: 1/2;
         grid-row: 1/2;
         overflow-y: auto;
-        background-color: var(--sd-colour-quickbar-menu);
+        background-color: var(--quickbar-menu-color-bg);
         padding-top: 1.6rem !important;
     }
 
@@ -225,25 +224,25 @@ time.Datetime {
 }
 
 textarea.sd-line-input__input {
-    background-color: var(--color-input-bg) !important;
+    background-color: var(--input-color-bg-default) !important;
     padding: 0.8rem !important;
 
     &:focus {
-        background-color: var(--color-input-bg--focus) !important;
+        background-color: var(--input-color-bg-focus) !important;
     }
 }
 
 // Make dropdown-toggle/search button/checkboxes visibly focusable
 .dropdown-toggle:focus {
-    box-shadow: 0 0 0 3px rgba(94, 169, 200, 0.30);
+    box-shadow: 0 0 0 3px var(--color-shadow-focus);
 }
 
 .sd-searchbar__search-btn:focus {
-    box-shadow: 0 0 0 3px rgba(94, 169, 200, 0.70);
+    box-shadow: 0 0 0 3px var(--color-interactive-default);
 }
 
 .sd-check__wrapper:focus {
-    box-shadow: 0 0 0 3px rgba(94, 169, 200, 0.30);
+    box-shadow: 0 0 0 3px var(--color-shadow-focus);
 }
 
 // nested list item view
@@ -255,23 +254,15 @@ textarea.sd-line-input__input {
     .sd-list-item--element-grow {
         display: flex;
         align-items: center;
-        gap: $sd-base-increment;
+        gap: var(--gap-1);
     }
 }
 
 .modal__body {
     .sd-column-box__slide-in-column {
-        background-color: var(--sd-colour-panel-bg--000);
+        background-color: var(--color-surface-base);
         .sd-column-box__slide-in-column-inner {
-            background-color: var(--sd-colour-panel-bg--000);
+            background-color: var(--color-surface-base);
         }
     }
-}
-
-.subnav--dark-blue-grey {
-    --color-text: hsla(214, 13%, 96%, 1);
-    --color-text-light: hsla(214, 13%, 76%, 1);
-    --color-text-lighter: hsla(214, 13%, 56%, 1);
-    --sd-colour-btn-txt-neutral: hsla(214, 13%, 96%, 1);
-    --color-icon-default: hsla(214, 13%, 64%, 1);
 }

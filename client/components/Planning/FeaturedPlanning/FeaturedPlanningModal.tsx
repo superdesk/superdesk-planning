@@ -18,6 +18,7 @@ import {FeaturedPlanningListGroup} from './FeaturedPlanningListGroup';
 import {FeaturedPlanningList} from './FeaturedPlanningList';
 
 import './style.scss';
+import Icon from '../../UI/Icon';
 
 interface IProps {
     inUse: boolean;
@@ -140,7 +141,7 @@ export class FeaturedPlanningModalComponent extends React.Component<IProps> {
                         aria-label={gettext('Close')}
                         onClick={this.props.closeFeaturedStoriesModal}
                     >
-                        <i className="icon-close-small" />
+                        <Icon icon="icon-close-small" />
                     </a>
                 </Modal.Header>
                 <Modal.Body

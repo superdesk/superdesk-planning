@@ -3,6 +3,7 @@ import {IVocabularyItem} from 'superdesk-api';
 import {IAssignmentItem} from '../../../interfaces';
 import {extensionBridge} from '../extension_bridge';
 import {superdesk} from '../superdesk';
+import {Icon} from 'superdesk-ui-framework/react';
 
 const {ListItem, ListItemColumn, ListItemRow} = superdesk.components;
 const {getClass} = superdesk.utilities.CSS;
@@ -30,7 +31,9 @@ export class AssignmentsOverviewListItem extends React.PureComponent<IProps> {
             >
                 <ListItem fullWidth>
                     <ListItemColumn>
-                        <i className={className} title={tooltip} />
+                        <span className="d-contents" title={tooltip}>
+                            <Icon name={className} ariaHidden />
+                        </span>
                     </ListItemColumn>
 
                     <ListItemColumn title={assignment.planning.slugline} noBorder ellipsisAndGrow>

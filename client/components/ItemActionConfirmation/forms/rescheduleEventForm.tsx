@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
 import {get, isEqual, cloneDeep, omit, isEmpty} from 'lodash';
 import moment from 'moment';
+import {Alert} from 'superdesk-ui-framework/react';
 
 import {appConfig} from 'appConfig';
 import {IEventItem} from '../../../interfaces';
@@ -214,24 +215,21 @@ export class RescheduleEventComponent extends React.Component {
                 />
 
                 {numPlannings > 0 && (
-                    <div>
-                        <div className="sd-alert sd-alert--hollow sd-alert--alert sd-alert--flex-direction">
-                            <strong>{gettext('This will mark as rescheduled the following planning items')}</strong>
-                            <RelatedPlannings
-                                plannings={original._plannings}
-                                openPlanningItem={false}
-                                short={true}
-                            />
-                        </div>
-                    </div>
+                    <Alert style="hollow" type="alert" margin="none" size="small">
+                        <strong>{gettext('This will mark as rescheduled the following planning items')}</strong>
+                        <RelatedPlannings
+                            plannings={original._plannings}
+                            openPlanningItem={false}
+                            short={true}
+                        />
+                    </Alert>
                 )}
 
                 {this.state.multiDayChanged && (
-                    <div className="sd-alert sd-alert--hollow sd-alert--alert sd-alert--flex-direction">
+                    <Alert style="hollow" type="alert" margin="none" size="small">
                         <strong>{gettext(
                             'Event will be changed to a multi-day event!'
                         )}</strong>
-                        <br />
                         {gettext('from {{from}} to {{to}}', {
                             from: getDateTimeString(
                                 this.state.diff.dates.start,
@@ -250,22 +248,22 @@ export class RescheduleEventComponent extends React.Component {
                                 timeZone
                             ),
                         })}
-                    </div>
+                    </Alert>
                 )}
 
                 {afterUntil && (
-                    <div className="sd-alert sd-alert--hollow sd-alert--orange2 sd-alert--flex-direction">
+                    <Alert style="hollow" type="warning" margin="none" size="small">
                         <strong>{gettext(
                             'This Event is scheduled to occur after the end date of its recurring cycle!'
                         )}</strong>
-                    </div>
+                    </Alert>
                 )}
 
                 {timeUtils.isEventInDifferentTimeZone(original) && eventUtils.isEventInUse(original) && (
-                    <div className="sd-alert sd-alert--hollow sd-alert--orange2 sd-alert--flex-direction">
+                    <Alert style="hollow" type="warning" margin="none" size="small">
                         <strong>{gettext('This will create the new event in the remote ({{timeZone}}) timezone',
                             {timeZone})}</strong>
-                    </div>
+                    </Alert>
                 )}
 
                 <Field

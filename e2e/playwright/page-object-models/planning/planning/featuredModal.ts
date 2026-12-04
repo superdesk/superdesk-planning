@@ -48,11 +48,11 @@ export class FeaturedModal extends Modal {
                 continue;
             }
 
-            await expect(this.getList(name).locator('li')).toHaveCount(list.length);
+            await expect(this.getListItems(name)).toHaveCount(list.length);
 
             for (let index = 0; index < list.length; index++) {
                 await expect(
-                    this.getList(name).locator('li')
+                    this.getListItems(name)
                         .nth(index)
                 ).toContainText(list[index]);
             }
@@ -61,9 +61,7 @@ export class FeaturedModal extends Modal {
 
     async expectListItemHighlighted(listName: keyof IExpectListEntries, index: number): Promise<void> {
         await expect(
-            this.getList(listName)
-                .locator('li')
-                .nth(index)
+            this.getListItems(listName).nth(index)
         ).toHaveClass(/sd-list-item--selected/);
     }
 
@@ -71,9 +69,12 @@ export class FeaturedModal extends Modal {
         return this.element.getByTestId(`list-${name}`);
     }
 
+    getListItems(name: keyof IExpectListEntries): Locator {
+        return this.getList(name).getByTestId('featured-planning-item');
+    }
+
     async addItemToSelected(index: number): Promise<void> {
-        await this.getList('available')
-            .locator('li')
+        await this.getListItems('available')
             .nth(index)
             .getByRole('button', {name: 'Add to Feature Stories', exact: true})
             .click();

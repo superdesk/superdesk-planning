@@ -17,14 +17,14 @@ import {eventProfile} from '../../../selectors/forms';
 
 import {StateLabel} from '../..';
 import {ItemIcon} from '../../index';
-import {ToggleBox, CollapseBox} from '../../UI';
+import {CollapseBox} from '../../UI';
 import {Column, Item, Row} from '../../UI/List';
 import {Row as PreviewRow} from '../../UI/Preview';
 import {FileInput, LinkInput} from '../../UI/Form';
 import {Location} from '../../Location';
 import {previewGroupToProfile, renderGroupedFieldsForPanel} from '../../fields';
 import {RelatedEventListItem} from './RelatedEventListItem';
-import {IconButton, Spacer} from 'superdesk-ui-framework/react';
+import {Badge, IconButton, Spacer, ToggleBox} from 'superdesk-ui-framework/react';
 import {superdeskApi} from '../../../superdeskApi';
 
 interface IProps {
@@ -211,10 +211,12 @@ class EventMetadataComponent extends React.PureComponent<IProps> {
                 )}
 
                 <ToggleBox
+                    variant="simple"
                     title={gettext('Attached Files')}
-                    badgeValue={get(event, 'files.length', 0) > 0 ? event.files.length : null}
+                    circledChevron={true}
+                    margin="small"
+                    badge={event.files?.length > 0 ? <Badge text={String(event.files.length)} type="light" /> : null}
                     scrollInView={scrollInView}
-                    isOpen={false}
                 >
                     {get(event, 'files.length') > 0 ?
                         (
@@ -236,10 +238,12 @@ class EventMetadataComponent extends React.PureComponent<IProps> {
                     }
                 </ToggleBox>
                 <ToggleBox
+                    variant="simple"
                     title={gettext('External Links')}
-                    badgeValue={get(event, 'links.length', 0) > 0 ? event.links.length : null}
+                    circledChevron={true}
+                    margin="small"
+                    badge={event.links?.length > 0 ? <Badge text={String(event.links.length)} type="light" /> : null}
                     scrollInView={scrollInView}
-                    isOpen={false}
                 >
                     {get(event, 'links.length') > 0 ? (
                         <ul>

@@ -59,3 +59,29 @@ export class TreeSelect extends Input {
         await clickAll(this.parent, `${this.selector} [data-test-id="item"] [data-test-id="remove"]`);
     }
 }
+
+export class SingleTreeSelect extends TreeSelect {
+    get container(): Locator {
+        return this.element.locator('.sd-input');
+    }
+
+    async expectRequired(): Promise<void> {
+        await expect(this.container).toHaveClass(/--required\b/);
+    }
+
+    async expectError(message: string): Promise<void> {
+        await expect(this.container).toHaveClass(/--invalid\b/);
+        await expect(this.element.locator('.sd-input__message')).toHaveText(message);
+    }
+
+    async expectNoError(): Promise<void> {
+        await expect(this.container).not.toHaveClass(/--invalid\b/);
+        await expect(this.element.locator('.sd-input__message')).toHaveCount(0);
+    }
+
+    // The framework hides the clear button on required fields, but clicking the selected value still clears it
+    async clear(): Promise<void> {
+        await this.element.locator('.tags-input__single-item').dispatchEvent('click');
+        await expect(this.element.getByTestId('item')).toHaveCount(0);
+    }
+}

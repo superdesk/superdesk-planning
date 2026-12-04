@@ -29,10 +29,10 @@ export const PriorityBadge: FunctionComponent<{priority: number | string}> = ({p
                     alignItems: 'center',
                     height: '1.2em',
                     minWidth: '1.2em',
-                    paddingInline: 'var(--space--0-5)',
+                    paddingInline: 'var(--space-0-5)',
                     background: backgroundColor,
                     color: getTextColor(backgroundColor),
-                    borderRadius: 'var(--b-radius--x-small)',
+                    borderRadius: 'var(--radius-xs)',
                 }}
             >
                 {label}

@@ -4,7 +4,7 @@ import {get} from 'lodash';
 import {IListFieldProps} from '../../../interfaces';
 import {superdeskApi} from '../../../superdeskApi';
 
-import {ToggleBox} from '../../UI';
+import {Badge, ToggleBox} from 'superdesk-ui-framework/react';
 import {LinkInput} from '../../UI/Form';
 
 interface IProps extends IListFieldProps {
@@ -33,10 +33,12 @@ export const PreviewFieldLinks: React.FunctionComponent<IProps> = (props) => {
 
     return (
         <ToggleBox
-            testId={props.testId}
+            variant="simple"
+            data-test-id={props.testId}
             title={gettext('External Links')}
-            isOpen={false}
-            badgeValue={links.length > 0 ? links.length : null}
+            circledChevron={true}
+            margin="small"
+            badge={links.length > 0 ? <Badge text={String(links.length)} type="light" /> : null}
         >
             {linkList}
         </ToggleBox>

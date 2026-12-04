@@ -10,7 +10,7 @@ import {ITEM_TYPE} from '../../constants';
 import * as selectors from '../../selectors';
 import * as actions from '../../actions';
 
-import {ButtonGroup, Dropdown, NavButton, SubNav, Switch} from 'superdesk-ui-framework/react';
+import {ButtonGroup, Dropdown, NavButton, SubNav, Switch, IconV2} from 'superdesk-ui-framework/react';
 import {ArchiveItem} from '../../components/Archive';
 import {MultiSelectActions} from '../../components';
 import {Button, SearchBox} from '../../components/UI';
@@ -55,8 +55,8 @@ const mapDispatchToProps = (dispatch) => ({
 });
 
 const iconByViewType: {[key in IMainViewType]: string} = {
-    list: 'list-view',
-    'list-compact': 'unordered-list',
+    list: 'layout-list',
+    'list-compact': 'list',
 };
 
 export class PlanningSubNavComponent extends React.PureComponent<IProps> {
@@ -114,7 +114,7 @@ export class PlanningSubNavComponent extends React.PureComponent<IProps> {
                         hideOpenCoverageAction={this.props.hideOpenCoverageAction}
                     />
                 )}
-                <SubNav>
+                <SubNav boxed={true} color="default" className="my-0">
                     <MultiSelectActions />
                     <SearchBox
                         label={gettext('Search planning')}
@@ -138,7 +138,7 @@ export class PlanningSubNavComponent extends React.PureComponent<IProps> {
                         privileges={this.props.privileges}
                     />
                 </SubNav>
-                <SubNav>
+                <SubNav boxed={true} color="faded" className="my-0">
                     <ButtonGroup align="inline">
                         <NavButton
                             icon="filter-large"
@@ -169,7 +169,7 @@ export class PlanningSubNavComponent extends React.PureComponent<IProps> {
                             viewOptions.length > 1 && (
                                 <Dropdown items={viewOptions}>
                                     <button className="sd-navbtn" aria-label={gettext('Change view')}>
-                                        <i className={'icon-' + iconByViewType[viewType]} />
+                                        <IconV2 name={iconByViewType[viewType]} size="small-medium" />
                                     </button>
                                 </Dropdown>
                             )

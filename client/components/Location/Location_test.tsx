@@ -64,7 +64,7 @@ describe('<Location />', () => {
         );
 
         expect(wrapper.text()).toBe(name + address);
-        expect(wrapper.find('i').html()).toBe('<i class="icon-map-marker icon--gray"></i>');
+        expect(wrapper.find('svg.icon-map-marker').length).toBe(1);
         expect(wrapper.find('div.sd-line-input__input--address').text()).toBe(address);
     });
 
@@ -81,7 +81,7 @@ describe('<Location />', () => {
         );
 
         expect(wrapper.text()).toBe(name + address);
-        expect(wrapper.find('i').html()).toBe('<i class="icon-map-marker icon--gray"></i>');
+        expect(wrapper.find('svg.icon-map-marker').length).toBe(1);
         expect(wrapper.find('div.sd-line-input__input--address').text()).toBe(address);
         expect(wrapper.find('a').prop('title')).toBe('Show on map');
         expect(wrapper.find('a').prop('href')).toBe('http://www.google.com/?q=location_name location_address');

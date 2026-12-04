@@ -1,4 +1,3 @@
-export {SubNav} from './SubNav';
 export {StretchBar} from './StretchBar';
 export {Dropdown, IDropdownItem} from './Dropdown';
 export {Spacer} from './Spacer';

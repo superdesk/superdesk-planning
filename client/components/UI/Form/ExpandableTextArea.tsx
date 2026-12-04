@@ -4,6 +4,7 @@ import classNames from 'classnames';
 import {get, debounce} from 'lodash';
 
 import './style.scss';
+import Icon from '../Icon';
 
 export class ExpandableTextArea extends React.Component {
     constructor(props) {
@@ -190,9 +191,9 @@ export class ExpandableTextArea extends React.Component {
                     >
                         <button onClick={this.toggleExpanded}>
                             {this.state.expanded ? (
-                                <i className="icon-chevron-up-thin" />
+                                <Icon icon="icon-chevron-up-thin" />
                             ) : (
-                                <i className="icon-chevron-down-thin" />
+                                <Icon icon="icon-chevron-down-thin" />
                             )}
                         </button>
                     </div>

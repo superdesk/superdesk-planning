@@ -34,14 +34,6 @@
         max-width: none;
         min-width: 15rem;
     }
-
-    .sd-line-input__time-input--max-with {
-        max-width: 30%;
-    }
-
-    .sd-line-input__time-input-remote--max-with {
-        max-width: 50%;
-    }
 }
 
 .update-assignment {
@@ -50,8 +42,11 @@
     }
 }
 
+// Stacks the content of Alerts that have a heading followed by details
 .sd-alert {
-    &--flex-direction {
+    &--flex-direction .sd-alert__content {
         flex-direction: column;
+        align-items: stretch;
+        gap: var(--gap-2);
     }
 }

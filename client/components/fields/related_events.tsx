@@ -3,6 +3,7 @@ import {IFieldsProps} from '../../interfaces';
 import {superdeskApi} from '../../superdeskApi';
 import {Spacer} from 'superdesk-ui-framework/react';
 import {isPlanning} from '../../utils';
+import Icon from '../UI/Icon';
 
 export const related_events: React.ComponentType<IFieldsProps> = ({item, fieldsProps}) => {
     const {gettextPlural} = superdeskApi.localization;
@@ -31,7 +32,7 @@ export const related_events: React.ComponentType<IFieldsProps> = ({item, fieldsP
         >
             <Spacer h gap="4" alignItems="center" noWrap>
                 <span>
-                    <i className="icon-event" style={{display: 'block'}} />
+                    <Icon icon="icon-event" className="d-block" />
                 </span>
 
                 <span>

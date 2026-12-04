@@ -46,7 +46,7 @@ export const FiltersBar = ({
     const {gettext} = superdeskApi.localization;
 
     return (
-        <SubNav>
+        <SubNav boxed={true} color="faded" className="my-0">
             <ButtonGroup align="inline">
                 <NavButton
                     icon="filter-large"

@@ -2,11 +2,11 @@
 .editor-bookmarks {
     flex-grow: 1;
     .editor-bookmark.active {
-        background-color: var(--color-input-bg--focus);
-        border-right: 2px solid var(--sd-colour-interactive);
+        background-color: var(--input-color-bg-focus);
+        border-right: 2px solid var(--color-interactive-default);
     }
     .related-plannings .planning-item {
-        background-color: var(--sd-colour-panel-bg--100);
+        background-color: var(--color-surface-muted);
         border-radius: 0;
     }
 
@@ -16,9 +16,12 @@
         align-items: flex-start;
 
         &.active {
-            background-color: var(--color-input-bg--focus);
-            border-right: 4px solid var(--sd-colour-interactive);
-            color: var(--sd-colour-interactive);
+            background-color: var(--input-color-bg-focus);
+            border-right: 4px solid var(--color-interactive-default);
+            color: var(--color-interactive-default);
         }
+    }
+    .sd-navbtn {
+        border-radius: 0;
     }
 }

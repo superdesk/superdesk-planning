@@ -1,6 +1,7 @@
 import React from 'react';
 import classNames from 'classnames';
 import Label from './Label';
+import Icon from '../Icon';
 
 interface IProps {
     text: string;
@@ -29,7 +30,7 @@ const Header = ({text, onClose, children, className, noBorder, noPadding, center
             <Label text={text} centerText={centerText}>
                 {onClose && (
                     <button className="popup__menu-close" onClick={onClose}>
-                        <i className="icon-close-small" />
+                        <Icon icon="icon-close-small" />
                     </button>
                 )}
             </Label>

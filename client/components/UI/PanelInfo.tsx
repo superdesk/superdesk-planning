@@ -1,5 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
+import {IconV2} from 'superdesk-ui-framework/react';
 
 /**
  * @ngdoc react
@@ -9,8 +10,8 @@ import PropTypes from 'prop-types';
 const PanelInfo = ({heading, description, showIcon}) => (
     <div className="panel-info">
         {showIcon && (
-            <div className="panel-info__icon">
-                <i className="big-icon--comments" />
+            <div className="panel-info__icon text-color-subdued">
+                <IconV2 name="calendar-off" size="x-large" />
             </div>
         )}
         {heading &&

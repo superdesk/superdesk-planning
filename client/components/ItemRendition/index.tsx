@@ -4,13 +4,14 @@ import {connect} from 'react-redux';
 import {get} from 'lodash';
 
 import * as actions from '../../actions';
+import Icon from '../UI/Icon';
 
 export const ItemRenditionComponent = ({previewImage, item, rendition}) => (
     <a onClick={previewImage.bind(null, item)}>
         <figure className="media preview-overlay-on">
             <img src={get(item, `renditions.${rendition}.href`)} />
             <div className="preview-overlay">
-                <i className="icon-fullscreen" />
+                <Icon icon="icon-fullscreen" />
             </div>
         </figure>
     </a>

@@ -1525,7 +1525,7 @@ function getCoverageIcon(
 
 function getCoverageIconColor(item: IPlanningCoverageItem): string | undefined {
     if (item.workflow_status === 'cancelled') {
-        return 'var(--sd-colour-state--canceled)';
+        return 'var(--color-text-subdued)';
     }
 
     if (item.assigned_to == null) {
@@ -1534,17 +1534,17 @@ function getCoverageIconColor(item: IPlanningCoverageItem): string | undefined {
 
     switch (getItemWorkflowState(item.assigned_to)) {
     case ASSIGNMENTS.WORKFLOW_STATE.ASSIGNED:
-        return 'var(--sd-colour-state--in-workflow)';
+        return 'var(--color-interactive-highlight)';
     case ASSIGNMENTS.WORKFLOW_STATE.IN_PROGRESS:
-        return 'var(--sd-colour-state--in-progress)';
+        return 'var(--color-warning-default)';
     case ASSIGNMENTS.WORKFLOW_STATE.COMPLETED:
-        return 'var(--sd-colour-state--completed)';
+        return 'var(--color-success-default)';
     }
 
     if (item.assigned_to?.user != null || item.assigned_to?.desk != null) {
-        return 'var(--sd-colour-state--assigned)';
+        return 'var(--color-text-subdued)';
     } else {
-        return 'var(--sd-colour-state--unassigned)';
+        return 'var(--color-text-subdued)';
     }
 }
 
@@ -1576,9 +1576,9 @@ function getNewsCoverageStatusDotColor(coverage: DeepPartial<IPlanningCoverageIt
 
     switch (coverage.news_coverage_status.qcode) {
     case 'ncostat:notdec':
-        return 'var(--sd-colour-coverage-state--on-merit)';
+        return 'var(--color-warning-default)';
     case 'ncostat:notint':
-        return 'var(--sd-colour-coverage-state--not-covering)';
+        return 'var(--color-alert-default)';
     default:
         return null;
     }

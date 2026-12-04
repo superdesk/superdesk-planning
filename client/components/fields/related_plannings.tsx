@@ -3,6 +3,7 @@ import {IEventListItemProps, IFieldsProps} from '../../interfaces';
 import {superdeskApi} from '../../superdeskApi';
 import {isEvent} from '../../utils';
 import {Spacer} from '@sourcefabric/common';
+import Icon from '../UI/Icon';
 
 interface IProps extends IFieldsProps {
     fieldsProps: {
@@ -50,7 +51,7 @@ export const related_plannings: React.FunctionComponent<IProps> = ({item, fields
         >
             <Spacer h gap="4" alignItems="center" noWrap>
                 <span>
-                    <i className="icon-calendar" style={{display: 'block'}} />
+                    <Icon icon="icon-calendar" className="d-block" />
                 </span>
 
                 <span>

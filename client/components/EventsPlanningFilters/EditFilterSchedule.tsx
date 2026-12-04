@@ -136,11 +136,11 @@ export class EditFilterScheduleComponent extends React.Component<IProps, IState>
         return (
             <React.Fragment>
                 <SidePanel.Header className="side-panel__header--border-b">
-                    <div className="subnav__sliding-toolbar">
+                    <div className="sliding-toolbar">
                         <h3 className="side-panel__heading">
                             {gettext('Filter Schedule')}
                         </h3>
-                        <div className="button-group button-group--right">
+                        <div className="sliding-toolbar__right">
                             <button
                                 className="btn"
                                 key="cancel"

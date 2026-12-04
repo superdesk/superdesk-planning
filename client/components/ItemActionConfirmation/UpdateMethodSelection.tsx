@@ -1,5 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
+import {Alert} from 'superdesk-ui-framework/react';
 import './style.scss';
 import {EventUpdateMethodInput} from '../Events';
 import {RelatedEvents, RelatedPlannings} from '../index';
@@ -34,26 +35,24 @@ export const UpdateMethodSelection = ({
         )}
 
         { relatedPlannings.length > 0 && (
-            <div>
-                <div className="sd-alert sd-alert--hollow sd-alert--alert sd-alert--flex-direction">
-                    <strong>{gettext('This will also {{action}} the following planning items', {action})}</strong>
-                    <RelatedPlannings
-                        plannings={relatedPlannings}
-                        openPlanningItem={true}
-                        short={true}
-                    />
-                </div>
-            </div>
+            <Alert style="hollow" type="alert" margin="none" className="sd-alert--flex-direction">
+                <strong>{gettext('This will also {{action}} the following planning items', {action})}</strong>
+                <RelatedPlannings
+                    plannings={relatedPlannings}
+                    openPlanningItem={true}
+                    short={true}
+                />
+            </Alert>
         )}
 
         { relatedEvents.length > 0 && (
-            <div className="sd-alert sd-alert--hollow sd-alert--alert sd-alert--flex-direction">
+            <Alert style="hollow" type="alert" margin="none" className="sd-alert--flex-direction">
                 <strong>{gettext('This will also {{action}} the following events', {action})}</strong>
                 <RelatedEvents
                     events={relatedEvents}
                     originalEvent={originalEvent}
                 />
-            </div>
+            </Alert>
         )}
 
         { showSpace && showMethodSelection && relatedPlannings.length === 0 && relatedEvents.length === 0 && (

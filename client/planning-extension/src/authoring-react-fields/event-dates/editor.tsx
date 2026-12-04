@@ -7,7 +7,6 @@ import {
 } from './interfaces';
 import {extensionBridge} from '../../extension_bridge';
 import {cloneDeep, set} from 'lodash';
-import {IEventFormProfile} from '../../../../interfaces';
 
 type IProps = IEditorComponentProps<
     IEventDateValueOperational,
@@ -36,7 +35,6 @@ export class Editor extends React.PureComponent<IProps> {
 
                         this.props.onChange(valueCopy);
                     }}
-                    showAllDay={(profile as unknown as IEventFormProfile).editor.dates.all_day.enabled}
                     showTimeZone={true}
                     item={{
                         ...this.props.item,

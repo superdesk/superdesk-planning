@@ -2,6 +2,7 @@ import React from 'react';
 import classNames from 'classnames';
 import {KEYCODES} from './constants';
 import {onEventCapture} from './utils';
+import Icon from './Icon';
 
 export interface IUIButtonProps {
     id?: string;
@@ -15,7 +16,7 @@ export interface IUIButtonProps {
     hollow?: boolean;
     iconOnly?: boolean;
     expanded?: boolean;
-    color?: 'primary' | 'success' | 'warning' | 'alert' | 'highlight' | 'sd-green' | 'ui-dark' | 'default';
+    color?: 'primary' | 'success' | 'warning' | 'alert' | 'highlight' | 'ui-dark' | 'default';
     size?: 'small' | 'large';
     tabIndex?: number;
     enterKeyIsClick?: boolean;
@@ -95,7 +96,7 @@ const Button = ({
             data-test-id={testId}
             {...props}
         >
-            {icon && <i className={icon} />}
+            {icon && <Icon icon={icon} />}
             {!iconOnly && text}
             {children}
         </button>

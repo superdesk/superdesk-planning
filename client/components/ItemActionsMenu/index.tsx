@@ -7,6 +7,7 @@ import {GENERIC_ITEM_ACTIONS} from '../../constants';
 import {ActionsMenuPopup} from './ActionsMenuPopup';
 
 import './style.scss';
+import Icon from '../UI/Icon';
 
 interface IProps {
     field: string;
@@ -71,13 +72,13 @@ export class ItemActionsMenu extends React.Component<IProps, IState> {
                 aria-label={gettext('More actions')}
                 data-test-id="item-actions-menu"
             >
-                <i className="icon-dots-vertical" />
+                <Icon icon="ellipsis-vertical" />
 
                 {this.state.isOpen && (
                     <ActionsMenuPopup
                         closeMenu={this.closeMenu}
                         actions={actions}
-                        target="icon-dots-vertical"
+                        target="sd-icon-v2"
                         wide={wide}
                     />
                 )}

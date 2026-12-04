@@ -9,6 +9,7 @@ import {Button} from '../UI';
 
 import './style.scss';
 import {KEYCODES} from '../../constants';
+import Icon from '../UI/Icon';
 
 export class ModalWithForm extends React.Component {
     constructor(props) {
@@ -106,7 +107,7 @@ export class ModalWithForm extends React.Component {
                 <Modal.Header>
                     <h3 className="modal__heading">{title}</h3>
                     <a className="icn-btn" aria-label={gettext('Close')} onClick={this.onHide}>
-                        <i className="icon-close-small" />
+                        <Icon icon="icon-close-small" />
                     </a>
                 </Modal.Header>
                 <Modal.Body>

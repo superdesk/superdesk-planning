@@ -232,7 +232,7 @@ class CoverageAddInlineFormComponent extends React.Component<IProps, IState> {
     renderTypeLine(row: ICoverageRow, contentTypes: Map<string, IG2ContentType>) {
         return (
             <div
-                className="sd-list-item sd-list-item--no-hover sd-shadow--z1"
+                className="sd-list-item sd-list-item--no-hover shadow--z1"
                 data-test-id={`coverage-inline-form__row--${row.qcode}`}
             >
                 <div className="sd-list-item__column">
@@ -401,7 +401,7 @@ class CoverageAddInlineFormComponent extends React.Component<IProps, IState> {
         }
 
         return (
-            <div className="coverage-inline-form sd-shadow--z2" data-test-id="coverage-inline-form" ref={this.form}>
+            <div className="coverage-inline-form shadow--z2" data-test-id="coverage-inline-form" ref={this.form}>
                 <div className="coverage-inline-form__header py-1 px-2">
                     <span className="form-label">{gettext('Coverage Types')}</span>
                 </div>
@@ -413,7 +413,7 @@ class CoverageAddInlineFormComponent extends React.Component<IProps, IState> {
                                 {row.enabled === true && (
                                     <div
                                         className={'coverage-inline-form__fields sd-list-item ' +
-                                            'sd-list-item--no-hover sd-shadow--z1'}
+                                            'sd-list-item--no-hover shadow--z1'}
                                         data-test-id={`coverage-inline-form__fields--${row.qcode}`}
                                     >
                                         <div className="coverage-editable-fields--stacked">

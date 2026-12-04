@@ -1,11 +1,12 @@
 import React from 'react';
-import {Row, LineInput, Input, TextArea, Label} from './';
+import {Row, LineInput, TextArea, Label} from './';
 import {IconButton} from '../';
-import {onEventCapture, gettext} from '../utils';
+import {gettext} from '../utils';
 import {get, isArrayLikeObject} from 'lodash';
 import './style.scss';
 import {IFile} from '../../../interfaces';
 import {KEYCODES} from '../../../constants';
+import {DropZone, IconV2} from 'superdesk-ui-framework/react';
 
 interface IProps {
     field: string;
@@ -18,7 +19,7 @@ interface IProps {
     formats?: string;
 
     createLink(file: IFile): string;
-    onAddFiles(fileList: FileList): void;
+    onAddFiles(fileList: FileList | Array<File>): void;
     onRemoveFile(file: IFile): void;
     onFocus?(): void;
 }
@@ -30,42 +31,33 @@ interface IProps {
  */
 export class FileInput extends React.PureComponent<IProps> {
     dom: {
-        fileInput: HTMLInputElement | undefined;
         container: React.RefObject<HTMLDivElement>;
     };
 
     constructor(props) {
         super(props);
         this.dom = {
-            fileInput: null,
             container: React.createRef(),
         };
         this.handleKeyDown = this.handleKeyDown.bind(this);
+        this.handleOnFocus = this.handleOnFocus.bind(this);
         this.onAdd = this.onAdd.bind(this);
         this.onDrop = this.onDrop.bind(this);
         this.getComponent = this.getComponent.bind(this);
-        this.onBrowseClick = this.onBrowseClick.bind(this);
         this.onRemove = this.onRemove.bind(this);
-        this.onDragEnter = this.onDragEnter.bind(this);
     }
 
-    onBrowseClick() {
-        if (this.dom.fileInput) {
-            this.handleOnFocus();
-            this.dom.fileInput.click();
-        }
+    getFileInput(): HTMLInputElement | null {
+        return this.dom.container.current?.querySelector('input[type="file"]') ?? null;
     }
 
     handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-        if (event.keyCode === KEYCODES.ENTER) {
-            this.onBrowseClick();
-        }
-    }
+        const fileInput = this.getFileInput();
 
-    onDragEnter(e) {
-        e.preventDefault();
-        e.stopPropagation();
-        e.dataTransfer.dropEffect = 'copy';
+        if (event.keyCode === KEYCODES.ENTER && fileInput != null && event.target === fileInput) {
+            event.preventDefault();
+            fileInput.click();
+        }
     }
 
     handleOnFocus() {
@@ -74,15 +66,14 @@ export class FileInput extends React.PureComponent<IProps> {
         }
     }
 
-    onDrop(event) {
-        onEventCapture(event);
-        if (get(event, 'dataTransfer.files')) {
-            this.handleOnFocus();
-            this.onAdd(null, event.dataTransfer.files);
+    onDrop(event: DragEvent) {
+        this.handleOnFocus();
+        if (event.dataTransfer != null) {
+            this.onAdd(event.dataTransfer.files);
         }
     }
 
-    onAdd(field, fileList) {
+    onAdd(fileList: FileList | Array<File>) {
         this.props.onAddFiles(fileList);
     }
 
@@ -119,7 +110,7 @@ export class FileInput extends React.PureComponent<IProps> {
                             aria-label={gettext('Remove')}
                             onClick={this.onRemove.bind(null, index)}
                         >
-                            <i className="icon-trash" />
+                            <IconV2 name="trash-2" />
                         </a>
                         <a
                             className="file-input__file"
@@ -176,13 +167,11 @@ export class FileInput extends React.PureComponent<IProps> {
     }
 
     focus() {
-        if (this.dom.container.current != null) {
-            this.dom.container.current.focus();
-        }
+        this.getFileInput()?.focus();
     }
 
     render() {
-        const {field, readOnly, onFocus, hideInput, label, formats} = this.props;
+        const {readOnly, hideInput, label, formats} = this.props;
 
         return (
             <Row>
@@ -190,38 +179,19 @@ export class FileInput extends React.PureComponent<IProps> {
                 {this.getFileItems()}
                 {!hideInput && !readOnly && (
                     <div
-                        tabIndex={0}
                         ref={this.dom.container}
-                        onDrop={this.onDrop}
-                        onDragEnter={this.onDragEnter}
-                        onDragOver={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            e.dataTransfer.dropEffect = 'copy';
-                        }}
-                        className="basic-drag-block"
+                        onFocus={this.handleOnFocus}
                         onKeyDown={this.handleKeyDown}
                     >
-                        <i className="big-icon--upload-alt" />
-                        <span className="basic-drag-block__text">{gettext('Drag files here or') + ' '}</span>
-                        <a
-                            className="text-link link"
-                            onClick={this.onBrowseClick}
-                        >
-                            &nbsp;{gettext('browse')}
-                            <Input
-                                className="file-input--hidden"
-                                field={field}
-                                onChange={this.onAdd}
-                                type="file"
-                                accept={formats}
-                                onFocus={onFocus}
-                                autoFocus
-                                refNode={(node) => {
-                                    this.dom.fileInput = node;
-                                }}
-                            />
-                        </a>
+                        <DropZone
+                            icon
+                            iconSmall
+                            text={gettext('Drag files here or') + ' ' + gettext('browse')}
+                            fileAccept={formats}
+                            canDrop={(event) => event.dataTransfer?.types.includes('Files') === true}
+                            onDrop={this.onDrop}
+                            onFileSelect={this.onAdd}
+                        />
                     </div>
                 )}
             </Row>

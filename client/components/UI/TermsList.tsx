@@ -1,6 +1,7 @@
 import React from 'react';
 import {getVocabularyItemFieldTranslated} from '../../utils/vocabularies';
 import {superdeskApi} from '../../superdeskApi';
+import Icon from './Icon';
 
 type Term = {[key: string]: any};
 
@@ -45,7 +46,9 @@ export default class TermsList extends React.PureComponent<IProps> {
                         >
                             {getVocabularyItemFieldTranslated(term, displayField, language) || term}
                             {!clickEnabled ? null : (
-                                <i className="icon-close-small" role="button" aria-label={gettext('Remove')} />
+                                <span className="d-contents" role="button" aria-label={gettext('Remove')}>
+                                    <Icon icon="icon-close-small" />
+                                </span>
                             )}
                         </li>
                     ))}

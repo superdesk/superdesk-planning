@@ -59,7 +59,7 @@ class EditorBookmarksBarComponent extends React.PureComponent<IProps> {
         const {gettext} = superdeskApi.localization;
 
         return (
-            <div className="sd-shadow--z3 sd-padding--2">
+            <div className="shadow--z3 sd-padding--2">
                 <Button
                     text={gettext('Create Planning')}
                     style="hollow"

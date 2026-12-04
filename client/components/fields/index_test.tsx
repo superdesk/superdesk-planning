@@ -1,5 +1,5 @@
 import {renderProfileGroupedFields, renderProfileFieldsFlat} from './index';
-import {ToggleBox} from '../UI/ToggleBox';
+import {ToggleBox} from 'superdesk-ui-framework/react';
 
 describe('profile driven field rendering', () => {
     // A fresh profile per test: rendering sorts and re-indexes fields in place
@@ -34,7 +34,7 @@ describe('profile driven field rendering', () => {
             expect(groups[1].type).toBe(ToggleBox);
             expect(groups[1].key).toBe('details');
             expect(groups[1].props.title).toBe('Details');
-            expect(groups[1].props.isOpen).toBe(false);
+            expect(groups[1].props.initiallyOpen).not.toBe(true);
             expect(getFieldKeys(groups[1].props.children)).toEqual(['ednote-0']);
         });
 

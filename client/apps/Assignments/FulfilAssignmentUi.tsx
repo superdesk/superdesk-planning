@@ -14,7 +14,6 @@ export const FulfilAssignmentUi = ({previewOpen, newsItem}) => (
         ariaTitle={superdeskApi.localization.gettext('Assignments Content')}
         showModals={false}
         showWorkqueue={false}
-        marginBottom={false}
         widePreviewPanel={true}
 
         SubNavPanel={AssignmentsSubNav}

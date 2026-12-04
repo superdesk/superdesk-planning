@@ -3,6 +3,7 @@ import classNames from 'classnames';
 
 import {gettext} from './utils';
 import {KEYCODES} from './constants';
+import {IconV2} from 'superdesk-ui-framework/react';
 
 interface IProps {
     label: string;
@@ -92,7 +93,9 @@ class SearchBox extends React.Component<IProps, IState> {
 
         return (
             <div className={searchClass}>
-                <label htmlFor="search-input" className="sd-searchbar__icon" />
+                <label htmlFor="search-input" className="sd-searchbar__icon">
+                    <IconV2 name="search" size="small" />
+                </label>
                 <input
                     type="text"
                     id="search-input"
@@ -113,11 +116,11 @@ class SearchBox extends React.Component<IProps, IState> {
                 {this.props.allowRemove && this.state.inputValue && (
                     <button
                         type="button"
-                        className="search-close visible"
+                        className="sd-searchbar__cancel"
                         onClick={this.resetSearch}
                         aria-label={gettext('Clear Search')}
                     >
-                        <i className="icon-remove-sign" />
+                        <IconV2 size="small" name="circle-x" />
                     </button>
                 )}
                 <button
@@ -125,7 +128,7 @@ class SearchBox extends React.Component<IProps, IState> {
                     onClick={() => this.props.search(this.state.inputValue)}
                     aria-label={gettext('Search')}
                 >
-                    <i className="big-icon--chevron-right" />
+                    <IconV2 size="small" name="chevron-right" />
                 </button>
             </div>
         );

@@ -5,13 +5,13 @@
 
 .popup {
     &__menu {
-        z-index: $zindexDropdown;
+        z-index: var(--z-index-dropdown);
         min-width: 100px;
         padding-top: 1rem;
         margin: 0;
-        background-color: $dropdownBackground;
-        box-shadow: 0 2px 10px hsla(0, 0%, 0%, 0.4), 0 3px 1px -2px hsla(0, 0%, 0%, 0.1);
-        border-radius: 2px;
+        background-color: var(--menu-color-bg);
+        box-shadow: var(--menu-shadow);
+        border-radius: var(--menu-radius);
         text-align: start;
 
         &--no-padding {
@@ -23,7 +23,7 @@
         height: 1px;
         margin: 0.8rem 0;
         overflow: hidden;
-        background-color: var(--sd-colour-line--light);
+        background-color: var(--color-line-light);
     }
 
     &__menu-label {
@@ -62,9 +62,9 @@
     &__menu-header {
         font-weight: 300;
         font-size: 1.5rem;
-        color: var(--color-text-light);
+        color: var(--color-text-muted);
         padding: 1rem 1rem 0 1rem;
-        border-bottom: 1px solid var(--sd-colour-line--light) !important;
+        border-bottom: 1px solid var(--color-line-light) !important;
 
         &--no-border {
             border-bottom: none !important;
@@ -78,7 +78,7 @@
     &__menu-footer {
         padding: 1rem;
         margin-top: 0.6rem;
-        border-top: 1px solid var(--sd-colour-line--light) !important;
+        border-top: 1px solid var(--color-line-light) !important;
         display: flex !important;
         align-items: center;
         justify-content: flex-end;

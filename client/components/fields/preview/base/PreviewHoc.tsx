@@ -13,8 +13,7 @@ export interface IBasePreviewProps {
     renderEmpty?: boolean;
     defaultString?: string;
 
-    // These next two are only used in PreviewFormItem
-    light?: boolean;
+    // This next one is only used in PreviewFormItem
     style?: 'normal' | 'strong' | 'light' | 'italic' | 'serif' | 'slugline'; // defaults to normal
     convertNewlineToBreak?: boolean;
     expandable?: boolean;
@@ -62,7 +61,6 @@ export function previewHoc<S = {}>(
             return (
                 <Component
                     value={value}
-                    light={true}
                     {...props}
                     {...this.props}
                     schema={fieldSchema}

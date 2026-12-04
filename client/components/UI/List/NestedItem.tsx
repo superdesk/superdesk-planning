@@ -15,7 +15,7 @@ export class NestedItem extends React.PureComponent<IProps> {
                 {this.props.parentItem}
 
                 {(this.props.expanded ?? false) && (
-                    <div style={{paddingInlineStart: 'var(--space--1)'}} data-test-id="nested-items">
+                    <div style={{paddingInlineStart: 'var(--space-1)'}} data-test-id="nested-items">
                         {this.props.nestedChildren}
                     </div>
                 )}

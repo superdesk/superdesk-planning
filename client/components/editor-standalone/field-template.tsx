@@ -3,7 +3,7 @@ import {Spacer, SpacerBlock} from 'superdesk-ui-framework/react';
 import {IEditor3Config, IPropsAuthoringFieldTemplate} from 'superdesk-api';
 
 const requiredIndicator = (
-    <span style={{color: 'var(--sd-colour-alert)', fontSize: '1.1rem'}}>*</span>
+    <span style={{color: 'var(--color-alert-text)', fontSize: '1.1rem'}}>*</span>
 );
 
 export class FieldTemplate extends React.PureComponent<IPropsAuthoringFieldTemplate> {
@@ -21,7 +21,7 @@ export class FieldTemplate extends React.PureComponent<IPropsAuthoringFieldTempl
                 return (
                     <div
                         style={{
-                            color: 'var(--color-label-text)',
+                            color: 'var(--color-text-muted)',
                             fontSize: '1.1rem',
                             textTransform: 'uppercase',
                             fontWeight: 500,
@@ -42,7 +42,7 @@ export class FieldTemplate extends React.PureComponent<IPropsAuthoringFieldTempl
                                 style={{
                                     fontSize: '1.6rem',
                                     fontWeight: 'bold',
-                                    color: 'var(--color-text)',
+                                    color: 'var(--color-text-default)',
                                 }}
                             >
                                 {field.name}
@@ -69,7 +69,7 @@ export class FieldTemplate extends React.PureComponent<IPropsAuthoringFieldTempl
                         <>
                             <SpacerBlock v gap="4" />
 
-                            <div style={{color: 'var(--sd-colour-alert)'}}>
+                            <div style={{color: 'var(--color-alert-text)'}}>
                                 {validationError}
                             </div>
                         </>
@@ -85,7 +85,7 @@ export class FieldTemplate extends React.PureComponent<IPropsAuthoringFieldTempl
                         <>
                             <SpacerBlock v gap="4" />
 
-                            <div style={{color: 'var(--sd-colour-alert)'}}>
+                            <div style={{color: 'var(--color-alert-text)'}}>
                                 {validationError}
                             </div>
 

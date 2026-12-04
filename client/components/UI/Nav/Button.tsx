@@ -11,7 +11,6 @@ interface IProps {
     children?: React.ReactNode;
     dropdown?: boolean;
     textWithIcon?: boolean;
-    left?: boolean;
     darker?: boolean;
     active?: boolean;
     navbtn?: boolean;
@@ -28,7 +27,6 @@ export const Button: React.FC<IProps> = ({
     children,
     dropdown = false,
     textWithIcon = false,
-    left = false,
     darker = false,
     active = false,
     navbtn = true,
@@ -40,7 +38,6 @@ export const Button: React.FC<IProps> = ({
         className={classNames(
             {
                 navbtn: navbtn,
-                'navbtn--left': left,
                 'navbtn--darker': darker,
                 'navbtn--active': active,
                 'navbtn--text-with-icon': textWithIcon,

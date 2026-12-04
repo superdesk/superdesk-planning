@@ -43,7 +43,7 @@ export const AgendaListItem = React.memo<IPropsGenericFormItemComponent<IAgendaE
                     </ListItemColumn>
                 )}
                 <ListItemColumn noBorder>
-                    <time style={{color: 'var(--sd-colour-text-light)', fontSize: '1.2rem'}}>
+                    <time style={{color: 'var(--color-text-muted)', fontSize: '1.2rem'}}>
                         {gettext('updated') + ' ' + moment(item._updated).fromNow()}
                     </time>
                 </ListItemColumn>

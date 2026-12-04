@@ -12,6 +12,6 @@ export const waitForPageLoad = {
         await page.getByTestId('planning-list-panel').waitFor({state: 'visible'});
     },
     contacts: async (page: Page) => {
-        await page.locator('.icon-plus-large').waitFor({state: 'visible'});
+        await page.locator('button.sd-create-btn').waitFor({state: 'visible'});
     },
 };

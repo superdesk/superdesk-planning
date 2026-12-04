@@ -4,7 +4,7 @@
     "license": "GPL-3.0",
     "dependencies": {
         "node-polyfill-webpack-plugin": "^4.1.0",
-        "superdesk-core": "github:superdesk/superdesk-client-core#develop",
+        "superdesk-core": "github:superdesk/superdesk-client-core#new-ui-7.0",
         "superdesk-planning": "file:../"
     },
     "devDependencies": {

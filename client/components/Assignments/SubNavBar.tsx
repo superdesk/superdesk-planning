@@ -4,7 +4,7 @@ import {superdeskApi} from '../../superdeskApi';
 
 import {ASSIGNMENTS} from '../../constants';
 
-import {SubNav, ButtonGroup, NavButton, Tooltip, Badge} from 'superdesk-ui-framework/react';
+import {SubNav, ButtonGroup, NavButton, Badge} from 'superdesk-ui-framework/react';
 import {SearchBox} from '../UI';
 
 interface IProps {
@@ -44,18 +44,15 @@ export class SubNavBar extends React.PureComponent<IProps> {
         const {gettext} = superdeskApi.localization;
 
         return (
-            <SubNav>
+            <SubNav boxed={true} className="my-0">
                 {assignmentListSingleGroupView && (
                     <ButtonGroup align="start">
-                        <Tooltip
+                        <NavButton
+                            icon="arrow-left"
                             text={gettext('Back to group list view')}
-                            flow="right"
-                        >
-                            <NavButton
-                                icon="arrow-left"
-                                onClick={changeAssignmentListSingleGroupView}
-                            />
-                        </Tooltip>
+                            toolTipFlow="right"
+                            onClick={changeAssignmentListSingleGroupView}
+                        />
                     </ButtonGroup>
                 )}
                 <h3 className="subnav__page-title sd-flex-no-grow">
@@ -74,7 +71,6 @@ export class SubNavBar extends React.PureComponent<IProps> {
                     search={changeSearchQuery}
                     allowRemove={true}
                     focusOnMount={true}
-                    border="l"
                 />
             </SubNav>
         );

@@ -15,13 +15,12 @@ import {
 } from '../../../utils';
 
 import {Button} from '../../UI';
-import {Button as NavButton} from '../../UI/Nav';
 import {Header} from '../../UI/SidePanel';
 import {StretchBar} from '../../UI/SubNav';
 
 import {LockContainer, ItemIcon} from '../../index';
 import {EditorItemActions} from './index';
-import {ButtonGroup} from 'superdesk-ui-framework/react';
+import {ButtonGroup, NavButton} from 'superdesk-ui-framework/react';
 import {
     IEditorProps,
     IEditorState,
@@ -473,8 +472,7 @@ export class EditorHeader extends React.Component<IProps> {
         return (
             <Header
                 className="subnav"
-                darkBlue={states.isEvent}
-                darker={!states.isEvent}
+                color={states.isEvent ? 'emphasis-strong' : 'muted'}
                 data-test-id="editor-header"
             >
                 {this.renderIcon(states)}
@@ -482,17 +480,17 @@ export class EditorHeader extends React.Component<IProps> {
 
                 {!loading && states.isBeingEdited && !hideMinimize && (
                     <NavButton
+                        icon="minimize"
+                        text={gettext('Minimise')}
                         onClick={minimize}
-                        icon="big-icon--minimize"
-                        aria-label={gettext('Minimise')}
                     />
                 )}
 
                 {!loading && states.isBeingEdited && !hideExternalEdit && (
                     <NavButton
+                        icon="external-link"
+                        text={gettext('Edit in popup')}
                         onClick={closeEditorAndOpenModal}
-                        aria-label={gettext('Edit in popup')}
-                        icon="icon-external"
                     />
                 )}
 

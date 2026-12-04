@@ -328,7 +328,7 @@ class AssignmentGroupListComponent extends React.Component<IProps, IState> {
 
                 <Group
                     verticalScroll={true}
-                    shadow={2}
+                    shadow={1}
                     style={listStyle}
                     onScroll={this.handleScroll}
                     onKeyDown={this.handleKeyDown}

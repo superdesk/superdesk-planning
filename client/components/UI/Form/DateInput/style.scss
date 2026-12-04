@@ -12,7 +12,7 @@
     &__header-row {
         display: flex;
         flex-direction: row;
-        gap: $sd-base-increment / 2;
+        gap: var(--gap-0-5);
 
         .btn {
             flex: 1;
@@ -71,26 +71,26 @@
                         min-height: 28px !important;
                         padding: 0;
                         background: none;
-                        color: var(--color-text) !important;
+                        color: var(--color-text-default) !important;
                         box-shadow: 0 0 0 0  hsla(0, 0%, 0%, 0.25);
                         .text-muted {
-                            color: var(--color-text-lighter);
+                            color: var(--color-text-subdued);
                         }
                         &:hover {
-                            color: var(--color-text);
-                            box-shadow: 0 0 0 1px var(--sd-colour-interactive) !important;
+                            color: var(--color-text-default);
+                            box-shadow: 0 0 0 1px var(--color-interactive-default) !important;
                             background: transparent !important;
                         }
                         &.active {
                             color: hsl(0, 0%, 100%) !important;
                             box-shadow: none !important;
-                            background: var(--sd-colour-interactive--alpha-70) !important;
+                            background: var(--color-interactive-translucent-strong) !important;
                         }
 
                         &.btn--primary, &.btn--primary.active {
                             //selected date
                             color: hsl(0, 0%, 100%) !important;
-                            background: var(--sd-colour-interactive) !important;
+                            background: var(--color-interactive-default) !important;
                             .text-muted {
                                 color: hsl(0, 0%, 100%);
                             }

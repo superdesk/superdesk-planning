@@ -28,6 +28,7 @@ import {Item, Column, Row, Border, ActionMenu} from '../UI/List';
 import {InternalNoteLabel} from '../../components';
 import {CoverageIcons} from './CoverageIcons';
 import {Label} from 'superdesk-ui-framework/react';
+import Icon from '../UI/Icon';
 
 interface IProps {
     coverage: IPlanningCoverageItem;
@@ -208,7 +209,7 @@ export class CoverageItemComponent extends React.Component<IProps, IState> {
                         prefix="planning."
                         marginRight={false}
                     />
-                    <i className="icon-time" />
+                    <Icon icon="icon-time" />
                     {this.state.coverageDateText}
                 </time>
             </Row>

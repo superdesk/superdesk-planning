@@ -19,7 +19,7 @@
 }
 
 .sd-page-grid--basic {
-    background-color: $sd-background;
+    background-color: var(--page-color-bg);
 }
 
 .side-panel__header {
@@ -49,13 +49,13 @@
 // Make <div class="sd-line-input__input" /> the same as an input element when
 // sd-line-input--disabled modifier is used
 .sd-line-input.sd-line-input--disabled div.sd-line-input__input {
-    border-bottom: 1px dotted var(--sd-colour-line--medium);
+    border-bottom: 1px dotted var(--color-line-medium);
     cursor: not-allowed;
 }
 
-// Hack so that content is not rendered underneath the workqueue
-.sd-page-grid--basic .sd-content--margin-b30 {
-    margin-bottom: 30px;
+// Clears the workqueue bar this page renders over its own content.
+.sd-page-grid--basic .sd-content--clears-workqueue {
+    margin-bottom: var(--bottom-bar-height);
 }
 
 // styles related to infinite scroll for list panel component
@@ -67,11 +67,11 @@
 
         &--featured {
             // 68px = for featured list header including overlapping margin of header and list
-            height: calc(100vh - (#{$nav-height} + #{$subnav-height} * 2 + 30px + 68px));
+            height: calc(100vh - (var(--nav-height) + var(--subnav-height) * 2 + 30px + 68px));
         }
 
         &--assignment {
-            height: calc(100vh - (#{$nav-height} + #{$subnav-height} * 2 + 30px));
+            height: calc(100vh - (var(--nav-height) + var(--subnav-height) * 2 + 30px));
         }
 
         &--locations {
@@ -79,7 +79,7 @@
         }
     }
     .loading-indicator{
-        top: calc(#{$nav-height} + #{$subnav-height});
+        top: calc(var(--nav-height) + var(--subnav-height));
         z-index: 1002;
     }
 }
@@ -111,13 +111,13 @@
 // Fixes for Assignment Group List
 .sd-list-item-group {
     &__empty-msg {
-        height: 40px;
+        min-height: 60px;
         display: flex;
         align-items: center;
         justify-content: center;
         text-align: center;
-        color: var(--color-text-lighter);
-        border-radius: var(--b-radius--medium);
+        color: var(--color-text-subdued);
+        border-radius: var(--radius-md);
     }
 }
 
@@ -163,7 +163,7 @@ a:hover {
             padding-bottom: 2.6rem !important;
             // 96px = modal header + footer height
             // 80px = top + bottom space around for modal type .modal--fill
-            height: calc(100vh - (#{$nav-height} + #{$subnav-height} * 2 + 96px + 80px));
+            height: calc(100vh - (var(--nav-height) + var(--subnav-height) * 2 + 96px + 80px));
         }
     }
 
@@ -200,6 +200,14 @@ a:hover {
 .subnav.subnav-event-planning {
     container-type: inline-size;
     container-name: subnav;
+}
+
+.sd-edit-panel {
+    .side-panel {
+        margin: 0;
+        height: 100%;
+        border-radius: 0;
+    }
 }
 
 @container subnav (max-width: 800px){

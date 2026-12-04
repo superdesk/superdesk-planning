@@ -5,6 +5,7 @@ import moment from 'moment';
 import {appConfig} from 'appConfig';
 
 import {WORKFLOW_STATE} from '../../constants/index';
+import Icon from '../UI/Icon';
 
 export const RelatedEvents = ({events, originalEvent}) => (
     <ul className="related-events">
@@ -19,7 +20,7 @@ export const RelatedEvents = ({events, originalEvent}) => (
 
             return (
                 <li key={_id}>
-                    <i className="icon-list-alt" />&nbsp;
+                    <Icon icon="icon-list-alt" />&nbsp;
                     {state && state === WORKFLOW_STATE.SPIKED &&
                     <span className="label label--alert">spiked</span>
                     }

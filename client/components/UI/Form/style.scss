@@ -67,10 +67,22 @@
             box-shadow: none !important;
         }
     }
+
+    // The value in the user's timezone, shown when the event is in another one
+    .sd-line-input__local-time {
+        font-size: var(--text-size-xs);
+        color: var(--color-text-muted);
+        padding-top: var(--space-0-5);
+        display: inline-flex;
+    }
+
+    &.sd-line-input--invalid .sd-line-input__local-time {
+        color: var(--color-alert-text);
+    }
 }
 
 .sd-line-input__expand_btn {
-    border-top: 1px solid var(--color-input-border);
+    border-top: 1px solid var(--color-line-light);
     transition: border linear 0.2s, box-shadow linear 0.2s;
 
     button {
@@ -93,12 +105,12 @@
     }
 
     &--hover {
-        border-top: 1px solid var(--color-input-border-hover);
+        border-top: 1px solid var(--color-line-strong);
     }
 
     &--focus {
-        border-top: 1px solid $sd-blue;
-        box-shadow: 0 -1px 0 0 $sd-blue;
+        border-top: 1px solid var(--color-interactive-default);
+        box-shadow: 0 -1px 0 0 var(--color-interactive-default);
     }
 }
 

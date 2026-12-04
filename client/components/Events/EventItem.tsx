@@ -1,7 +1,7 @@
 import React from 'react';
+import classNames from 'classnames';
 import {connect} from 'react-redux';
 import moment from 'moment';
-import {get} from 'lodash';
 import {Menu} from 'superdesk-ui-framework/react';
 import {superdeskApi} from '../../superdeskApi';
 import {IEventListItemProps, GROUP_LIST_BY, PLANNING_VIEW, SORT_FIELD} from '../../interfaces';
@@ -26,11 +26,13 @@ import {LineItems} from '../../components/UI/List/LineItems';
 import {eventFirstLineConfig, eventSecondLineConfig} from '../../config';
 import {isSameDay} from '../../helpers';
 import {ILineConfig} from 'globals';
+import Icon from '../UI/Icon';
 import * as selectors from '../../selectors';
 import {EditCoveragesModal} from '../Coverages/EditCoveragesModal';
 
 interface IState {
     hover: boolean;
+    actionsLoaded: boolean;
     showCoverageModal: boolean;
 }
 
@@ -45,9 +47,10 @@ interface IProps extends IEventListItemProps, IReduxStateProps {
 class EventItemComponent extends React.Component<IProps, IState> {
     constructor(props) {
         super(props);
-        this.state = {hover: false, showCoverageModal: false};
+        this.state = {hover: false, actionsLoaded: false, showCoverageModal: false};
         this.onItemHoverOn = this.onItemHoverOn.bind(this);
         this.onItemHoverOff = this.onItemHoverOff.bind(this);
+        this.loadActions = this.loadActions.bind(this);
         this.openCoverageModal = this.openCoverageModal.bind(this);
         this.closeCoverageModal = this.closeCoverageModal.bind(this);
         this.renderItemActions = this.renderItemActions.bind(this);
@@ -56,6 +59,7 @@ class EventItemComponent extends React.Component<IProps, IState> {
     shouldComponentUpdate(nextProps: Readonly<IProps>, nextState: Readonly<IState>) {
         return isItemDifferent(this.props, nextProps) ||
             this.state.hover !== nextState.hover ||
+            this.state.actionsLoaded !== nextState.actionsLoaded ||
             this.state.showCoverageModal !== nextState.showCoverageModal ||
             this.props.eventCoveragesEnabled !== nextProps.eventCoveragesEnabled ||
             this.props.minTimeWidth !== nextProps.minTimeWidth ||
@@ -65,7 +69,12 @@ class EventItemComponent extends React.Component<IProps, IState> {
     }
 
     onItemHoverOn() {
-        this.setState({hover: true});
+        this.setState({hover: true, actionsLoaded: true});
+    }
+
+    // The menu items are built on first hover or focus, not for every row up front.
+    loadActions() {
+        this.setState({actionsLoaded: true});
     }
 
     onItemHoverOff() {
@@ -81,13 +90,9 @@ class EventItemComponent extends React.Component<IProps, IState> {
     }
 
     renderItemActions() {
-        if (!this.state.hover && !this.props.active) {
-            return null;
-        }
-
         const {gettext} = superdeskApi.localization;
         const {session, privileges, item, lockedItems, calendars} = this.props;
-        const callBacks = {
+        const getCallBacks = () => ({
             [EVENTS.ITEM_ACTIONS.PREVIEW.actionName]:
                 () => {
                     this.props.dispatch(actions.main.openPreview(item, true));
@@ -128,8 +133,10 @@ class EventItemComponent extends React.Component<IProps, IState> {
                 this.props[EVENTS.ITEM_ACTIONS.SAVE_AS_TEMPLATE.actionName],
             [EVENTS.ITEM_ACTIONS.MARK_AS_COMPLETED.actionName]:
                 this.props[EVENTS.ITEM_ACTIONS.MARK_AS_COMPLETED.actionName].bind(null, item),
-        };
-        const itemActions = eventUtils.getEventActionsForUiFrameworkMenu({
+        });
+        const actionsLoaded = this.state.actionsLoaded || this.props.active === true;
+        const callBacks = actionsLoaded ? getCallBacks() : null;
+        const itemActions = !actionsLoaded ? [] : eventUtils.getEventActionsForUiFrameworkMenu({
             item,
             session,
             privileges,
@@ -138,7 +145,7 @@ class EventItemComponent extends React.Component<IProps, IState> {
             calendars,
         });
 
-        if (get(itemActions, 'length', 0) === 0) {
+        if (actionsLoaded && itemActions.length === 0) {
             return null;
         }
 
@@ -149,17 +156,25 @@ class EventItemComponent extends React.Component<IProps, IState> {
                         (toggle) => (
                             <div
                                 style={{display: 'flex', height: '100%'}}
-                                className="sd-list-item__action-menu sd-list-item__action-menu--direction-row"
+                                className={classNames(
+                                    'sd-list-item__action-menu',
+                                    'sd-list-item__action-menu--direction-row',
+                                    'sd-list-item__action-menu--always-visible',
+                                )}
                             >
                                 <button
                                     className="icn-btn dropdown__toggle actions-menu-button"
                                     aria-label={gettext('Actions')}
+                                    // Only the keyboard-active row's button is a tab stop, so Tab
+                                    // moves from the list group to that button and then to the next group.
+                                    tabIndex={this.props.active === false ? -1 : undefined}
+                                    onFocus={this.loadActions}
                                     onClick={(e) => {
                                         toggle(e);
                                     }}
                                     data-test-id="menu-button"
                                 >
-                                    <i className="icon-dots-vertical" />
+                                    <Icon icon="ellipsis-vertical" />
                                 </button>
                             </div>
                         )

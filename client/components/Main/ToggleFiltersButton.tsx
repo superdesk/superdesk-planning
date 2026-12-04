@@ -4,10 +4,10 @@ import PropTypes from 'prop-types';
 import {gettext} from '../../utils';
 
 import {Button as NavButton} from '../UI/Nav';
+import Icon from '../UI/Icon';
 
 export const ToggleFiltersButton = ({filterPanelOpen, toggleFilterPanel}) => (
     <NavButton
-        left={true}
         darker={true}
         active={filterPanelOpen}
         onClick={toggleFilterPanel}
@@ -16,7 +16,7 @@ export const ToggleFiltersButton = ({filterPanelOpen, toggleFilterPanel}) => (
         data-flow="right"
         data-test-id="toggle-filters"
     >
-        <i aria-hidden="true" className="icon-filter-large" />
+        <Icon icon="icon-filter-large" />
     </NavButton>
 );
 

@@ -1,7 +1,7 @@
 export {Input} from './input';
 export {ToggleInput} from './toggleInput';
 export {SelectInput} from './selectInput';
-export {TreeSelect} from './treeSelect';
+export {TreeSelect, SingleTreeSelect} from './treeSelect';
 export {SelectMetaTerms} from './selectMetaTerms';
 export {LinkInput} from './linkInput';
 export {ContactsInput} from './contactsInput';
