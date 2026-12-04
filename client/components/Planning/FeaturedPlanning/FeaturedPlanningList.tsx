@@ -53,9 +53,15 @@ class FeaturedPlanningListComponent extends React.PureComponent<IProps> {
         super(props);
 
         this.renderItem = this.renderItem.bind(this);
+        this.renderSortableItem = this.renderSortableItem.bind(this);
     }
 
-    renderItem(item: IPlanningItem) {
+    // `SortItems` already wraps each item in an `<li>`.
+    renderSortableItem(item: IPlanningItem) {
+        return this.renderItem(item, 'div');
+    }
+
+    renderItem(item: IPlanningItem, elementType?: 'li' | 'div') {
         return (
             <FeaturedPlanningItem
                 key={item._id}
@@ -69,6 +75,7 @@ class FeaturedPlanningListComponent extends React.PureComponent<IProps> {
                 withMargin={this.props.withMargin}
                 activated={this.props.highlights.includes(item._id)}
                 disabled={this.props.disabled}
+                elementType={elementType}
             />
         );
     }
@@ -141,7 +148,7 @@ class FeaturedPlanningListComponent extends React.PureComponent<IProps> {
                                             <SortItems
                                                 onSortChange={this.props.onSortChange}
                                                 items={this.props.items}
-                                                getListElement={this.renderItem}
+                                                getListElement={this.renderSortableItem}
                                                 useCustomStyle={true}
                                             />
                                         )

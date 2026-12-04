@@ -181,7 +181,7 @@ describe('<AssignmentPreviewContainer />', () => {
         const wrapper = getWrapper();
         const html = wrapper.find(AssignmentPreview).html();
 
-        expect(html).toContain('Subjects:');
-        expect(html).toContain('ANPA Category:');
+        expect(html).toContain('>Subjects<');
+        expect(html).toContain('>ANPA Category<');
     });
 });

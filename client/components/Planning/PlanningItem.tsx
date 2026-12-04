@@ -188,6 +188,9 @@ class PlanningItemComponent extends React.Component<IProps, IState> {
                                 <button
                                     className="icn-btn dropdown__toggle actions-menu-button"
                                     aria-label={gettext('Actions')}
+                                    // Only the keyboard-active row's button is a tab stop, so Tab
+                                    // moves from the list group to that button and then to the next group.
+                                    tabIndex={this.props.active === false ? -1 : undefined}
                                     onFocus={this.loadActions}
                                     onClick={(e) => {
                                         toggle(e);

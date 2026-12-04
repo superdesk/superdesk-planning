@@ -198,27 +198,29 @@ export class CoverageIcons extends React.PureComponent<IProps> {
 
         return (
             <div data-test-id="coverage-icons">
-                <AvatarGroup
-                    size="small"
-                    items={coverages.map(
-                        (coverage) => getAvatarForCoverage(coverage, users, this.props.contentTypes),
-                    )}
-                    popoverTrigger="group"
-                    popoverPlacement="auto-end"
-                    popoverContent={() => (
-                        <div className="coverages-popup">
-                            <SimpleList
-                                density="comfortable"
-                                border
-                                borderTop={false}
-                                borderBottom={false}
-                                paddingBottom={false}
-                            >
-                                {coverages.map((coverage, i) => this.renderPopoverItem(coverage, i))}
-                            </SimpleList>
-                        </div>
-                    )}
-                />
+                {coverages.length > 0 && (
+                    <AvatarGroup
+                        size="small"
+                        items={coverages.map(
+                            (coverage) => getAvatarForCoverage(coverage, users, this.props.contentTypes),
+                        )}
+                        popoverTrigger="group"
+                        popoverPlacement="auto-end"
+                        popoverContent={() => (
+                            <div className="coverages-popup">
+                                <SimpleList
+                                    density="comfortable"
+                                    border
+                                    borderTop={false}
+                                    borderBottom={false}
+                                    paddingBottom={false}
+                                >
+                                    {coverages.map((coverage, i) => this.renderPopoverItem(coverage, i))}
+                                </SimpleList>
+                            </div>
+                        )}
+                    />
+                )}
             </div>
         );
     }

@@ -240,7 +240,7 @@ test.describe('Planning.Featured', {
         await page.keyboard.press('Escape');
 
         await openFeaturedStoriesModal();
-        await expect(modal.getList('selected').locator('li')).toHaveCount(2);
+        await expect(modal.getListItems('selected')).toHaveCount(2);
         await expect(modal.getList('selected')).toContainText('Today_NOT_Featured');
     });
 });

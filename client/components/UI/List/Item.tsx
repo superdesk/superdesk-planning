@@ -16,14 +16,17 @@ interface IProps {
     zIndex?: number;
     flexRow?: boolean;
 
-    onClick?(event: React.MouseEvent<HTMLLIElement>): void;
-    onDoubleClick?(event: React.MouseEvent<HTMLLIElement>): void;
+    // Use 'div' when a wrapping `<li>` already exists, e.g. the draggable item of a sortable list.
+    elementType?: 'li' | 'div';
+
+    onClick?(event: React.MouseEvent<HTMLElement>): void;
+    onDoubleClick?(event: React.MouseEvent<HTMLElement>): void;
     onMouseEnter?(): void;
     onMouseLeave?(): void;
-    onMouseDown?(event: React.MouseEvent<HTMLLIElement>): void;
-    onMouseUp?(event: React.MouseEvent<HTMLLIElement>): void;
-    onFocus?(event: React.FocusEvent<HTMLLIElement>): void;
-    onKeyDown?(event: React.KeyboardEvent<HTMLLIElement>): void;
+    onMouseDown?(event: React.MouseEvent<HTMLElement>): void;
+    onMouseUp?(event: React.MouseEvent<HTMLElement>): void;
+    onFocus?(event: React.FocusEvent<HTMLElement>): void;
+    onKeyDown?(event: React.KeyboardEvent<HTMLElement>): void;
     onDragStart?: React.DragEventHandler<HTMLElement>;
 }
 
@@ -52,6 +55,7 @@ export class Item extends React.PureComponent<IProps> {
             onDragStart,
             testId,
         } = this.props;
+        const Element = this.props.elementType ?? 'li';
 
         let styles: React.CSSProperties = {};
 
@@ -66,7 +70,7 @@ export class Item extends React.PureComponent<IProps> {
         }
 
         return (
-            <li
+            <Element
                 data-test-id={testId}
                 className={classNames(
                     className,
@@ -96,7 +100,7 @@ export class Item extends React.PureComponent<IProps> {
                 onDragStart={onDragStart}
             >
                 {children}
-            </li>
+            </Element>
         );
     }
 }

@@ -169,7 +169,12 @@ export class ListPanel extends React.Component<IProps, IState> {
         onEventCapture(event);
 
         if (event.keyCode === KEYCODES.ENTER || event.keyCode === KEYCODES.SPACE) {
-            event.target.querySelector('.actions-menu-button').click();
+            const activeId = event.target.getAttribute('aria-activedescendant');
+            const activeOption: HTMLElement | null = activeId != null
+                ? event.target.querySelector(`#${activeId}`)
+                : null;
+
+            activeOption?.querySelector<HTMLElement>('.actions-menu-button')?.click();
         } else if (event.keyCode === KEYCODES.UP || event.keyCode === KEYCODES.DOWN) {
             const {target} = event;
             const activeId = target.getAttribute('aria-activedescendant');

@@ -15,7 +15,7 @@ export class SubNavBar {
     }
 
     get plusBtn(): Locator {
-        return this.element.locator('.icon-plus-large');
+        return this.element.locator('button.sd-create-btn');
     }
 
     get createMenu(): Locator {

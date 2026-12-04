@@ -92,7 +92,7 @@ class EventItemComponent extends React.Component<IProps, IState> {
     renderItemActions() {
         const {gettext} = superdeskApi.localization;
         const {session, privileges, item, lockedItems, calendars} = this.props;
-        const callBacks = {
+        const getCallBacks = () => ({
             [EVENTS.ITEM_ACTIONS.PREVIEW.actionName]:
                 () => {
                     this.props.dispatch(actions.main.openPreview(item, true));
@@ -133,8 +133,9 @@ class EventItemComponent extends React.Component<IProps, IState> {
                 this.props[EVENTS.ITEM_ACTIONS.SAVE_AS_TEMPLATE.actionName],
             [EVENTS.ITEM_ACTIONS.MARK_AS_COMPLETED.actionName]:
                 this.props[EVENTS.ITEM_ACTIONS.MARK_AS_COMPLETED.actionName].bind(null, item),
-        };
+        });
         const actionsLoaded = this.state.actionsLoaded || this.props.active === true;
+        const callBacks = actionsLoaded ? getCallBacks() : null;
         const itemActions = !actionsLoaded ? [] : eventUtils.getEventActionsForUiFrameworkMenu({
             item,
             session,
@@ -164,6 +165,9 @@ class EventItemComponent extends React.Component<IProps, IState> {
                                 <button
                                     className="icn-btn dropdown__toggle actions-menu-button"
                                     aria-label={gettext('Actions')}
+                                    // Only the keyboard-active row's button is a tab stop, so Tab
+                                    // moves from the list group to that button and then to the next group.
+                                    tabIndex={this.props.active === false ? -1 : undefined}
                                     onFocus={this.loadActions}
                                     onClick={(e) => {
                                         toggle(e);
