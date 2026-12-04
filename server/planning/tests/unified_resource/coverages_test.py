@@ -14,6 +14,7 @@ from planning.types.unified import (
     UnifiedPlanningResource,
     PlanningItemType,
 )
+from planning.unified.coverages import notify_created_assignments
 from planning.unified.metadata.embedded_planning import get_existing_plannings_from_embedded_planning
 from planning.unified.metadata.common import VocabsSyncData
 from planning.tests import TestCase, fixtures as planning_fixtures
@@ -34,6 +35,30 @@ class UnifiedResourceCoveragesTestCase(TestCase):
     async def _get_planning_assignments(self, planning_id: str) -> dict:
         cursor = await self.assignments_service.find_async({"planning_item": planning_id})
         return {assignment["_id"]: assignment async for assignment in cursor}
+
+    async def test_unassigned_coverage_does_not_fetch_assignment(self) -> None:
+        item = UnifiedPlanningResource.from_dict(
+            {
+                "type": PlanningItemType.EVENT,
+                "dates": {"start": "2032-07-03T14:00:00+0000", "end": "2032-07-03T15:00:00+0000"},
+                "coverages": [
+                    {
+                        "coverage_id": "coverage-1",
+                        "news_coverage_status": {
+                            "qcode": "ncostat:int",
+                            "name": "Intended",
+                            "label": "Planned",
+                        },
+                        "planning": {"scheduled": "2032-07-03T16:00:00+0000"},
+                        "assigned_to": {"assignment_id": "64b000000000000000000001"},
+                    }
+                ],
+            }
+        )
+
+        with mock.patch.object(self.assignments_service, "find_async", new_callable=mock.AsyncMock) as find_assignments:
+            await notify_created_assignments(item)
+            find_assignments.assert_not_awaited()
 
     async def test_new_assignment_notifications_follow_parent_save(self) -> None:
         event = (

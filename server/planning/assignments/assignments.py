@@ -218,7 +218,10 @@ class AssignmentsService(AsyncBaseService):
         await AssignmentsHistoryService().on_item_created(docs)
 
     async def _send_assignment_creation_notification(self, doc):
-        assignment_state = doc["assigned_to"].get("state")
+        assignment_state = (doc.get("assigned_to") or {}).get("state")
+        if not assignment_state:
+            return
+
         if assignment_state != ASSIGNMENT_WORKFLOW_STATE.DRAFT:
             await self.notify("assignments:created", doc, {})
 

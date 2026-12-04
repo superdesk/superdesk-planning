@@ -177,7 +177,9 @@ async def notify_created_assignments(
         return {
             entity.assigned_to.assignment_id
             for entity in entities
-            if entity.assigned_to and entity.assigned_to.assignment_id
+            if entity.assigned_to
+            and entity.assigned_to.assignment_id
+            and entity.assigned_to.state != AssignmentWorkflowState.DRAFT
         }
 
     new_assignment_ids = assignment_ids(item) - assignment_ids(original)
