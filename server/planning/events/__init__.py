@@ -35,14 +35,16 @@ def init_app(app):
 
     events_history_service = UnifiedPlanningHistoryService()
 
-    # listen to async signals
-    signals.event_time_updated.connect(events_history_service.on_update_time)
-    signals.event_spiked.connect(events_history_service.on_spike)
-    signals.event_unspiked.connect(events_history_service.on_unspike)
-    signals.event_postponed.connect(events_history_service.on_postpone)
-    signals.event_cancel.connect(events_history_service.on_cancel)
-    signals.event_reschedule.connect(events_history_service.on_reschedule)
-    signals.event_rescheduled.connect(events_history_service.on_reschedule)
+    history_listeners = (
+        (signals.event_time_updated, events_history_service.on_update_time),
+        (signals.event_spiked, events_history_service.on_spike),
+        (signals.event_unspiked, events_history_service.on_unspike),
+        (signals.event_postponed, events_history_service.on_postpone),
+        (signals.event_cancel, events_history_service.on_cancel),
+        (signals.event_reschedule, events_history_service.on_reschedule),
+        (signals.event_rescheduled, events_history_service.on_reschedule),
+    )
+    signals.connect_app_listeners(app.async_app, history_listeners)
 
     app.on_deleted_item_events += events_history_service.on_item_deleted
     app.on_updated_events_reschedule += events_history_service.on_reschedule
