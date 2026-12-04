@@ -14,6 +14,7 @@ from planning.types.unified import (
     UnifiedPlanningResource,
     PlanningItemType,
 )
+from planning.unified.coverages import notify_created_assignments
 from planning.unified.metadata.embedded_planning import get_existing_plannings_from_embedded_planning
 from planning.unified.metadata.common import VocabsSyncData
 from planning.tests import TestCase, fixtures as planning_fixtures
@@ -34,6 +35,79 @@ class UnifiedResourceCoveragesTestCase(TestCase):
     async def _get_planning_assignments(self, planning_id: str) -> dict:
         cursor = await self.assignments_service.find_async({"planning_item": planning_id})
         return {assignment["_id"]: assignment async for assignment in cursor}
+
+    async def test_unassigned_coverage_does_not_fetch_assignment(self) -> None:
+        item = UnifiedPlanningResource.from_dict(
+            {
+                "type": PlanningItemType.EVENT,
+                "dates": {"start": "2032-07-03T14:00:00+0000", "end": "2032-07-03T15:00:00+0000"},
+                "coverages": [
+                    {
+                        "coverage_id": "coverage-1",
+                        "news_coverage_status": {
+                            "qcode": "ncostat:int",
+                            "name": "Intended",
+                            "label": "Planned",
+                        },
+                        "planning": {"scheduled": "2032-07-03T16:00:00+0000"},
+                        "assigned_to": {"assignment_id": "64b000000000000000000001"},
+                    }
+                ],
+            }
+        )
+
+        with mock.patch.object(self.assignments_service, "find_async", new_callable=mock.AsyncMock) as find_assignments:
+            await notify_created_assignments(item)
+            find_assignments.assert_not_awaited()
+
+    async def test_new_assignment_notifications_follow_parent_save(self) -> None:
+        event = (
+            await self.planning_service.create(
+                [
+                    {
+                        "type": PlanningItemType.EVENT,
+                        "dates": {"start": "2032-07-03T14:00:00+0000", "end": "2032-07-03T15:00:00+0000"},
+                    }
+                ]
+            )
+        )[0]
+        coverage = {
+            "coverage_id": "tempId-coverage",
+            "workflow_status": "active",
+            "news_coverage_status": {"qcode": "ncostat:int", "name": "Intended", "label": "Planned"},
+            "planning": {"scheduled": "2032-07-03T16:00:00+0000"},
+            "assigned_to": {"desk": fixtures.desks.SPORTS_DESK_ID},
+            "scheduled_updates": [
+                {
+                    "scheduled_update_id": "tempId-update",
+                    "workflow_status": "active",
+                    "news_coverage_status": {"qcode": "ncostat:int", "name": "Intended", "label": "Planned"},
+                    "planning": {"scheduled": "2032-07-03T17:00:00+0000"},
+                    "assigned_to": {"desk": fixtures.desks.SPORTS_DESK_ID},
+                }
+            ],
+        }
+        notify = self.assignments_service._send_assignment_creation_notification
+
+        async def check_persisted_assignment(assignment):
+            stored = await self.planning_service.find_by_id_raw(event.id)
+            saved_coverage = stored["coverages"][0]
+            saved_ids = {
+                saved_coverage["assigned_to"]["assignment_id"],
+                saved_coverage["scheduled_updates"][0]["assigned_to"]["assignment_id"],
+            }
+            self.assertIn(assignment["_id"], saved_ids)
+            await notify(assignment)
+
+        with mock.patch.object(
+            self.assignments_service,
+            "_send_assignment_creation_notification",
+            side_effect=check_persisted_assignment,
+        ) as creation_notification:
+            updated = await self.planning_service.update(event.id, {"coverages": [coverage]})
+            self.assertEqual(creation_notification.await_count, 2)
+            await self.planning_service.update(event.id, {"coverages": updated.to_dict()["coverages"]})
+            self.assertEqual(creation_notification.await_count, 2)
 
     async def test_embedded_coverage_genre_omitted_vs_cleared(self) -> None:
         planning = UnifiedPlanningResource.from_dict(
