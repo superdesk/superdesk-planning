@@ -1,3 +1,5 @@
+from unittest import mock
+
 from eve.utils import ParsedRequest
 
 from superdesk import get_resource_service
@@ -53,6 +55,23 @@ class TestUnifiedPlanningResourceService(TestCase):
 
         history = await UnifiedPlanningHistoryResource.get_service().find({"item_id": event.id})
         self.assertEqual([entry.operation async for entry in history], ["create"])
+
+    async def test_event_update_emits_events_update_signal(self):
+        event = (
+            await self.service.create(
+                [
+                    {
+                        "type": "event",
+                        "dates": {"start": "2029-10-12T14:00:00+0000", "end": "2029-10-12T16:00:00+0000"},
+                    }
+                ]
+            )
+        )[0]
+
+        with mock.patch("planning.unified.service.signals.events_update.send", new_callable=mock.AsyncMock) as send:
+            await self.service.update(event.id, {"name": "Updated event"})
+
+        send.assert_awaited_once()
 
     async def test_published_agendas_preserve_reference_order(self):
         agendas = await AgendasResourceModel.get_service().create([{"name": "First"}, {"name": "Second"}])
