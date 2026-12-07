@@ -207,6 +207,24 @@ describe('Utils', () => {
         });
     });
 
+    describe('itemsEqual', () => {
+        const dates = {start: moment('2045-02-02T00:00'), end: moment('2045-02-02T01:00'), tz: 'UTC'};
+
+        it('treats a nested null field the same as a missing one', () => {
+            expect(utils.itemsEqual(
+                {slugline: 'foo', dates: {...dates, recurring_rule: null}},
+                {slugline: 'foo', dates: {...dates}}
+            )).toBe(true);
+        });
+
+        it('detects a changed nested value', () => {
+            expect(utils.itemsEqual(
+                {slugline: 'foo', dates: {...dates, recurring_rule: {frequency: 'DAILY'}}},
+                {slugline: 'foo', dates: {...dates, recurring_rule: null}}
+            )).toBe(false);
+        });
+    });
+
     describe('gettext', () => {
         it('can return string', () => {
             expect(utils.gettext('foo')).toBe('foo');

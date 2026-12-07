@@ -1,4 +1,7 @@
-import {get, set, map, cloneDeep, forEach, pickBy, includes, isEqual, pick, partition, sortBy, isNil} from 'lodash';
+import {
+    get, set, map, cloneDeep, forEach, pickBy, includes, isEqual, pick, partition, sortBy, isNil, isPlainObject, omitBy,
+    mapValues,
+} from 'lodash';
 import moment, {isMoment} from 'moment-timezone';
 import {createStore as _createStore, applyMiddleware, compose} from 'redux';
 import thunkMiddleware from 'redux-thunk';
@@ -855,6 +858,18 @@ const removeAutosaveNestedFields = (item, keepTime = false) => {
 export const isValidFileInput = (f, includeObjectType = false) =>
     f instanceof FileList || f instanceof Array || (includeObjectType && f instanceof Object);
 
+// Items from search omit nested null fields that the same item from GET includes
+// (e.g. `dates.recurring_rule`), so treat a nested null like a missing key.
+const omitNilDeep = (value) => {
+    if (Array.isArray(value)) {
+        return value.map(omitNilDeep);
+    } else if (isPlainObject(value)) {
+        return omitBy(mapValues(value, omitNilDeep), isNil);
+    }
+
+    return value;
+};
+
 export const itemsEqual = (nextItem, currentItem) => {
     const pickField = (value, key) => (
         (key === TO_BE_CONFIRMED_FIELD || !key.startsWith('_')) &&
@@ -908,7 +923,7 @@ export const itemsEqual = (nextItem, currentItem) => {
         }
     );
 
-    return isEqual(pickBy(lhs, pickField), pickBy(rhs, pickField));
+    return isEqual(omitNilDeep(pickBy(lhs, pickField)), omitNilDeep(pickBy(rhs, pickField)));
 };
 
 /**
