@@ -79,16 +79,19 @@ def init_app(app):
     )
 
     assignments_history_service = AssignmentsHistoryService()
-    signals.assignments_updated.connect(assignments_history_service.on_item_updated)
-    signals.assignments_deleted.connect(assignments_history_service.on_item_deleted)
+    signals.connect_app_listeners(
+        app.async_app,
+        (
+            (signals.assignments_updated, assignments_history_service.on_item_updated),
+            (signals.assignments_deleted, assignments_history_service.on_item_deleted),
+            (signals.events_update, assignments_publish_service.on_events_updated),
+        ),
+    )
     app.on_updated_assignments += assignments_history_service.on_item_updated
     app.on_deleted_item_assignments += assignments_history_service.on_item_deleted
 
     delivery_service = DeliveryService("delivery", backend=superdesk.get_backend())
     DeliveryResource("delivery", app=app, service=delivery_service)
-
-    # listen to async signals
-    signals.events_update.connect(assignments_publish_service.on_events_updated)
 
     # Updating data/lock on assignments based on content item updates from authoring
     app.on_updated_archive += assignments_publish_service.update_assignment_on_archive_update

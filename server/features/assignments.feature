@@ -1378,10 +1378,6 @@ Feature: Assignments
           }
           ]
         """
-        And "desks"
-        """
-        [{"name": "Sports", "content_expiry": 60}]
-        """
         When we post to "/archive" with success
         """
         [{"type": "text", "headline": "test", "state": "fetched",

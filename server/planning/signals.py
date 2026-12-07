@@ -10,8 +10,10 @@
 
 import blinker
 from bson import ObjectId
+from collections.abc import Awaitable, Callable
 
 from superdesk.core import AsyncSignal
+from superdesk.core.app import SuperdeskAsyncApp
 from planning.types import UnifiedPlanningResource, AssignmentEventOrPlanning, LockFields
 
 __all__ = [
@@ -27,6 +29,24 @@ __all__ = [
 ]
 
 signals = blinker.Namespace()
+
+
+def connect_app_listeners(
+    app: SuperdeskAsyncApp,
+    listeners: tuple[tuple[AsyncSignal, Callable[..., Awaitable[None] | None]], ...],
+) -> None:
+    for signal, listener in listeners:
+        signal.connect(listener)
+
+    def disconnect_listeners(async_app: SuperdeskAsyncApp) -> None:
+        for signal, listener in listeners:
+            try:
+                signal.disconnect(listener)
+            except KeyError:
+                pass
+
+    app.on_app_shutdown.connect(disconnect_listeners)
+
 
 planning_created = signals.signal("planning:created")
 

@@ -44,11 +44,15 @@ def init_app(app):
 
     planning_history_service = UnifiedPlanningHistoryService()
 
-    # listen to async signals
-    signals.planning_updated.connect(planning_history_service.on_item_updated)
-    signals.planning_spiked.connect(planning_history_service.on_spike)
-    signals.planning_unspiked.connect(planning_history_service.on_unspike)
-    signals.planning_postponed.connect(planning_history_service.on_postpone)
+    signals.connect_app_listeners(
+        app.async_app,
+        (
+            (signals.planning_updated, planning_history_service.on_item_updated),
+            (signals.planning_spiked, planning_history_service.on_spike),
+            (signals.planning_unspiked, planning_history_service.on_unspike),
+            (signals.planning_postponed, planning_history_service.on_postpone),
+        ),
+    )
 
     superdesk.privilege(
         name="planning_planning_management",
