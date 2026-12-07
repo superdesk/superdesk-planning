@@ -35,7 +35,6 @@ export const PreviewFieldCustomVocabulary: React.FunctionComponent<IProps> = (pr
             <PreviewFormItem
                 testId={props.testId}
                 label={label}
-                light={true}
                 renderEmpty={props.renderEmpty}
             />
         );
@@ -49,7 +48,6 @@ export const PreviewFieldCustomVocabulary: React.FunctionComponent<IProps> = (pr
             <PreviewFormItem
                 testId={props.testId}
                 label={label}
-                light={true}
                 value={names.join(', ')}
             />
         );
@@ -59,10 +57,9 @@ export const PreviewFieldCustomVocabulary: React.FunctionComponent<IProps> = (pr
         <PreviewFormItem
             testId={props.testId}
             label={label}
-            light={true}
             renderEmpty={true}
         >
-            <div style={{display: 'flex', flexWrap: 'wrap', gap: 'var(--space--0-5)'}}>
+            <div style={{display: 'flex', flexWrap: 'wrap', gap: 'var(--space-0-5)'}}>
                 {names.map((name, index) => (
                     <Tag
                         key={index}

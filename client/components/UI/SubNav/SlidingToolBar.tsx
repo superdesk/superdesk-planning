@@ -38,16 +38,16 @@ export const SlidingToolBar = ({
         <div
             data-test-id="sliding-toolbar"
             className={classNames(
-                'subnav__sliding-toolbar',
+                'sliding-toolbar',
                 {'ng-hide': hideDefault})}
         >
-            <div className="sliding-toolbar__inner">
-                {!rightCancelButton && <Button onClick={onCancel} text={gettext('Cancel')} />}
-                <span className="sliding-toolbar__info-text">{innerInfo}&nbsp;</span>
-                <span className="sliding-toolbar__info-tools">{innerTools}</span>
+            {!rightCancelButton && <Button onClick={onCancel} text={gettext('Cancel')} />}
+            <span className="sliding-toolbar__info-text">{innerInfo}&nbsp;</span>
+            <span className="sliding-toolbar__info-tools">{innerTools}</span>
+            <div className="sliding-toolbar__right">
+                {tools}
+                {rightCancelButton && <Button onClick={onCancel} text={cancelText || gettext('Cancel')} />}
             </div>
-            {tools}
-            {rightCancelButton && <Button onClick={onCancel} text={cancelText || gettext('Cancel')} />}
         </div>
     );
 };

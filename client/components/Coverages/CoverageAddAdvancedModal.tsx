@@ -17,6 +17,7 @@ import * as selectors from '../../selectors';
 import * as actions from '../../actions';
 
 import {Button, ButtonGroup, Checkbox, Modal, Tooltip} from 'superdesk-ui-framework/react';
+import Icon from '../UI/Icon';
 import {CoverageEditableFields} from './CoverageFieldsRow';
 import {
     applyDeskChange,
@@ -317,7 +318,7 @@ class CoverageAddAdvancedModalComponent extends React.Component<IProps, IState> 
                                         this.rowRefs.set(coverage.rowId, el);
                                     }
                                 }}
-                                className="sd-list-item sd-list-item--no-hover sd-list-item--focusable sd-shadow--z1"
+                                className="sd-list-item sd-list-item--no-hover sd-list-item--focusable shadow--z1"
                             >
                                 <div className="sd-list-item__column">
                                     <Tooltip
@@ -344,7 +345,7 @@ class CoverageAddAdvancedModalComponent extends React.Component<IProps, IState> 
                                     </Tooltip>
                                 </div>
                                 <div className="sd-list-item__column">
-                                    <i className={planningUtils.getCoverageIcon(coverage.qcode)} />
+                                    <Icon icon={planningUtils.getCoverageIcon(coverage.qcode)} />
                                 </div>
                                 <div className="sd-list-item__column sd-overflow-ellipsis" style={{width: '15%'}}>
                                     {this.getContentTypeName(this.contentTypes.get(coverage.qcode))}

@@ -19,6 +19,7 @@ import {ASSIGNMENTS, CLICK_DELAY} from '../../../constants';
 import {editPlanningInNewTab, getAssignmentTypeInfo} from '../../../utils/assignments';
 
 import {Menu, Tooltip} from 'superdesk-ui-framework/react';
+import Icon from '../../UI/Icon';
 import {UserAvatar} from '../../../components/UserAvatar';
 import {Item, Border, Column} from '../../UI/List';
 import {appConfig} from 'superdesk-core/scripts/appConfig';
@@ -147,7 +148,7 @@ export class AssignmentItem extends React.Component<IAssignmentItemProps, IState
                     content={tooltip}
                     placement="right"
                 >
-                    <i className={className} />
+                    <Icon icon={className} />
                 </Tooltip>
             </Column>
         );
@@ -321,7 +322,7 @@ export class AssignmentItem extends React.Component<IAssignmentItemProps, IState
                                 }}
                                 data-test-id="menu-button"
                             >
-                                <i className="icon-dots-vertical" />
+                                <Icon icon="ellipsis-vertical" />
                             </button>
                         </div>
                     )}

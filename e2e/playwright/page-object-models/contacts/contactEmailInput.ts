@@ -7,7 +7,7 @@ export class ContactEmailInput extends Input {
     }
 
     get addButton(): Locator {
-        return this.element.getByRole('button');
+        return this.element.getByRole('button', {name: 'Add new email'});
     }
 
     getSelector(index: number): string {
@@ -16,11 +16,17 @@ export class ContactEmailInput extends Input {
 
     async type(values: Array<any>, startingIndex: number = 0): Promise<void> {
         for (let index = 0; index < values.length; index++) {
-            await this.addButton.click();
+            const selector = this.getSelector(startingIndex + index);
+
+            // The form always shows one row; add another only when there's no row to type into.
+            if (await this.element.locator(selector).count() === 0) {
+                await this.addButton.click();
+            }
+
             const input = new Input(
                 this.page,
                 this.getParent,
-                this.getSelector(startingIndex + index)
+                selector
             );
 
             await input.type(values[index]);

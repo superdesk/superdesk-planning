@@ -136,7 +136,7 @@ export class ColouredValueInput extends React.Component<IProps, IState> {
                         noMargin={noMargin}
                         {...props}
                     >
-                        <Label text={label} row={row} light={row && readOnly} />
+                        <Label text={label} row={row} />
                         {readOnly ? (
                             <LineInput labelLeft={labelLeft} className="select-coloured-value__input">
                                 <span

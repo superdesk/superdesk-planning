@@ -55,7 +55,7 @@ test.describe('Planning.Agendas: manage agendas', () => {
             .getByTestId('list-page--items')
             .locator('.sd-list-item')
             .first()
-            .locator('.icon-pencil')
+            .getByTestId('edit')
             .click();
 
         await expect(modal.element.getByTestId('gform-input--name')).toBeVisible();
@@ -99,7 +99,7 @@ test.describe('Planning.Agendas: manage agendas', () => {
             .getByTestId('list-page--items')
             .locator('.sd-list-item')
             .first()
-            .locator('.icon-pencil')
+            .getByTestId('edit')
             .click();
 
         await modal.element

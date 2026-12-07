@@ -1,5 +1,6 @@
 import React from 'react';
 import {get, memoize, MemoizedFunction} from 'lodash';
+import {Alert} from 'superdesk-ui-framework/react';
 
 import {superdeskApi} from '../../superdeskApi';
 import {IDesk, IUser} from 'superdesk-api';
@@ -168,7 +169,12 @@ export class ListPanel extends React.Component<IProps, IState> {
         onEventCapture(event);
 
         if (event.keyCode === KEYCODES.ENTER || event.keyCode === KEYCODES.SPACE) {
-            event.target.querySelector('.actions-menu-button').click();
+            const activeId = event.target.getAttribute('aria-activedescendant');
+            const activeOption: HTMLElement | null = activeId != null
+                ? event.target.querySelector(`#${activeId}`)
+                : null;
+
+            activeOption?.querySelector<HTMLElement>('.actions-menu-button')?.click();
         } else if (event.keyCode === KEYCODES.UP || event.keyCode === KEYCODES.DOWN) {
             const {target} = event;
             const activeId = target.getAttribute('aria-activedescendant');
@@ -428,11 +434,14 @@ export class ListPanel extends React.Component<IProps, IState> {
                             <div className="ListGroup">
                                 <Group>
                                     <Column grow={true}>
-                                        <div
-                                            className="sd-alert sd-alert--hollow sd-alert--primary sd-alert--align"
+                                        <Alert
+                                            style="hollow"
+                                            type="primary"
+                                            margin="none"
+                                            className="sd-alert--align"
                                         >
                                             {gettext('loading more items...')}
-                                        </div>
+                                        </Alert>
                                     </Column>
                                 </Group>
                             </div>

@@ -39,7 +39,7 @@ export const Row: React.FunctionComponent<IProps> = ({
             )}
             data-test-id={dataTestId}
         >
-            {label && <label className="form-label form-label--light">{label}</label>}
+            {label && <label className="form-label">{label}</label>}
             {value && <p className={'sd-text__' + className}>{value}</p>}
             {children}
         </div>

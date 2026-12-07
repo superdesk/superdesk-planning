@@ -59,7 +59,7 @@ test.describe('Planning.Events: profile driven preview panel', () => {
 
         const location = preview.element.getByTestId('field-location');
 
-        await expect(location.locator('label')).toHaveText('Location:');
+        await expect(location.locator('label')).toHaveText('Location');
         await expect(location.locator('p')).toHaveText('-');
 
         const toggleGroup = preview.element.getByTestId('toggle-extra');

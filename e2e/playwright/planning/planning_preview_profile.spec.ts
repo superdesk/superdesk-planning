@@ -72,7 +72,7 @@ test.describe('Planning.Planning: profile driven preview panel', () => {
         await toggleGroup.getByRole('button').click();
         await expect(toggleGroup.getByTestId('field-anpa_category')).toBeVisible();
         // The 'ANPA Category' label is translated to 'Category' in this build
-        await expect(toggleGroup.getByTestId('field-anpa_category')).toContainText('Category:');
+        await expect(toggleGroup.getByTestId('field-anpa_category')).toContainText('Category');
         await expect(toggleGroup.getByTestId('field-anpa_category')).toContainText('Entertainment');
 
         // Enabled in the profile but assigned to no group, so it must not render
@@ -85,7 +85,7 @@ test.describe('Planning.Planning: profile driven preview panel', () => {
         const internalNote = preview.element.getByTestId('field-internal_note');
 
         await expect(internalNote).toBeVisible();
-        await expect(internalNote.locator('label')).toHaveText('Internal Note:');
+        await expect(internalNote.locator('label')).toHaveText('Internal Note');
         await expect(internalNote.locator('p')).toHaveText('-');
     });
 
@@ -94,15 +94,15 @@ test.describe('Planning.Planning: profile driven preview panel', () => {
 
         const priorityRow = preview.element.getByTestId('field-priority');
 
-        await expect(priorityRow.locator('label')).toHaveText('Priority:');
+        await expect(priorityRow.locator('label')).toHaveText('Priority');
 
         // The value renders as a badge showing the vocabulary item name,
-        // not as the legacy plain "Priority:: 2" text
+        // not as the legacy plain "Priority: 2" text
         const badge = priorityRow.getByTestId('priority-badge');
 
         await expect(badge).toHaveText('2');
         await expect(badge).toHaveCSS('background-color', 'rgb(255, 105, 0)');
-        await expect(priorityRow).not.toContainText('Priority::');
+        await expect(priorityRow).not.toContainText('Priority:');
     });
 
     test('long text field truncates with a working "Show all"/"Show less" link', async () => {

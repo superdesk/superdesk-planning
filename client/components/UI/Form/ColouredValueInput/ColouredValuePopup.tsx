@@ -105,8 +105,8 @@ export class ColouredValueDropdown extends React.Component<IProps, IState> {
                 data-test-id="coloured-popup-contents"
                 className="select-coloured-value__popup"
                 style={{
-                    backgroundColor: 'var(--color-dropdown-menu-Bg)',
-                    boxShadow: 'var(--sd-shadow__dropdown)',
+                    backgroundColor: 'var(--menu-color-bg)',
+                    boxShadow: 'var(--menu-shadow)',
                 }}
                 onKeyDown={this.onKeyDown}
             >

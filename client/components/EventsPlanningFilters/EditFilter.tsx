@@ -170,11 +170,11 @@ export class EditFilter extends React.Component<IEventsPlanningContentPanelProps
         return (
             <React.Fragment>
                 <SidePanel.Header className="side-panel__header--border-b">
-                    <div className="subnav__sliding-toolbar">
+                    <div className="sliding-toolbar">
                         <h3 className="side-panel__heading">
                             {gettext('Filter Details')}
                         </h3>
-                        <div className="button-group button-group--right">
+                        <div className="sliding-toolbar__right">
                             <button
                                 className="btn"
                                 key="cancel"

@@ -6,6 +6,7 @@ import {
     ToggleInput,
     SelectInput,
     TreeSelect,
+    SingleTreeSelect,
     SelectMetaTerms,
     LinkInput,
     ContactsInput,
@@ -16,14 +17,14 @@ import {Popup} from '../../../utils/common';
 import {CoverageEditor} from '../planning/coverageEditor';
 
 export class EventEditor extends Editor {
-    readonly timezone: SelectMetaTerms;
+    readonly timezone: SingleTreeSelect;
 
     constructor(page: Page, languages: Array<string> = [], multilingualFields: Array<string> = []) {
         super(page, '.icon-event', 'event');
 
         const getParent = () => this.element;
 
-        this.timezone = new SelectMetaTerms(page, getParent, '[data-test-id="field-dates_timezone"]');
+        this.timezone = new SingleTreeSelect(page, getParent, '[data-test-id="field-dates_timezone"]');
 
         this.fields = {
             name: new Input(page, getParent, '[data-test-id="field-name"] input'),

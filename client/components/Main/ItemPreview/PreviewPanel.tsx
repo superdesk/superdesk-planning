@@ -183,7 +183,7 @@ export class PreviewPanelComponent extends React.Component<IPreviewPanelProps, I
                 bg00={true}
                 style={{insetBlockStart: 0}}
             >
-                <Header darkBlue={isEvent} darker={!isEvent}>
+                <Header color={isEvent ? 'emphasis-strong' : 'muted'}>
                     <Tools tools={this.tools} />
                     <Tabs
                         tabs={this.tabs}

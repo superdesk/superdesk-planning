@@ -18,6 +18,7 @@ import ModalDialog from '../Modal/ModalDialog';
 import {renderFieldsForPanel} from '../fields';
 
 import './style.scss';
+import Icon from '../UI/Icon';
 
 interface IReduxStoreProps {
     defaultCountry: string;
@@ -133,7 +134,7 @@ class CreateNewGeoLookupComponent extends React.Component<IProps, IState> {
                         aria-label={gettext('Close')}
                         onClick={this.props.onError}
                     >
-                        <i className="icon-close-small" />
+                        <Icon icon="icon-close-small" />
                     </a>
                 </Modal.Header>
                 <Modal.Body>

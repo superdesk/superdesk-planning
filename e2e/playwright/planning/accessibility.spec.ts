@@ -115,7 +115,7 @@ test.describe('Planning.Planning: list view accessibility', () => {
         page.keyboard.press('ArrowDown'); // group 1, item 1
         page.keyboard.press('ArrowDown'); // group 1, item 2
         page.keyboard.press('Tab'); // focus actions button
-        await expect(page.getByTestId('menu-button')).toBeFocused();
+        await expect(list.item(1).getByTestId('menu-button')).toBeFocused();
 
         page.keyboard.press('Shift+Tab'); // returns to group 1 item 2
 
@@ -147,7 +147,7 @@ test.describe('Planning.Planning: list view accessibility', () => {
         await expect(group2).not.toBeFocused();
 
         page.keyboard.press('Tab'); // focus on menu
-        await expect(page.getByTestId('menu-button')).toBeFocused();
+        await expect(list.item(1).getByTestId('menu-button')).toBeFocused();
 
         page.keyboard.press('Tab'); // focus on next group
 

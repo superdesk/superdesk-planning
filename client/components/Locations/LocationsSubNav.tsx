@@ -1,6 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import {SubNav, Dropdown} from '../UI/SubNav';
+import {Dropdown} from '../UI/SubNav';
+import {SubNav} from 'superdesk-ui-framework/react';
 import {SearchBox, Button} from '../UI';
 import {connect} from 'react-redux';
 import * as selectors from '../../selectors';
@@ -26,7 +27,7 @@ export class LocationsSubNavComponent extends React.Component {
         const {gettext} = superdeskApi.localization;
 
         return (
-            <SubNav>
+            <SubNav boxed={true} color="subdued" className="mb-0 ps-1-5">
                 <SearchBox
                     label={gettext('Search/Browse Locations')}
                     value={this.state.searchQuery}

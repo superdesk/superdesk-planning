@@ -32,7 +32,7 @@ export class LocationItem extends React.PureComponent<IProps> {
             <Item
                 noBg={!this.props.active}
                 activated={this.props.active}
-                className="sd-collapse-box sd-shadow--z2"
+                className="sd-collapse-box shadow--z2"
             >
                 <Border />
                 <Column grow={true} border={false}>

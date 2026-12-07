@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import {DebounceInput} from 'react-debounce-input';
 import {isNil, uniqueId} from 'lodash';
 import {gettext} from '../../../utils/gettext';
+import {IconV2} from 'superdesk-ui-framework/react';
 import './style.scss';
 
 /**
@@ -73,7 +74,7 @@ export default class SearchBar extends React.Component {
                         onClick={this.toggleSearchBar}
                         ref={(node) => this.dom.searchIcon = node}
                     >
-                        <i className="icon-search" />
+                        <IconV2 name="search" size="small" />
                     </label>
                     <DebounceInput
                         minLength={minLength}
@@ -90,7 +91,7 @@ export default class SearchBar extends React.Component {
                             className="search-close visible"
                             onClick={this.resetSearch}
                         >
-                            <i className="icon-remove-sign" />
+                            <IconV2 name="circle-x" size="small" />
                         </button>
                     )}
                 </div>

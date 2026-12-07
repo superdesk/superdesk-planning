@@ -41,7 +41,6 @@ export const PreviewFieldCustomTextField: React.FunctionComponent<IProps> = (pro
         <PreviewFormItem
             testId={props.testId}
             label={vocabulary.translations?.display_name?.[language] ?? vocabulary.display_name}
-            light={true}
             value={value}
             renderEmpty={props.renderEmpty}
             convertNewlineToBreak={true}

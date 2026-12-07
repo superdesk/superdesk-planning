@@ -5,6 +5,7 @@ import {gettext, onEventCapture} from '../utils';
 import {KEYCODES} from '../constants';
 
 import './style.scss';
+import Icon from '../Icon';
 
 interface IProps {
     style?: string;
@@ -144,7 +145,7 @@ export class ToggleBox extends React.Component<IProps, IState> {
                     onKeyDown={this.handleKeyDown}
                 >
                     <div className="toggle-box__chevron">
-                        <i className="icon-chevron-right-thin" />
+                        <Icon icon="icon-chevron-right-thin" />
                     </div>
                     <div className="toggle-box__label">
                         {gettext(title)}

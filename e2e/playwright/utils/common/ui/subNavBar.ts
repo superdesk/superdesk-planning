@@ -15,7 +15,7 @@ export class SubNavBar {
     }
 
     get plusBtn(): Locator {
-        return this.element.locator('.icon-plus-large');
+        return this.element.locator('button.sd-create-btn');
     }
 
     get createMenu(): Locator {
@@ -23,7 +23,7 @@ export class SubNavBar {
     }
 
     get menuBtn(): Locator {
-        return this.page.locator('.subnav + .subnav').locator('.icon-dots-vertical');
+        return this.page.locator('.subnav + .subnav').locator('button:has(use[href="#icon-ellipsis-vertical"])');
     }
 
     get menu(): Locator {

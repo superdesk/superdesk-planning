@@ -1,7 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
-import classNames from 'classnames';
 import moment from 'moment-timezone';
 import {get, set, cloneDeep, isEqual} from 'lodash';
 
@@ -238,10 +237,6 @@ export class UpdateTimeComponent extends React.Component {
         const numEvents = this.state.relatedEvents.length + 1 - eventsInUse.length;
         const isRemoteTimeZone = timeUtils.isEventInDifferentTimeZone(original);
         const tz = get(original, 'dates.tz');
-        const classes = classNames({
-            'sd-line-input__time-input--max-with': !isRemoteTimeZone,
-            'sd-line-input__time-input-remote--max-with': isRemoteTimeZone,
-        });
         let start, end;
 
         start = isDateOnly(this.state.diff.dates, 'start') ? null : get(this.state.diff.dates, 'start');
@@ -312,7 +307,6 @@ export class UpdateTimeComponent extends React.Component {
                         popupContainer={this.getPopupContainer}
                         remoteTimeZone={tz}
                         isLocalTimeZoneDifferent={isRemoteTimeZone}
-                        className={classes}
                         showToBeConfirmed
                         onToBeConfirmed={this.handleToBeConfirmed}
                         toBeConfirmed={get(this.state.diff, TO_BE_CONFIRMED_FIELD)}
@@ -337,7 +331,6 @@ export class UpdateTimeComponent extends React.Component {
                         popupContainer={this.getPopupContainer}
                         remoteTimeZone={tz}
                         isLocalTimeZoneDifferent={isRemoteTimeZone}
-                        className={classes}
                         showToBeConfirmed
                         onToBeConfirmed={this.handleToBeConfirmed}
                         toBeConfirmed={get(this.state.diff, TO_BE_CONFIRMED_FIELD)}

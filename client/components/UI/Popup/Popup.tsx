@@ -73,7 +73,8 @@ export default class Popup extends React.Component<PopupProps> {
             const BUFFER = 5;
 
             // Get target position
-            const target = this.dom.parent.getElementsByClassName(this.props.target)[0];
+            // A sprite icon may not carry the class the caller targets, so fall back to the parent
+            const target = this.dom.parent.getElementsByClassName(this.props.target)[0] ?? this.dom.parent;
             const targetRect = target.getBoundingClientRect();
 
             // Get the workspace

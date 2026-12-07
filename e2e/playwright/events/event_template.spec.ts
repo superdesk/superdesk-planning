@@ -134,7 +134,7 @@ test.describe('Planning.Events: event templates', () => {
         await modal.element
             .getByTestId('list-page--items')
             .locator('.sd-list-item')
-            .locator('.icon-pencil')
+            .getByRole('button', {name: 'Edit'})
             .click();
 
         await expect(

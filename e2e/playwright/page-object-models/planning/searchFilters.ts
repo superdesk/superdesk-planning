@@ -78,7 +78,7 @@ export class SearchFilters extends Modal {
 
         await this.editor.getParent()
             .locator('.side-panel__header')
-            .locator('.icon-pencil')
+            .getByRole('button', {name: 'Edit'})
             .click();
     }
 

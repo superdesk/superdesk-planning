@@ -9,7 +9,7 @@ import {AssignmentPreview} from './AssignmentPreview';
 import {AssignmentsSubNav} from './AssignmentsSubNav';
 import {AssignmentFilterPanel} from '../../components/Assignments/AssignmentFilterPanel';
 
-export const AssignmentsUi = ({previewOpen, showModals, showWorkqueue, marginBottom}) => (
+export const AssignmentsUi = ({previewOpen, showModals, showWorkqueue}) => (
     <PageContent
         ariaTitle={superdeskApi.localization.gettext('Assignments Content')}
         showWorkqueue={false}
@@ -30,11 +30,9 @@ AssignmentsUi.propTypes = {
     previewOpen: PropTypes.bool,
     showModals: PropTypes.bool,
     showWorkqueue: PropTypes.bool,
-    marginBottom: PropTypes.bool,
 };
 
 AssignmentsUi.defaultProps = {
     showModals: true,
     showWorkqueue: false,
-    marginBottom: true,
 };

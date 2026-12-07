@@ -50,6 +50,7 @@ test.describe('Planning.Events: embedded coverage', () => {
 
         await expect(editor.element.getByTestId('editor--planning-item__0')).toBeVisible();
 
+        await embeddedCoverages.expand(0);
         await expect(embeddedCoverages.getAddCoverageForm(0)).toBeVisible();
 
         // The embedded planning item is only local until its own Save button is clicked

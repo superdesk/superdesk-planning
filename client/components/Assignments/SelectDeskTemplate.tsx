@@ -5,6 +5,7 @@ import {Button} from '../UI';
 import {get} from 'lodash';
 import {KEYCODES} from '../../constants';
 import {gettext} from '../../utils';
+import Icon from '../UI/Icon';
 
 export class SelectDeskTemplate extends React.Component {
     constructor(props) {
@@ -61,7 +62,7 @@ export class SelectDeskTemplate extends React.Component {
                 <Modal.Header>
                     <h3 className="modal__heading">{gettext('Select template')}</h3>
                     <a className="icn-btn" aria-label={gettext('Close')} onClick={this.handleCancel}>
-                        <i className="icon-close-small" />
+                        <Icon icon="icon-close-small" />
                     </a>
                 </Modal.Header>
                 <Modal.Body>

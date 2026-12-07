@@ -7,6 +7,7 @@ import {GENERIC_ITEM_ACTIONS} from '../../../constants';
 import {onEventCapture} from '../../../utils';
 
 import {Popup, Content} from '../../UI/Popup';
+import Icon from '../../UI/Icon';
 
 interface IProps {
     target: string;
@@ -53,7 +54,7 @@ export class CoveragesMenuPopup extends React.PureComponent<IProps> {
                                     className="dropdown__menu-close"
                                     onClick={closeMenu}
                                 >
-                                    <i className="icon-close-small" />
+                                    <Icon icon="icon-close-small" />
                                 </button>
                             </div>
                         </li>
@@ -62,7 +63,7 @@ export class CoveragesMenuPopup extends React.PureComponent<IProps> {
                         <li className="dropdown__menu-divider" />
                         <li>
                             <button onClick={this.props.openAdvanced}>
-                                <i className="icon-external" />
+                                <Icon icon="icon-external" />
                                 {gettext('Advanced mode')}
                             </button>
                         </li>
@@ -91,7 +92,7 @@ export class CoveragesMenuPopup extends React.PureComponent<IProps> {
         return (
             <li key={key}>
                 <button id={action.id} onClick={trigger}>
-                    {action.icon && (<i className={action.icon} />)}
+                    {action.icon && (<Icon icon={action.icon} />)}
                     {action.label}
                 </button>
             </li>

@@ -34,7 +34,6 @@ export class AddToPlanningUi extends React.PureComponent<IProps> {
                 ariaTitle={gettext('Events and Planning content')}
                 showModals={false}
                 showWorkqueue={false}
-                marginBottom={false}
 
                 SubNavPanel={PlanningSubNav}
                 subNavProps={{

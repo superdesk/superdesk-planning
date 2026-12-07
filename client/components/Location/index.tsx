@@ -5,6 +5,7 @@ import {Tooltip} from 'superdesk-ui-framework/react';
 import {appConfig} from 'appConfig';
 
 import {gettext, getMapUrl, stringUtils} from '../../utils';
+import Icon from '../UI/Icon';
 
 export const Location = ({name, address, multiLine, details}) => {
     if (!name && !address) {
@@ -34,7 +35,7 @@ export const Location = ({name, address, multiLine, details}) => {
     // eslint-disable-next-line react/no-multi-comp
     const renderMultiline = () => (
         <span>
-            <i className="icon-map-marker icon--gray" />
+            <Icon icon="icon-map-marker icon--gray" />
             {name}
             {address && (
                 <div className="sd-line-input__input--address">
@@ -58,7 +59,7 @@ export const Location = ({name, address, multiLine, details}) => {
                 >
                     {renderLocation()}
                 </a>
-                {details && <div className="sd-padding-t--1"><i className="icon-info-sign icon--blue" /></div>}
+                {details && <div className="sd-padding-t--1"><Icon icon="icon-info-sign icon--blue" /></div>}
                 {details && stringUtils.convertNewlineToBreak(details)}
             </span>
         );

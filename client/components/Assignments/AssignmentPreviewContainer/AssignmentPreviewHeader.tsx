@@ -1,6 +1,5 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import classNames from 'classnames';
 import {get} from 'lodash';
 import moment from 'moment';
 
@@ -19,6 +18,7 @@ import {
 import {UserAvatar} from '../../../components/UserAvatar';
 import {TO_BE_CONFIRMED_FIELD} from '../../../constants';
 import {IconButton, Label, Spacer, Tooltip} from 'superdesk-ui-framework/react';
+import Icon from '../../UI/Icon';
 import {superdeskApi} from '../../../superdeskApi';
 import {assignmentFieldsConfig} from '../../Coverages/assignmentFieldsConfig';
 
@@ -156,10 +156,7 @@ export const AssignmentPreviewHeader = ({
                                 })}
                                 flow="right"
                             >
-                                <i
-                                    className={classNames('sd-list-item__inline-icon',
-                                        coverageIcon)}
-                                />
+                                <Icon icon={coverageIcon} className="sd-list-item__inline-icon" />
                             </Tooltip>
 
                             {assignmentFieldsConfig.assignmentPriority && (

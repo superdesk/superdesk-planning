@@ -26,7 +26,6 @@ export class PreviewFieldCustomVocabularies extends React.PureComponent<IProps> 
                     <PreviewFormItem
                         key={vocab._id}
                         label={vocab.display_name}
-                        light={true}
                         value={values.map((item) => (
                             getVocabularyItemFieldTranslated(item, 'name', this.props.language) || item.name
                         )).join(', ')}

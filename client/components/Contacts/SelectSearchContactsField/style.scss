@@ -2,27 +2,6 @@
 @import 'superdesk-core/styles/sass/variables.scss';
 @import 'superdesk-core/styles/sass/media-archive.scss';
 
-.Select {
-	&__dropdownToggle {
-  		width: 24px;
-        height: 24px;
-        background-color: $sd-blue;
-        @include opacity(50);
-        border-radius: 2px;
-        padding: 0;
-        i {
-            margin-bottom: 2px;
-        }
-        &:hover:enabled, &:focus:enabled {
-            @include opacity(100);
-        }
-  	}
-}
-
-.Select__button {
-	background-color: var(--sd-colour-interactive);
-}
-
 .SearchBar--narrow {
 	margin: 0px
 }
@@ -35,19 +14,18 @@
     margin: 5px !important;
 }
 
-.contact-field {
-    &--padding-top {
-        padding-top: 25px;
-    }
+// Used on its own; there is no base .contact-field class.
+.contact-field--padding-top {
+    padding-top: var(--space-4);
 }
 
 .contact-info {
     flex-grow: 1;
     display: flex;
     align-items: center;
-    gap: var(--gap--small) 0;
-    padding: $sd-base-increment 0;
-    border-radius: var(--b-radius--small);
+    gap: var(--gap-1) 0;
+    padding: var(--space-1) 0;
+    border-radius: var(--radius-sm);
 }
 .contact-info__data {
     display: flex;
@@ -56,7 +34,7 @@
     gap: 0px;
 }
 .contact-info__name {
-    color: var(--color-text);
+    color: var(--color-text-default);
     font-size: 1.4rem;
     font-weight: 500;
     display: flex;
@@ -67,13 +45,13 @@
     .contact-info__job-info {
         font-size: 1.4rem;
         font-weight: 400;
-        color: var(--color-text-light);
+        color: var(--color-text-muted);
     }
 }
 .contact-info__mail {
     font-size: 1.4rem;
     font-weight: 400;
-    color: var(--color-text-light);
+    color: var(--color-text-muted);
     font-style: italic;
 }
 
@@ -93,19 +71,30 @@
     }
 }
 
-.contact-details-pane {
-    &.contact-details-pane--editor {
-        .action-bar {
-            position: unset;
-            padding: unset;
-            border: none;
-            height: auto;
-            &.show {
-                top: auto !important;
-            }
-        }
-        .profile-info {
-            overflow: unset;
-        }
+// The contacts search popup's spacing, from the framework's menu tokens. Surface and row states
+// are shared with the other popups; the list and item classes are shared with
+// SelectMetaTermsInput, so this is scoped.
+.contacts-search-popup {
+    .Select__popup__wrapper {
+        padding-block: var(--menu-padding-block);
+        padding-inline: var(--space-1);
+    }
+
+    .Select__popup__list {
+        // The wrapper carries the padding; the shared rule pads the list with !important.
+        padding-block: 0 !important;
+        max-height: var(--menu-max-height);
+    }
+
+    .Select__popup__item button {
+        min-height: var(--menu-item-min-height);
+        padding-block: var(--menu-item-padding-block);
+        padding-inline: var(--menu-item-padding-inline);
+        gap: var(--menu-item-gap);
+        font-size: var(--menu-item-font-size);
+        line-height: var(--menu-item-line-height);
+        color: var(--menu-item-color-text-default);
+        transition: var(--menu-item-transition);
+        border-radius: var(--radius-md);
     }
 }

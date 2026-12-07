@@ -8,7 +8,7 @@ import {Row, FileInput} from '../../UI/Form';
 
 interface IProps extends IEditorFieldProps {
     files: Array<IFile>;
-    onAddFiles(fileList: FileList): Promise<void>;
+    onAddFiles(fileList: FileList | Array<File>): Promise<void>;
     onRemoveFile(file: IFile): void;
     createUploadLink(file: IFile): string;
     hideInput?: boolean;
@@ -32,7 +32,7 @@ export class EditorFieldXMPFile extends React.Component<IProps, IState> {
         this.onAddFiles = this.onAddFiles.bind(this);
     }
 
-    onAddFiles(fileList: FileList) {
+    onAddFiles(fileList: FileList | Array<File>) {
         this.setState({uploading: true}, () => {
             this.props.onAddFiles(fileList)
                 .finally(() => {

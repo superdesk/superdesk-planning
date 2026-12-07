@@ -17,9 +17,10 @@ export const Toolbar = ({children, className, invalid}) => (
             className
         )}
     >
-        <div className="subnav__sliding-toolbar">
-            <div className="sliding-toolbar__inner" />
-            {children}
+        <div className="sliding-toolbar">
+            <div className="sliding-toolbar__right">
+                {children}
+            </div>
         </div>
     </div>
 );

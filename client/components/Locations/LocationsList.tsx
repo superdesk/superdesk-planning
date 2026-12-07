@@ -1,5 +1,6 @@
 import React from 'react';
 import {connect} from 'react-redux';
+import {Alert} from 'superdesk-ui-framework/react';
 
 import {appConfig} from 'appConfig';
 import {ILocation} from '../../interfaces';
@@ -11,6 +12,7 @@ import {getMapUrl} from '../../utils';
 import {formatLocationToAddress} from '../../utils/locations';
 
 import {List} from '../UI';
+import Icon from '../UI/Icon';
 
 interface IProps {
     currentLocation?: ILocation;
@@ -75,9 +77,9 @@ export class LocationsListComponent extends React.Component<IProps, IState> {
                 onScroll={this.handleScroll}
             >
                 {this.props.locations?.length ? null : (
-                    <span className="sd-alert">
+                    <Alert margin="none">
                         {gettext('No result')}
-                    </span>
+                    </Alert>
                 )}
                 <List.Group spaceBetween>
                     {this.props.locations.map((location, index) => (
@@ -142,7 +144,7 @@ export class LocationsListComponent extends React.Component<IProps, IState> {
                             </List.Column>
                             <List.ActionMenu>
                                 <button className="icn-btn" onClick={this.props.deleteLocation.bind(null, location)}>
-                                    <i className="icon-trash" /></button>
+                                    <Icon icon="icon-trash" /></button>
                             </List.ActionMenu>
                         </List.Item>
                     ))}

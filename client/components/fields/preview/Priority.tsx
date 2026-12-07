@@ -25,7 +25,6 @@ export const PreviewFieldPriority: React.FunctionComponent<IProps> = (props) => 
             <PreviewFormItem
                 testId={props.testId}
                 label={label}
-                light={true}
                 renderEmpty={props.renderEmpty}
             />
         );
@@ -35,7 +34,6 @@ export const PreviewFieldPriority: React.FunctionComponent<IProps> = (props) => 
         <PreviewFormItem
             testId={props.testId}
             label={label}
-            light={true}
             renderEmpty={true}
         >
             <PriorityBadge priority={priority} />

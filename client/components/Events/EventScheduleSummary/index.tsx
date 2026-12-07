@@ -85,7 +85,7 @@ export const EventScheduleSummary = ({
     return useFormLabelAndText ? (
         <React.Fragment>
             <div>
-                <FormLabel text={forUpdating ? currentDateLabel : gettext('Date:')} />
+                <FormLabel text={forUpdating ? currentDateLabel : gettext('Date')} />
                 <Text size="small" weight="medium">
                     {currentDateText || ''}
                 </Text>
@@ -110,7 +110,7 @@ export const EventScheduleSummary = ({
     ) : (
         <React.Fragment>
             <Row
-                label={forUpdating ? currentDateLabel : gettext('Date:')}
+                label={forUpdating ? currentDateLabel : gettext('Date')}
                 value={currentDateText || ''}
                 noPadding={noPadding || isRemoteTimeZone}
                 dataTestId="field-dates"

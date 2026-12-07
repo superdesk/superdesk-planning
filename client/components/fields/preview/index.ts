@@ -302,7 +302,7 @@ const multilingualFieldOptions: {[key: string]: IPreviewHocOptions} = {
         getValue: getPreviewString,
     },
     priority: {
-        props: () => ({label: superdeskApi.localization.gettext('Priority:')}),
+        props: () => ({label: superdeskApi.localization.gettext('Priority')}),
         getValue: getPreviewString,
     },
 };

@@ -3,7 +3,7 @@ import * as React from 'react';
 import {ILocation, INominatimItem} from '../../interfaces';
 import {superdeskApi} from '../../superdeskApi';
 
-import {ToggleBox} from '../UI';
+import {ToggleBox} from 'superdesk-ui-framework/react';
 import {Label} from '../UI/Form';
 import {PreviewSimpleListItem} from '../fields/preview/base/PreviewSimpleListItem';
 
@@ -46,8 +46,10 @@ export class OpenStreetMapPreviewList extends React.PureComponent<IProps> {
 
                 {!Object.keys(location.address ?? {}).length ? null : (
                     <ToggleBox
+                        variant="simple"
                         title={gettext('Address')}
-                        isOpen={false}
+                        circledChevron={true}
+                        margin="small"
                         scrollInView={true}
                     >
                         <ul className="simple-list simple-list--dotted">
@@ -63,8 +65,10 @@ export class OpenStreetMapPreviewList extends React.PureComponent<IProps> {
                 )}
                 {!metadataFields.length ? null : (
                     <ToggleBox
+                        variant="simple"
                         title={gettext('Metadata')}
-                        isOpen={false}
+                        circledChevron={true}
+                        margin="small"
                         scrollInView={true}
                     >
                         <ul className="simple-list simple-list--dotted">
@@ -80,8 +84,10 @@ export class OpenStreetMapPreviewList extends React.PureComponent<IProps> {
                 )}
                 {!Object.keys(location.extratags ?? {}).length ? null : (
                     <ToggleBox
+                        variant="simple"
                         title={gettext('Tags')}
-                        isOpen={false}
+                        circledChevron={true}
+                        margin="small"
                         scrollInView={true}
                     >
                         <ul className="simple-list simple-list--dotted">
@@ -97,8 +103,10 @@ export class OpenStreetMapPreviewList extends React.PureComponent<IProps> {
                 )}
                 {!Object.keys(location.namedetails ?? {}).length ? null : (
                     <ToggleBox
+                        variant="simple"
                         title={gettext('Other Names')}
-                        isOpen={false}
+                        circledChevron={true}
+                        margin="small"
                         scrollInView={true}
                     >
                         <ul className="simple-list simple-list--dotted">

@@ -16,6 +16,15 @@
         padding-top: 0.1rem;
     }
 
+    // The modal body is what scrolls. These boxes grow with their content, so they never scroll, but their
+    // `overflow: auto` makes the sortable lists treat the closest one as their scroll container, and dragging
+    // to an edge then doesn't scroll the modal.
+    .sd-nav-tabs__content,
+    .sd-column-box--2,
+    .sd-column-box__main-column {
+        overflow: visible;
+    }
+
     .sd-list-item {
         .btn--icon-only-circle {
             opacity: 0.25;
@@ -28,12 +37,6 @@
 
         .sd-text__strong {
             user-select: none;
-        }
-    }
-
-    .sd-list-item--draggable {
-        .label--alert {
-            cursor: grab;
         }
     }
 
@@ -59,16 +62,13 @@
     }
 }
 
+// The dragged item is rendered in the body, outside the form, so hide its add buttons there.
+.reorderable-list__item--dragging .profile-item__add-btn {
+    display: none;
+}
+
 .toggle-box--no-line {
     .toggle-box__line {
         background: none;
-    }
-}
-
-body>.sd-list-item--draggable {
-    z-index: 1060;
-
-    .btn--icon-only-circle {
-        display: none;
     }
 }

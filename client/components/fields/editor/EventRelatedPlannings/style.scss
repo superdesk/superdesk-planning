@@ -1,30 +1,28 @@
 .related-plannings {
     .planning-item {
-        border: 1px solid var(--sd-colour-line--x-light);
-        border-radius: 2px;
-        background-color: var(--sd-colour-panel-bg--100);
+        border-radius: var(--radius-sm);
+        background-color: var(--color-surface-muted);
         display: flex;
         flex-direction: column;
-        margin-bottom: 1.6rem;
-        padding: 0.8rem;
+        margin-bottom: var(--space-2);
 
         .sd-list-item-group {
             margin: 0 !important;
-            margin-bottom: 0.8rem !important;
+            margin-bottom: var(--space-1) !important;
         }
 
         transition: all 0.3s cubic-bezier(0.55, 0, 0.55, 0.2);
 
         &:focus {
-            border: 1px solid var(--sd-colour-interactive);
-            box-shadow: 0 0 0 3px var(--sd-colour-interactive--alpha-30);
+            border: 1px solid var(--color-interactive-default);
+            box-shadow: 0 0 0 3px var(--color-interactive-translucent-strong);
         }
     }
 
     .info-box--dashed {
-        border: 1px dashed var(--color-input-border);
-        height: 4.8rem;
-        color: var(--color-label-text);
+        border: 1px dashed var(--color-line-light);
+        height: var(--space-6);
+        color: var(--color-text-muted);
         display: flex;
         align-items: center;
         justify-content: center;

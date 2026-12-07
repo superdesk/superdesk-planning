@@ -338,15 +338,13 @@ export class TimeInput extends React.Component {
                 errors={errors}
                 message={message}
                 boxed={true}
-                className={fullWidth === false ? 'no-padding' : undefined}
             >
                 <Label text={label} />
                 <div
-                    style={{
-                        position: 'relative',
-                        paddingBlock: '1.8rem',
-                        ...(fullWidth === false && {display: 'inline-flex'}),
-                    }}
+                    className={fullWidth === false ?
+                        'time-input__control time-input__control--inline' :
+                        'time-input__control'
+                    }
                 >
                     <IconButton
                         className="sd-line-input__icon-right"
@@ -377,7 +375,7 @@ export class TimeInput extends React.Component {
                         refNode={(ref) => this.dom.inputField = ref}
                     />
                 </div>
-                {displayDateString && <span>{displayDateString}</span>}
+                {displayDateString && <span className="sd-line-input__local-time">{displayDateString}</span>}
                 {this.state.openTimePicker && (
                     <TimeInputPopup
                         value={value}

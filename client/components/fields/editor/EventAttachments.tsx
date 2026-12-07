@@ -40,7 +40,7 @@ class EditorFieldEventAttachmentsComponent extends React.Component<IProps, IStat
         this.onRemoveFile = this.onRemoveFile.bind(this);
     }
 
-    onAddFiles(fileList: FileList) {
+    onAddFiles(fileList: FileList | Array<File>) {
         this.setState({uploading: true});
         const files = Array.from(fileList).map((file) => [file]);
         const field = this.props.field ?? 'files';

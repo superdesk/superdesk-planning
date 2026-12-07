@@ -25,6 +25,7 @@ interface IProps {
     withMargin: boolean;
     activated: boolean;
     disabled: boolean;
+    elementType?: React.ComponentProps<typeof Item>['elementType'];
 }
 
 export const FeaturedPlanningItem: React.FunctionComponent<IProps> = ({
@@ -38,6 +39,7 @@ export const FeaturedPlanningItem: React.FunctionComponent<IProps> = ({
     onClick,
     withMargin,
     disabled,
+    elementType,
 }) => {
     if (!item) {
         return null;
@@ -66,6 +68,8 @@ export const FeaturedPlanningItem: React.FunctionComponent<IProps> = ({
 
     return (
         <Item
+            testId="featured-planning-item"
+            elementType={elementType}
             shadow={1}
             disabled={isExpired || disabled}
             activated={activated}
@@ -92,7 +96,7 @@ export const FeaturedPlanningItem: React.FunctionComponent<IProps> = ({
             <Column
                 grow={true}
                 border={false}
-                style={{paddingBlock: 'var(--space--1)'}}
+                style={{paddingBlock: 'var(--space-1)'}}
             >
                 <LineItems
                     firstLine={planningFirstLineConfig.filter(({fieldId}) => fieldId !== 'related_events')}

@@ -9,7 +9,7 @@
     width: 100%;
 
     a {
-        color: var(--color-text);
+        color: var(--color-text-default);
         white-space: nowrap;
     }
 
@@ -44,19 +44,27 @@
         white-space: nowrap;
         width: 100%;
         position: relative;
-        color: $dropdownLinkColor;
+        color: var(--menu-item-color-text-default);
         background: none;
         padding: .6rem 1.6rem;
         margin-bottom: .2rem;
         text-decoration: none;
         text-align: left;
-        &:hover, &:focus {
-            background: $dropdownLinkBackgroundHover;
+        &:hover {
+            background: var(--menu-item-color-bg-hover);
             text-decoration: none;
             cursor: pointer;
         }
+        &:focus {
+            outline: none;
+        }
+        &:focus-visible {
+            background: var(--menu-item-color-bg-focus);
+            outline: none;
+            box-shadow: var(--menu-item-shadow-focus);
+        }
         &:active {
-            background: $dropdownLinkBackgroundHover;
+            background: var(--menu-item-color-bg-hover);
         }
         &.disabled:hover, &[disabled]:hover {
             background: none;

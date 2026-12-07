@@ -1,121 +1,11 @@
 @import 'superdesk-ui-framework/app/styles/_mixins.scss';
-@import 'superdesk-ui-framework/app/styles/variables/_colors.scss';
-
-.Select {
-	&__dropdownToggle {
-  		width: 24px;
-        height: 24px;
-        background-color: $sd-blue;
-        @include opacity(50);
-        border-radius: 2px;
-        padding: 0;
-        i {
-            margin-bottom: 2px;
-        }
-        &:hover:enabled, &:focus:enabled {
-            @include opacity(100);
-        }
-  	}
-}
-
-.Select__button {
-	background-color: $sd-blue;
-}
 
 .Select__popup {
     z-index: 2000;
     width: 280px;
     @include border-box();
 
-    &__group {
-        font-weight: 500;
-    }
-
-    &__search {
-        margin-top: 0 !important;
-    }
-
-    &__category {
-        &:hover .Select__popup__parent {
-        	display: none;
-        }
-
-        &:hover .Select__popup__parent--choose {
-			display: block;
-        }
-    }
-
-    &__list {
-		overflow-y: auto !important;
-		overflow-x: hidden;
-		max-height: 200px;
-		padding: 5px 0px !important;
-    }
-
-    &__item {
-    	margin: 0 !important;
-        padding-left: 0 !important;
-        background-color: transparent !important;
-        button {
-            width: 100%;
-            // text-overflow: ellipsis;
-            // overflow: hidden;
-            // white-space: nowrap;
-
-            padding: 0.5rem 1rem;
-            cursor: pointer;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            color: var(--color-text);
-            transition: all ease 0.2s;
-            min-height: 3.2rem;
-
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            transition: all 0.2s ease;
-            i {
-                color: var(--color-icon-default);
-                opacity: 0.5;
-            }
-            &:hover {
-                background: var(--sd-colour-interactive--alpha-20);
-            }
-            &:active {
-                background: var(--sd-colour-interactive--alpha-30);
-            }
-        }
-
-        &--no-group {
-            padding: 0px !important;
-        }
-    }
-
-    &__parent {
-	    display: block;
-        position: relative;
-        font-size: 12px;
-        color: var(--color-text);
-        background-color: rgba(0,0,0,0.05);
-        margin-right: 3px;
-        margin-bottom: 3px;
-        padding: 3px 10px;
-        cursor: pointer;
-        border-radius: 2px;
-        @include transition(color, .2s, ease);
-        max-width: 200px;
-
-        &--choose {
-        	background-color: rgba(0,0,0,0.05);
-        	margin-right: 3px;
-	        margin-bottom: 3px;
-	        padding: 3px 10px;
-			display: none;
-		}
-	}
-
-	// SearchBar related styling customisations
+    // SearchBar related styling customisations
     .search-handler {
         position: relative;
         z-index: 1;
@@ -124,7 +14,7 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        border-bottom: 1px solid var(--sd-colour-line--light) !important;
+        border-bottom: 1px solid var(--color-line-light) !important;
         box-shadow: none !important;
 
         .backlink {
@@ -134,15 +24,116 @@
     }
 
     .trigger-icon {
-    	margin-top: 0;
+        margin-top: 0;
         pointer-events: none !important;
     }
 
     .search-close {
-    	height: 30px;
+        height: 30px;
     }
 }
+
+// The elements below are top-level rather than nested in .Select__popup: the contacts search
+// popup uses the list and item classes without a .Select__popup around them.
+.Select__popup__group {
+    font-weight: 500;
+}
+
+.Select__popup__category {
+    &:hover .Select__popup__parent {
+        display: none;
+    }
+
+    &:hover .Select__popup__parent--choose {
+        display: block;
+    }
+}
+
+.Select__popup__list {
+    overflow-y: auto !important;
+    overflow-x: hidden;
+    max-height: 200px;
+    padding: 5px 0px !important;
+}
+
+.Select__popup__item {
+    margin: 0 !important;
+    padding-left: 0 !important;
+    background-color: transparent !important;
+
+    button {
+        width: 100%;
+        // text-overflow: ellipsis;
+        // overflow: hidden;
+        // white-space: nowrap;
+
+        padding: 0.5rem 1rem;
+        cursor: pointer;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: var(--color-text-default);
+        transition: all ease 0.2s;
+        min-height: 3.2rem;
+
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: all 0.2s ease;
+        i {
+            color: var(--color-text-muted);
+            opacity: 0.5;
+        }
+        &:hover {
+            background: var(--menu-item-color-bg-hover);
+        }
+        &:focus-visible {
+            outline: none;
+            background: var(--menu-item-color-bg-focus);
+            box-shadow: var(--menu-item-shadow-focus);
+        }
+        &:active {
+            background: var(--menu-item-color-bg-active);
+        }
+    }
+
+    // The row the arrow keys are on.
+    &.Select__popup__item--active button {
+        background: var(--menu-item-color-bg-focus);
+    }
+
+    &.Select__popup__item--no-group {
+        padding: 0px !important;
+    }
+}
+
+.Select__popup__parent {
+    display: block;
+    position: relative;
+    font-size: 12px;
+    color: var(--color-text-default);
+    background-color: rgba(0,0,0,0.05);
+    margin-right: 3px;
+    margin-bottom: 3px;
+    padding: 3px 10px;
+    cursor: pointer;
+    border-radius: 2px;
+    @include transition(color, .2s, ease);
+    max-width: 200px;
+}
+
+// Used on its own, without .Select__popup__parent, so it isn't nested under it.
+.Select__popup__parent--choose {
+    background-color: rgba(0,0,0,0.05);
+    margin-right: 3px;
+    margin-bottom: 3px;
+    padding: 3px 10px;
+    display: none;
+}
+
 .Select__popup__search {
+    margin-top: 0 !important;
+
     .SearchBar.extended {
         .search-handler {
             position: relative;
@@ -154,7 +145,7 @@
             gap: 8px;
             padding-inline: 8px;
             border: none !important;
-            border-bottom: 1px solid var(--sd-colour-line--light) !important;
+            border-bottom: 1px solid var(--color-line-light) !important;
             box-shadow: none !important;
             .trigger-icon {
                 margin: 0;
@@ -175,19 +166,34 @@
 // UI prototype
 .select__meta-terms {
     div.sd-line-input__input {
-        border-bottom: 1px solid rgba(0, 0, 0, 0.15);
         height: auto;
-        min-height: 3.2rem !important;
-        padding-left: 3rem !important;
+        min-height: var(--input-height-md);
+        padding-inline-start: 3rem;
+        background-color: var(--input-color-bg-default);
+        border: var(--input-border-width) solid var(--input-color-border-default);
+        border-radius: var(--input-radius);
+        transition: var(--input-transition);
+        &:hover {
+            background-color: var(--input-color-bg-hover);
+            border-color: var(--input-color-border-hover);
+        }
+    
+        &:focus,
+        &:focus-within {
+            outline: none;
+            background-color: var(--input-color-bg-focus);
+            border-color: var(--input-color-border-focus);
+            box-shadow: var(--input-shadow-focus);
+        }
     }
 
     .sd-line-input__plus-btn {
         margin: 0!important;
-        margin-inline-start: 3px !important;
-        margin-block-start: 3px !important;
+        margin-inline-start: var(--space-0-5) !important;
+        margin-block-start: var(--space-0-5) !important;
     }
 
-    &--disabled {
+    &.select__meta-terms--disabled {
         div.sd-line-input__input {
             padding-left: 0;
         }
@@ -199,8 +205,11 @@
 }
 
 .sd-line-input__plus-btn--disabled {
-    background-color: hsla(214, 13%, 55%, 0.3) !important;
-    opacity: 0.5;
-    pointer-events: none;
-    cursor: default !important;
+    background-color: var(--color-surface-faded) !important;
+    opacity: 0.5 !important;
+    cursor: not-allowed !important;
+
+    &::before {
+        color: var(--color-text-muted) !important;
+    }
 }

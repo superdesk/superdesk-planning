@@ -12,6 +12,7 @@ import './style.scss';
 import {EDITOR_TYPE, IEventOrPlanningItem} from '../../../interfaces';
 import {EditorBookmarksBar} from '../../Editor/EditorBookmarksBar';
 import {planningApi} from '../../../superdeskApi';
+import Icon from '../../UI/Icon';
 
 interface IProps {
     initialValues: DeepPartial<IEventOrPlanningItem>;
@@ -61,7 +62,7 @@ export class EditorModalPanel extends React.Component<IProps, IState> {
     onDragEvents(e) {
         e.preventDefault();
         const target = e.target as HTMLElement | null;
-        const insideDropZone = target?.closest?.('.basic-drag-block') != null;
+        const insideDropZone = target?.closest?.('.sd-dropzone__drop-target') != null;
 
         if (!insideDropZone) {
             e.dataTransfer.effectAllowed = 'none';
@@ -179,7 +180,7 @@ export class EditorModalPanel extends React.Component<IProps, IState> {
             <Modal.Header key="modal-header">
                 <h3 className="modal__heading">{modalTitle}</h3>
                 <a className="icn-btn" aria-label={gettext('Close')} onClick={this.onCloseModal}>
-                    <i className="icon-close-small" />
+                    <Icon icon="icon-close-small" />
                 </a>
             </Modal.Header>,
 

@@ -134,7 +134,7 @@ class RelatedPlanningListItemComponent extends React.PureComponent<IProps> {
                 <List.Column
                     grow={true}
                     border={false}
-                    style={this.props.noColumnPadding ? undefined : {paddingBlock: 'var(--space--1)'}}
+                    style={this.props.noColumnPadding ? undefined : {paddingBlock: 'var(--space-1)'}}
                 >
                     <LineItems
                         firstLine={firstLineConfig.filter(({fieldId}) => fieldId !== 'related_events')}

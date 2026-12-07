@@ -11,6 +11,7 @@ import {FulfilAssignmentApp} from '../../apps';
 import * as selectors from '../../selectors';
 import {WORKSPACE, KEYCODES} from '../../constants';
 import {gettext} from '../../utils';
+import Icon from '../UI/Icon';
 
 
 class FulFilAssignmentComponent extends React.Component {
@@ -76,7 +77,7 @@ class FulFilAssignmentComponent extends React.Component {
                     <h3 className="modal__heading">{title || gettext('Select an Assignment')}</h3>
                     {actionInProgress ? null : (
                         <a className="icn-btn" aria-label={gettext('Close')} onClick={this.handleCancel}>
-                            <i className="icon-close-small" />
+                            <Icon icon="icon-close-small" />
                         </a>
                     )}
                 </Modal.Header>

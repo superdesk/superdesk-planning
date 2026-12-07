@@ -5,6 +5,7 @@ import {gettext} from '../../utils';
 import {SORT_DIRECTION} from '../../constants';
 
 import './style.scss';
+import Icon from '../UI/Icon';
 
 export const OrderDirectionIcon = ({direction, onChange}) => {
     let onClick;
@@ -27,7 +28,7 @@ export const OrderDirectionIcon = ({direction, onChange}) => {
             className="btn btn--icon-only order-direction__button"
             title={title}
         >
-            <i className={icon} />
+            <Icon icon={icon} />
         </button>
     );
 };

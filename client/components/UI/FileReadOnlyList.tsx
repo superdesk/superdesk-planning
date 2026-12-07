@@ -2,7 +2,7 @@ import React from 'react';
 import {get} from 'lodash';
 
 import {FileInput} from './Form';
-import {ToggleBox} from './index';
+import {Badge, ToggleBox} from 'superdesk-ui-framework/react';
 
 import {superdeskApi} from '../../superdeskApi';
 import {
@@ -73,10 +73,12 @@ export default class FileReadOnlyList extends React.PureComponent<IProps> {
 
         return (
             <ToggleBox
-                testId={this.props.testId}
+                variant="simple"
+                data-test-id={this.props.testId}
                 title={gettext('Attached Files')}
-                isOpen={false}
-                badgeValue={get(item, `${field}.length`, 0) > 0 ? item[field].length : null}
+                circledChevron={true}
+                margin="small"
+                badge={filesInput.length > 0 ? <Badge text={String(filesInput.length)} type="light" /> : null}
             >
                 {fileList}
             </ToggleBox>

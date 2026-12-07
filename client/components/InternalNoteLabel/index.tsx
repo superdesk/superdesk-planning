@@ -6,6 +6,7 @@ import {gettext, getItemWorkflowStateLabel} from '../../utils';
 import {stripHtmlTags} from 'superdesk-core/scripts/core/utils';
 
 import './style.scss';
+import Icon from '../UI/Icon';
 
 interface IInternalNoteLabelProps {
     item: any;
@@ -41,18 +42,19 @@ export const InternalNoteLabel: React.FC<IInternalNoteLabelProps> = ({
     const iconColor = stateField ? get(getItemWorkflowStateLabel(item, stateField), 'iconType') : 'red';
 
     const icon = (
-        <i
-            id="internal-note-icon"
-            className={classNames(
-                'internal-note__label',
-                'icon-info-sign',
-                `icon--${iconColor}`,
-                {
-                    'internal-note__label--margin-right': marginRight,
-                    'internal-note__label--margin-left': marginLeft,
-                }
-            )}
-        />
+        <span id="internal-note-icon" className="d-contents">
+            <Icon
+                icon="icon-info-sign"
+                className={classNames(
+                    'internal-note__label',
+                    `icon--${iconColor}`,
+                    {
+                        'internal-note__label--margin-right': marginRight,
+                        'internal-note__label--margin-left': marginLeft,
+                    }
+                )}
+            />
+        </span>
     );
 
     if (!showTooltip) {
@@ -74,9 +76,9 @@ export const InternalNoteLabel: React.FC<IInternalNoteLabelProps> = ({
                 <div
                     data-test-id="internal-note-label"
                     style={{
-                        boxShadow: 'var(--sd-shadow--z3)',
-                        padding: 'var(--space--1-5)',
-                        fontSize: 'var(--text-size-small)',
+                        boxShadow: 'var(--shadow-z3)',
+                        padding: 'var(--space-1-5)',
+                        fontSize: 'var(--text-size-sm)',
                         lineHeight: 1.4
                     }}
                 >

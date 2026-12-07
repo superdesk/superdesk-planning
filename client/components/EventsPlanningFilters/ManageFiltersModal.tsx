@@ -210,7 +210,7 @@ class ManageFiltersComponent extends React.Component<IProps, IState> {
             >
                 <div className="sd-main-content-grid__content">
                     {!!privileges[PRIVILEGES.EVENTS_PLANNING_FILTERS_MANAGEMENT] && (
-                        <SubNav className="px-2 sd-flex justify-end">
+                        <SubNav boxed={true} color="faded" className="px-2 justify-end">
                             <Button
                                 text={gettext('Add New Filter')}
                                 onClick={() => this.editFilter()}
