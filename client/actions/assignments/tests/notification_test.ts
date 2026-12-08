@@ -10,6 +10,7 @@ import assignmentsApi from '../api';
 import main from '../../main';
 import assignmentNotifications from '../notifications';
 import planningApis from '../../planning/api';
+import eventsApi from '../../events/api';
 import type {inject} from '../../../globals';
 import {noop} from 'lodash';
 
@@ -146,6 +147,7 @@ describe('actions.assignments.notification', () => {
             restoreSinonStub(assignmentUtils.getCurrentSelectedDeskId);
             restoreSinonStub(main.fetchItemHistory);
             restoreSinonStub(planningApis.loadPlanningByIds);
+            restoreSinonStub(eventsApi.fetchById);
         });
 
         it('update planning on assignment update', (done) => {
@@ -256,6 +258,35 @@ describe('actions.assignments.notification', () => {
                 .then(() => {
                     expect(planningApis.loadPlanningByIds.callCount).toBe(0);
                     expect(main.fetchItemHistory.callCount).toBe(1);
+                    done();
+                })
+                .catch(done.fail);
+        });
+
+        it('reloads an event when an assignment linked to an event coverage changes', (done) => {
+            sinon.stub(eventsApi, 'fetchById').callsFake(
+                () => () => Promise.resolve({})
+            );
+            sinon.stub(main, 'fetchItemHistory').callsFake(
+                () => Promise.resolve()
+            );
+            setTestStore();
+
+            const payload = {
+                item: 'as1',
+                assigned_desk: 'desk2',
+                coverage: 'event-coverage',
+                planning: 'event1',
+                planning_type: 'event',
+                original_assigned_desk: 'desk1',
+                assignment_state: 'assigned',
+            };
+
+            testStore.dispatch(assignmentNotifications.onAssignmentUpdated({}, payload))
+                .then(() => {
+                    expect(eventsApi.fetchById.args).toEqual([
+                        ['event1', {force: true, loadPlanning: false}],
+                    ]);
                     done();
                 })
                 .catch(done.fail);

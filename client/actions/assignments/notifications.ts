@@ -1,9 +1,9 @@
 import {get, cloneDeep} from 'lodash';
 
-import {IWebsocketMessageData, IPlanningAppState} from '../../interfaces';
+import {IWebsocketMessageData, IPlanningAppState, IEventItem} from '../../interfaces';
 
 import {planningApi, superdeskApi} from '../../superdeskApi';
-import {ASSIGNMENTS, WORKSPACE, MODALS} from '../../constants';
+import {ASSIGNMENTS, WORKSPACE, MODALS, ITEM_TYPE} from '../../constants';
 import {lockUtils, assignmentUtils, gettext, isExistingItem} from '../../utils';
 
 import * as selectors from '../../selectors';
@@ -11,6 +11,7 @@ import assignments from './index';
 import main from '../main';
 import {hideModal, showModal} from '../index';
 import planningApis from '../planning/api';
+import eventsApi from '../events/api';
 
 type GetStateFunc = () => IPlanningAppState;
 
@@ -182,10 +183,9 @@ const onAssignmentUpdated = (_e: any, data: IWebsocketMessageData['ASSIGNMENT_UP
 );
 
 /**
- * Updates planning item when its related assignment changes
- * Reloads the planning item's coverages from the server and synchronizes them with the editor
- * if the planning item is currently being edited. Also updates the item history.
- * @param {object} data - Assignment notification data containing planning and coverage IDs
+ * Updates the parent Planning or Event item when its related assignment changes.
+ * Reloads its coverages from the server and updates the item history.
+ * @param {object} data - Assignment notification data containing parent and coverage IDs
  * @returns {Function} Thunk action that performs the update
  */
 const updatePlanningRelatedToAssignment = (data) => (
@@ -195,26 +195,61 @@ const updatePlanningRelatedToAssignment = (data) => (
 
         if (!get(data, 'planning')) return;
 
+        const events = selectors.events.storedEvents(state);
+        const eventItem = cloneDeep(get(events, data.planning, {}));
+
+        if (data.planning_type === ITEM_TYPE.EVENT) {
+            const isSameEventOpenInEditor = (
+                selectors.forms.currentItemId(state) === data.planning &&
+                selectors.forms.currentItemType(state) === ITEM_TYPE.EVENT
+            ) || (
+                selectors.forms.currentItemIdModal(state) === data.planning &&
+                selectors.forms.currentItemTypeModal(state) === ITEM_TYPE.EVENT
+            );
+
+            if (data.source === 'planning' && isSameEventOpenInEditor && isExistingItem(eventItem)) {
+                await dispatch(main.fetchItemHistory(eventItem));
+                return;
+            }
+
+            const updatedEvent = await dispatch(
+                eventsApi.fetchById(data.planning, {force: true, loadPlanning: false})
+            );
+
+            await dispatch(main.fetchItemHistory(updatedEvent));
+            return;
+        }
+
         const planningItem = cloneDeep(get(plans, data.planning, {}));
 
-        if (!isExistingItem(planningItem)) return;
+        if (isExistingItem(planningItem)) {
+            const coverages = get(planningItem, 'coverages') || [];
+            const coverage = coverages.find((cov) => cov.coverage_id === data.coverage);
+            const currentEditedPlanningId = selectors.forms.currentEditedPlanningId(state);
+            const isSamePlanningOpenInEditor = currentEditedPlanningId === data.planning;
 
-        let coverages = get(planningItem, 'coverages') || [];
-        let coverage = coverages.find((cov) => cov.coverage_id === data.coverage);
-        const currentEditedPlanningId = selectors.forms.currentEditedPlanningId(state);
-        const isSamePlanningOpenInEditor = currentEditedPlanningId === data.planning;
+            if (!coverage) return;
 
-        if (!coverage) return;
+            if (data.source === 'planning' && isSamePlanningOpenInEditor) {
+                // Planning save already owns the editor state. Avoid reloading the planning item
+                // from the assignment websocket and overwriting the in-flight planning update.
+                await dispatch(main.fetchItemHistory(planningItem));
+                return;
+            }
 
-        if (data.source === 'planning' && isSamePlanningOpenInEditor) {
-            // Planning save already owns the editor state. Avoid reloading the planning item
-            // from the assignment websocket and overwriting the in-flight planning update.
+            await dispatch(planningApis.loadPlanningByIds([data.planning]));
             await dispatch(main.fetchItemHistory(planningItem));
             return;
         }
 
-        await dispatch(planningApis.loadPlanningByIds([data.planning]));
-        await dispatch(main.fetchItemHistory(planningItem));
+        if (!isExistingItem(eventItem)) return;
+
+        const eventCoverages: NonNullable<IEventItem['coverages']> = get(eventItem, 'coverages') || [];
+
+        if (!eventCoverages.some((cov) => cov.coverage_id === data.coverage)) return;
+
+        await dispatch(eventsApi.fetchById(data.planning, {force: true, loadPlanning: false}));
+        await dispatch(main.fetchItemHistory(eventItem));
     }
 );
 

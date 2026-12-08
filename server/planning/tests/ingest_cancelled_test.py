@@ -1,5 +1,8 @@
+from unittest import mock
+
 from flask import request
 
+from superdesk import get_resource_service
 from superdesk.tests import utils as test_utils, fixtures
 from superdesk.flask import g
 
@@ -40,7 +43,14 @@ class IngestCancelledTestCase(TestCase):
             ],
         }
 
-        await self.app.data.insert_async("planning", [planning])
+        assignment_service = get_resource_service("assignments")
+        with mock.patch.object(
+            assignment_service,
+            "_send_assignment_creation_notification",
+            new_callable=mock.AsyncMock,
+        ) as send_assignment_notification:
+            await self.app.data.insert_async("planning", [planning])
+            send_assignment_notification.assert_not_awaited()
 
         await update_post_item({"pubstatus": "cancelled"}, planning)
 

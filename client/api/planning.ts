@@ -255,7 +255,7 @@ function createFromEvent(event: IEventItem, updates: Partial<IPlanningItem>): Pr
 }
 
 function setDefaultValues(
-    item: DeepPartial<IPlanningItem>,
+    item: DeepPartial<IEventOrPlanningItem>,
     event?: IEventItem,
     g2contentType?: ICoverageType
 ) {
