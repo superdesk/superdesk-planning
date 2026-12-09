@@ -135,6 +135,18 @@ export class EventEditor extends Editor {
         return this.element.getByTestId('field-coverages');
     }
 
+    async openRecurrenceEndCalendar(): Promise<void> {
+        await this.getField('dates.recurring.until').element.locator('..').getByRole('button').click();
+    }
+
+    async expectRecurrenceEndCalendarMonth(month: string, year: string): Promise<void> {
+        const title = this.page.locator('.p-datepicker-title');
+
+        await expect(title).toBeVisible();
+        await expect(title).toContainText(month);
+        await expect(title).toContainText(year);
+    }
+
     /**
      * Adds a new coverage to this event
      * @param {string} coverageType - Name of the coverage type to add

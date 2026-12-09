@@ -5,7 +5,7 @@ import {IEventItem, IEventFormProfile} from '../../../interfaces';
 import {superdeskApi} from '../../../superdeskApi';
 
 import {Row, LineInput, ToggleInput, Field} from '../../UI/Form';
-import {RecurringRulesInput} from '../RecurringRulesInput';
+import {RecurringRulesInput, getDefaultRecurringRule} from '../RecurringRulesInput';
 import {EditorFieldEventSchedule} from '../../fields/editor/EventSchedule';
 
 interface IProps {
@@ -55,12 +55,7 @@ export class EventScheduleInput extends React.Component<IProps> {
             // If checked, set default recurring rule
             this.onChange(
                 'dates.recurring_rule',
-                {
-                    frequency: 'DAILY',
-                    interval: 1,
-                    endRepeatMode: 'until',
-                    until: null,
-                }
+                getDefaultRecurringRule(this.props.diff?.dates)
             );
         }
     }

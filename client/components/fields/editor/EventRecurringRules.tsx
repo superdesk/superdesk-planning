@@ -5,7 +5,7 @@ import {superdeskApi} from '../../../superdeskApi';
 import {IEventItem} from '../../../interfaces';
 
 import {EditorFieldToggle} from './base/toggle';
-import {RecurringRulesInput} from '../../Events/RecurringRulesInput';
+import {RecurringRulesInput, getDefaultRecurringRule} from '../../Events/RecurringRulesInput';
 import {IEditorFieldEventRecurringRulesProps} from './EventRecurringRules.interface';
 import {Row} from '../../../components/UI/Form';
 import {RepeatEventSummary} from '../../../components/Events';
@@ -22,12 +22,7 @@ export class EditorFieldEventRecurringRules extends React.PureComponent<IEditorF
         if (!value) {
             this.props.onChange(this.props.field, null);
         } else {
-            this.props.onChange(this.props.field, {
-                frequency: 'DAILY',
-                interval: 1,
-                endRepeatMode: 'until',
-                until: null,
-            });
+            this.props.onChange(this.props.field, getDefaultRecurringRule(this.props.item?.dates));
         }
     }
 
