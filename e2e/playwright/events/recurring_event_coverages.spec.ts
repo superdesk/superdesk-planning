@@ -1,7 +1,7 @@
 import {test, expect} from '@playwright/test';
 import moment from 'moment';
 
-import {setup, login, waitForPageLoad, SubNavBar, Modal, CLIENT_FORMAT} from '../utils/common';
+import {setup, login, waitForPageLoad, SubNavBar, Modal, CLIENT_FORMAT, DATE_PICKER_FORMAT} from '../utils/common';
 import {EventEditor, PlanningList} from '../page-object-models/planning';
 import {setupPlanningPublishing} from '../utils/fixtures/publish_config';
 
@@ -44,7 +44,7 @@ test.describe('Planning.Events: recurring event coverages', () => {
             'dates.end.time': '11:00',
             'dates.recurring.enable': true,
             'dates.recurring.until': moment().add(3, 'day')
-                .format(CLIENT_FORMAT),
+                .format(DATE_PICKER_FORMAT),
         });
         await editor.addCoverage('Text');
         await expect(editor.getCoverageEditor(0).element).toBeVisible();

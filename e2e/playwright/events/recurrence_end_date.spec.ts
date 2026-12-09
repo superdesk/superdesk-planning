@@ -1,7 +1,7 @@
 import {test, expect} from '@playwright/test';
 import moment from 'moment';
 
-import {setup, login, waitForPageLoad, SubNavBar} from '../utils/common';
+import {setup, login, waitForPageLoad, SubNavBar, DATE_PICKER_FORMAT} from '../utils/common';
 import {EventEditor} from '../page-object-models/planning';
 
 test.describe('Planning.Events: recurrence end date', () => {
@@ -17,22 +17,29 @@ test.describe('Planning.Events: recurrence end date', () => {
     test('prefills the first event end date and opens the calendar on that month', async({page}) => {
         const start = moment().add(3, 'months').startOf('month').add(9, 'days');
         const end = start.clone().add(1, 'month');
+        const laterEnd = end.clone().add(2, 'months');
 
         await new SubNavBar(page).createEvent();
         await editor.waitTillOpen();
         await editor.type({
-            'dates.start.date': start.format('DD/MM/YYYY'),
-            'dates.end.date': end.format('DD/MM/YYYY'),
+            'dates.start.date': start.format(DATE_PICKER_FORMAT),
+            'dates.end.date': end.format(DATE_PICKER_FORMAT),
             'dates.recurring.enable': true,
         });
 
-        await expect(editor.getField('dates.recurring.until').element).toHaveValue(end.format('DD/MM/YYYY'));
+        await expect(editor.getField('dates.recurring.until').element).toHaveValue(end.format(DATE_PICKER_FORMAT));
         await editor.openRecurrenceEndCalendar();
         await editor.expectRecurrenceEndCalendarMonth(end.format('MMMM'), end.format('YYYY'));
+
+        await editor.openRecurrenceEndCalendar();
+        await editor.type({'dates.recurring.until': laterEnd.format(DATE_PICKER_FORMAT)});
+        await expect(editor.getField('dates.recurring.until').element).toHaveValue(laterEnd.format(DATE_PICKER_FORMAT));
+        await editor.openRecurrenceEndCalendar();
+        await editor.expectRecurrenceEndCalendarMonth(laterEnd.format('MMMM'), laterEnd.format('YYYY'));
     });
 
     test('saves a timed event when the recurrence ends on its first day', async({page}) => {
-        const date = moment().add(3, 'months').format('DD/MM/YYYY');
+        const date = moment().add(3, 'months').format(DATE_PICKER_FORMAT);
 
         await new SubNavBar(page).createEvent();
         await editor.waitTillOpen();
@@ -58,7 +65,7 @@ test.describe('Planning.Events: recurrence end date', () => {
 
         expect(response.status()).toBe(201);
         const saved = await response.json();
-        const expectedDate = moment(date, 'DD/MM/YYYY').format('YYYY-MM-DD');
+        const expectedDate = moment(date, DATE_PICKER_FORMAT).format('YYYY-MM-DD');
 
         expect(saved.dates.tz).toBe('Etc/UTC');
         expect(moment.utc(saved.dates.start).format('YYYY-MM-DD HH:mm')).toBe(`${expectedDate} 10:00`);
