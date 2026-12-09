@@ -1,8 +1,10 @@
 import React from 'react';
 import {get, range} from 'lodash';
+import moment from 'moment';
 
 import {IEventItem} from '../../../interfaces';
 import {superdeskApi} from '../../../superdeskApi';
+import {timeUtils} from '../../../utils';
 
 import {DaysOfWeekInput} from './DaysOfWeekInput';
 import {Spacer, Select, Option, DatePicker, Input} from 'superdesk-ui-framework/react';
@@ -15,6 +17,24 @@ interface IProps {
     onlyUpdateRepetitions?: boolean;
     testId?: string;
     onChange(field: string, value: any): void;
+}
+
+export function getDefaultRecurringRule(
+    dates: IEventItem['dates']
+): {frequency: 'DAILY'; interval: number; endRepeatMode: 'until'; until: Date | null} {
+    const date = dates?.end ?? dates?.start;
+    const dateOnly = dates?.all_day === true || (dates?.end != null && dates?.no_end_time === true);
+    const until = date == null ? null : timeUtils.dateToJsDate(
+        dateOnly ? timeUtils.allDayDateToLocalDate(date) : moment(date),
+        dateOnly ? null : dates?.tz,
+    );
+
+    return {
+        frequency: 'DAILY',
+        interval: 1,
+        endRepeatMode: 'until',
+        until: until,
+    };
 }
 
 export class RecurringRulesInput extends React.PureComponent<IProps> {

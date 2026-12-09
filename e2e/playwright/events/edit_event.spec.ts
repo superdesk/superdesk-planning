@@ -2,7 +2,9 @@ import {test, expect} from '@playwright/test';
 import moment from 'moment';
 import {cloneDeep} from 'lodash';
 
-import {setup, login, waitForPageLoad, SubNavBar, Workqueue, Modal, addItems, CLIENT_FORMAT} from '../utils/common';
+import {
+    setup, login, waitForPageLoad, SubNavBar, Workqueue, Modal, addItems, CLIENT_FORMAT, DATE_PICKER_FORMAT,
+} from '../utils/common';
 import {EventEditor, PlanningList} from '../page-object-models/planning';
 import {createEventFor, TEST_EVENTS} from '../utils/fixtures/events';
 import {setupPlanningPublishing} from '../utils/fixtures/publish_config';
@@ -87,7 +89,7 @@ test.describe('Planning.Events: edit metadata', {
             ...event,
             'dates.recurring.enable': true,
             'dates.recurring.until': moment().add(2, 'day')
-                .format(CLIENT_FORMAT),
+                .format(DATE_PICKER_FORMAT),
             slugline: 'slugline of the recurring event',
             name: 'name of the recurring event',
         };
@@ -95,7 +97,7 @@ test.describe('Planning.Events: edit metadata', {
             ...expectedEvent,
             'dates.recurring.enable': true,
             'dates.recurring.until': moment().add(2, 'day')
-                .format(CLIENT_FORMAT),
+                .format(DATE_PICKER_FORMAT),
             slugline: 'slugline of the recurring event',
             name: 'name of the recurring event',
         };

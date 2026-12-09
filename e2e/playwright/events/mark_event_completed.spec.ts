@@ -1,6 +1,8 @@
 import {test, expect, Locator} from '@playwright/test';
 
-import {setup, login, waitForPageLoad, SubNavBar, CLIENT_FORMAT, Modal, SelectInput} from '../utils/common';
+import {
+    setup, login, waitForPageLoad, SubNavBar, CLIENT_FORMAT, DATE_PICKER_FORMAT, Modal, SelectInput,
+} from '../utils/common';
 import {EventEditor, PlanningList} from '../page-object-models/planning';
 import moment from 'moment/moment';
 
@@ -89,7 +91,7 @@ test.describe('Events: mark completed', () => {
             name: 'Recurring Event',
             'dates.recurring.enable': true,
             'dates.recurring.until': moment().add(2, 'day')
-                .format(CLIENT_FORMAT),
+                .format(DATE_PICKER_FORMAT),
         };
         await editor.openAllToggleBoxes();
         await editor.type(event);
