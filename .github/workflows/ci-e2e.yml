@@ -46,7 +46,7 @@ jobs:
           # would otherwise default to the caller's repository.
           repository: ${{ inputs.ref && 'superdesk/superdesk-planning' || github.repository }}
           ref: ${{ inputs.ref }}
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
       - uses: actions/setup-python@v7
