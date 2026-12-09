@@ -30,4 +30,41 @@ test.describe('Planning.Events: recurrence end date', () => {
         await editor.openRecurrenceEndCalendar();
         await editor.expectRecurrenceEndCalendarMonth(end.format('MMMM'), end.format('YYYY'));
     });
+
+    test('saves a timed event when the recurrence ends on its first day', async({page}) => {
+        const date = moment().add(3, 'months').format('DD/MM/YYYY');
+
+        await new SubNavBar(page).createEvent();
+        await editor.waitTillOpen();
+        await editor.type({
+            name: 'Same-day timed recurring event',
+            slugline: 'Same-day timed recurring event',
+            'dates.start.date': date,
+            'dates.end.date': date,
+            'dates.start.time': '10:00',
+            'dates.end.time': '11:00',
+        });
+        await editor.timezone.clear();
+        await editor.timezone.type('Etc/UTC');
+        await editor.type({'dates.recurring.enable': true});
+        await expect(editor.getField('dates.recurring.until').element).toHaveValue(date);
+
+        const created = page.waitForResponse((response) => (
+            response.request().method() === 'POST' && response.url().endsWith('/api/events')
+        ));
+
+        await editor.createAndWait();
+        const response = await created;
+
+        expect(response.status()).toBe(201);
+        const saved = await response.json();
+        const expectedDate = moment(date, 'DD/MM/YYYY').format('YYYY-MM-DD');
+
+        expect(saved.dates.tz).toBe('Etc/UTC');
+        expect(moment.utc(saved.dates.start).format('YYYY-MM-DD HH:mm')).toBe(`${expectedDate} 10:00`);
+        expect(moment.utc(saved.dates.end).format('YYYY-MM-DD HH:mm')).toBe(`${expectedDate} 11:00`);
+        expect(moment.utc(saved.dates.recurring_rule.until).format('YYYY-MM-DD HH:mm:ss'))
+            .toBe(`${expectedDate} 23:59:59`);
+        await expect(editor.closeButton).toHaveText('Close');
+    });
 });

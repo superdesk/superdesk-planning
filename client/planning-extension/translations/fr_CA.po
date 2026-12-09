@@ -2436,13 +2436,13 @@ msgstr "Plus d'options"
 msgid "Must be greater than 1"
 msgstr "Doit être supérieur à 1"
 
-#: client/validators/events.ts:94
-msgid "Must be greater than starting date"
-msgstr "Doit être postérieur à la date de début"
-
 #: client/validators/events.ts:118
 msgid "Must be less than {{ maximum }}"
 msgstr "Doit être inférieur à {{ maximum }}"
+
+#: client/validators/events.ts:113
+msgid "Must be on or after starting date"
+msgstr "Doit être à la date de début ou après celle-ci"
 
 #: client/components/Agendas/EditAgenda.tsx:96
 msgid "Must contain at least one character"
@@ -2911,10 +2911,10 @@ msgstr "Fournisseur: {{ name }}"
 msgid "Provider: {{ provider }}"
 msgstr "Fournisseur: {{ provider }}"
 
-#: client/validators/events.ts:95
-msgid "RECURRING ENDS ON must be greater than START DATE"
+#: client/validators/events.ts:114
+msgid "RECURRING ENDS ON must be on or after START DATE"
 msgstr ""
-"La DATE DE FIN DE LA RÉCURRENCE doit être postérieure à la DATE DE DÉBUT"
+"La DATE DE FIN DE LA RÉCURRENCE doit être égale ou postérieure à la DATE DE DÉBUT"
 
 #: client/validators/events.ts:111
 msgid "RECURRING REPEAT COUNT is a required field"
