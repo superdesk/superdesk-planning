@@ -1,5 +1,6 @@
 import {appConfig} from 'appConfig';
 import {IDesk, IUser} from 'superdesk-api';
+import moment from 'moment';
 
 import {
     IEventItem,
@@ -8,6 +9,7 @@ import {
     IPlanningNewsCoverageStatus,
 } from '../../../interfaces';
 import {planningApi, superdeskApi} from '../../../superdeskApi';
+import {setCoverageDueDateStrategy} from '../../../configure';
 import {
     applyDeskChange,
     applyUserChange,
@@ -117,6 +119,45 @@ describe('coverageRows', () => {
         desks,
     );
     const rules = {plannedOnDesk: true, deskRequiredForWorkflow: true};
+
+    it('uses the configured due date strategy for event rows and coverages created through the shared API', () => {
+        const originalCoverageConfig = {...appConfig.coverage};
+        const originalThreshold = appConfig.long_event_duration_threshold;
+        const eventWithDates = {
+            ...event,
+            dates: {
+                start: moment('2119-03-17T08:00:00+11:00'),
+                end: moment('2119-03-17T09:00:00+11:00'),
+            },
+        };
+        const dueDate = eventWithDates.dates.end.clone().add(2, 'hours');
+
+        appConfig.long_event_duration_threshold = -1;
+        setCoverageDueDateStrategy((item, eventItem) => {
+            expect(item).toBe(eventWithDates);
+            expect(eventItem).toBe(eventWithDates);
+
+            return item.type === 'event' ? moment(item.dates.end).add(2, 'hours') : null;
+        });
+
+        try {
+            const [row] = createRowsFromContentTypes(eventWithDates, contentTypes, desks);
+
+            expect(row.planning.scheduled).toEqual(dueDate);
+
+            const [coverage] = buildNewCoverages(
+                [{...row, enabled: true}],
+                (qcode) => planningApi.planning.coverages.setDefaultValues(eventWithDates, undefined, qcode),
+                eventWithDates,
+            );
+
+            expect(coverage.planning.scheduled).toEqual(dueDate);
+            expect(coverage.planning._scheduledTime).toEqual(dueDate);
+        } finally {
+            appConfig.coverage = originalCoverageConfig;
+            appConfig.long_event_duration_threshold = originalThreshold;
+        }
+    });
 
     describe('applyDeskChange', () => {
         it('sets the status to Planned when the news coverage status is not manual', () => {

@@ -2337,6 +2337,7 @@ export interface IWebsocketMessageData {
         assignment_state: IAssignmentItem['assigned_to']['state'];
         lock_user: IAssignmentItem['lock_user'];
         session: ISession['sessionId'];
+        planning_type?: IEventItem['type'] | IPlanningItem['type'];
         source?: string;
     };
     ASSIGNMENT_REMOVED: {
@@ -2347,6 +2348,7 @@ export interface IWebsocketMessageData {
         coverage: IAssignmentItem['coverage_item'];
         planning_etag: IPlanningItem['_etag'];
         event_ids: Array<IEventItem['_id']>;
+        planning_type?: IEventItem['type'] | IPlanningItem['type'];
     };
 }
 
@@ -2479,7 +2481,7 @@ export interface IPlanningAPI {
         };
         coverages: {
             setDefaultValues(
-                item: DeepPartial<IPlanningItem>,
+                item: DeepPartial<IEventOrPlanningItem>,
                 event?: IEventItem,
                 g2contentType?: IG2ContentType['qcode'],
             ): DeepPartial<IPlanningCoverageItem>;
