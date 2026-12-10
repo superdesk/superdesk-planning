@@ -1,7 +1,8 @@
 import {test, expect} from '@playwright/test';
+import moment from 'moment';
 
-import {setup, login, waitForPageLoad, addItems, Modal, getMenuItem} from '../utils/common';
-import {TimePickerInput} from '../utils/common/inputs';
+import {setup, login, waitForPageLoad, addItems, Modal, getMenuItem, CLIENT_FORMAT} from '../utils/common';
+import {Input, TimePickerInput} from '../utils/common/inputs';
 import {EventEditor, PlanningList} from '../page-object-models/planning';
 import {createEventFor} from '../utils/fixtures/events';
 
@@ -56,5 +57,35 @@ test.describe('Planning.Events: reschedule', () => {
         await list.item(0).dblclick();
         await editor.waitTillOpen();
         await expect(editor.element.getByText(/@ TBC$/)).toBeVisible();
+    });
+
+    test('moves the end date when rescheduling past it', async({page}) => {
+        await list.expectItemCount(1);
+        await (await getMenuItem(page, list.item(0), 'Reschedule')).click();
+        await modal.waitTillOpen();
+
+        const startDate = new Input(page, () => modal.element, 'input[name="dates.start.date"]');
+        const endDate = new Input(page, () => modal.element, 'input[name="dates.end.date"]');
+        const newDate = moment(await endDate.element.inputValue(), CLIENT_FORMAT, true)
+            .add(2, 'days')
+            .format(CLIENT_FORMAT);
+
+        await startDate.type(newDate);
+        await endDate.expect(newDate);
+        const rescheduleButton = modal.getFooterButton('Reschedule');
+
+        await expect(rescheduleButton).toBeEnabled();
+        await rescheduleButton.click();
+        await modal.waitTillClosed();
+        await editor.waitTillOpen();
+        await editor.closeButton.click();
+
+        await page.reload();
+        await waitForPageLoad.planning(page);
+        await list.expectItemCount(1);
+        await (await getMenuItem(page, list.item(0), 'Reschedule')).click();
+        await modal.waitTillOpen();
+        await startDate.expect(newDate);
+        await endDate.expect(newDate);
     });
 });

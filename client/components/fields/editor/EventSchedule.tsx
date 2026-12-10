@@ -61,6 +61,30 @@ export class EditorFieldEventSchedule extends React.PureComponent<IEventSchedule
 
         if (endDate == null) {
             changes['dates.end'] = value.clone();
+        } else {
+            const endIsDateOnly = this.props.item.dates?.all_day === true ||
+                changes['dates.all_day'] === true || this.props.item.dates?.no_end_time === true;
+            let endInTimezone = endDate;
+
+            if (endIsDateOnly) {
+                endInTimezone = moment.utc(endDate);
+            } else if (this.props.item.dates?.tz) {
+                endInTimezone = moment.tz(endDate, this.props.item.dates.tz);
+            }
+            const startDay = newValue.format('YYYY-MM-DD');
+
+            if (endInTimezone.format('YYYY-MM-DD') < startDay) {
+                changes['dates.end'] = endIsDateOnly ?
+                    moment.utc(startDay) :
+                    newValue.clone()
+                        .hour(endInTimezone.hour())
+                        .minute(endInTimezone.minute())
+                        .second(endInTimezone.second())
+                        .millisecond(endInTimezone.millisecond());
+                if (!endIsDateOnly && this.props.item._endTime != null) {
+                    changes['_endTime'] = changes['dates.end'].clone();
+                }
+            }
         }
 
         this.props.onChange(changes);
