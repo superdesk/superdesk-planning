@@ -496,6 +496,29 @@ describe('EventUtils', () => {
             expect(duplicateEvent.hasOwnProperty('state_reason')).toBe(false);
             expect(duplicateEvent.dates.tz).toBe('Foo');
         });
+
+        it('removes coverages when duplicating an event without associated Planning items', () => {
+            const evt = {
+                ...cloneDeep(event),
+                coverages: [{coverage_id: 'coverage-1'}],
+            };
+
+            const duplicate = eventUtils.duplicateEvent(evt, 'foo');
+
+            expect(duplicate.coverages).toBeUndefined();
+        });
+
+        it('keeps coverages when duplicating an event with associated Planning items', () => {
+            const evt = {
+                ...cloneDeep(event),
+                planning_ids: ['planning-1'],
+                coverages: [{coverage_id: 'coverage-1'}],
+            };
+
+            const duplicate = eventUtils.duplicateEvent(evt, 'foo');
+
+            expect(duplicate.coverages).toEqual(evt.coverages);
+        });
     });
 
     describe('getEventsByDate', () => {

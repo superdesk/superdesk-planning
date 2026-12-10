@@ -1369,6 +1369,10 @@ function duplicateEvent(event: IEventItem, occurStatus: IEventOccurStatus) {
     duplicatedEvent.occur_status = occurStatus;
     duplicatedEvent.state = WORKFLOW_STATE.DRAFT;
 
+    if (!event.planning_ids?.length) {
+        delete duplicatedEvent.coverages;
+    }
+
     // duplicated event should get the browser timezone
     duplicatedEvent.dates.tz = moment.tz.guess();
 
