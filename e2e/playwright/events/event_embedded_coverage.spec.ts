@@ -224,6 +224,9 @@ test.describe('Planning.Events: embedded coverage', () => {
         await editor.updateButton.click();
         await editor.waitLoadingComplete();
 
+        // The button reads "Close" only once the save is done. Clicking it
+        // earlier can land after the save disables it, and the click is lost.
+        await expect(editor.closeButton).toHaveText('Close');
         await editor.closeButton.click();
         await editor.waitTillClosed();
 
