@@ -36,6 +36,7 @@ interface IState {
 
 interface IReduxStateProps {
     eventCoveragesEnabled: boolean;
+    relatedPlanningsEnabled: boolean;
 }
 
 interface IProps extends IEventListItemProps, IReduxStateProps {
@@ -58,6 +59,7 @@ class EventItemComponent extends React.Component<IProps, IState> {
             this.state.hover !== nextState.hover ||
             this.state.showCoverageModal !== nextState.showCoverageModal ||
             this.props.eventCoveragesEnabled !== nextProps.eventCoveragesEnabled ||
+            this.props.relatedPlanningsEnabled !== nextProps.relatedPlanningsEnabled ||
             this.props.minTimeWidth !== nextProps.minTimeWidth ||
             this.props.lockedItems != nextProps.lockedItems ||
             (this.props.relatedEventsUI && this.props.relatedEventsUI.visible != nextProps.relatedEventsUI.visible) ||
@@ -102,10 +104,12 @@ class EventItemComponent extends React.Component<IProps, IState> {
             } : {}),
             [EVENTS.ITEM_ACTIONS.DUPLICATE.actionName]:
                 this.props[EVENTS.ITEM_ACTIONS.DUPLICATE.actionName].bind(null, item),
-            [EVENTS.ITEM_ACTIONS.CREATE_PLANNING.actionName]:
-                this.props[EVENTS.ITEM_ACTIONS.CREATE_PLANNING.actionName],
-            [EVENTS.ITEM_ACTIONS.CREATE_AND_OPEN_PLANNING.actionName]:
-                this.props[EVENTS.ITEM_ACTIONS.CREATE_AND_OPEN_PLANNING.actionName],
+            ...(this.props.relatedPlanningsEnabled ? {
+                [EVENTS.ITEM_ACTIONS.CREATE_PLANNING.actionName]:
+                    this.props[EVENTS.ITEM_ACTIONS.CREATE_PLANNING.actionName],
+                [EVENTS.ITEM_ACTIONS.CREATE_AND_OPEN_PLANNING.actionName]:
+                    this.props[EVENTS.ITEM_ACTIONS.CREATE_AND_OPEN_PLANNING.actionName],
+            } : {}),
             [EVENTS.ITEM_ACTIONS.UNSPIKE.actionName]:
                 this.props[EVENTS.ITEM_ACTIONS.UNSPIKE.actionName].bind(null, item),
             [EVENTS.ITEM_ACTIONS.SPIKE.actionName]:
@@ -305,6 +309,8 @@ class EventItemComponent extends React.Component<IProps, IState> {
 
 const mapStateToProps = (state): IReduxStateProps => ({
     eventCoveragesEnabled: selectors.forms.eventProfile(state)?.editor?.coverages?.enabled === true,
+    relatedPlanningsEnabled: selectors.forms.eventProfile(state)?.editor?.related_plannings?.enabled === true &&
+        selectors.forms.eventProfile(state)?.editor?.related_plannings?.group != null,
 });
 
 export const EventItem = connect(mapStateToProps)(EventItemComponent);

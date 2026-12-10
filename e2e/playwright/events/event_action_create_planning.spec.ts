@@ -1,7 +1,9 @@
 import {test, expect} from '@playwright/test';
 
 import {setup, login, addItems, waitForPageLoad, CLIENT_FORMAT, ActionMenu} from '../utils/common';
-import {PlanningList, PlanningPreview, EventEditor, PlanningEditor} from '../page-object-models/planning';
+import {
+    PlanningList, PlanningPreview, EventEditor, PlanningEditor, ManageContentProfiles,
+} from '../page-object-models/planning';
 import {TIMEZONE} from '../utils/time';
 import moment from "moment-timezone";
 
@@ -151,6 +153,30 @@ test.describe('Planning.Events: create planning action', () => {
         await expectEditorValues();
         await expectListItemText();
         await canEditPlanningAfterwards();
+    });
+
+    test('hides list planning actions when the event profile field is removed', async({page}) => {
+        const planningActions = ['Create Planning Item', 'Create and Open Planning Item'];
+        let actionsMenu = await list.openActionMenu(0);
+
+        for (const name of planningActions) {
+            await expect(actionsMenu.getByRole('menuitem', {name})).toBeVisible();
+        }
+        await page.keyboard.press('Escape');
+        await expect(actionsMenu).toBeHidden();
+
+        const profiles = new ManageContentProfiles(page);
+
+        await profiles.show('event');
+        await profiles.selectTab(1);
+        await profiles.removeField('related_plannings');
+        await profiles.saveAll();
+
+        actionsMenu = await list.openActionMenu(0);
+        for (const name of planningActions) {
+            await expect(actionsMenu.getByRole('menuitem', {name})).toHaveCount(0);
+        }
+        await expect(actionsMenu.getByRole('menuitem', {name: 'Duplicate'})).toBeVisible();
     });
 
     test('can create from preview', async () => {
