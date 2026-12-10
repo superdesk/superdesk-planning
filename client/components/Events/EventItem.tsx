@@ -4,7 +4,7 @@ import moment from 'moment';
 import {get} from 'lodash';
 import {Menu} from 'superdesk-ui-framework/react';
 import {superdeskApi} from '../../superdeskApi';
-import {IEventListItemProps, GROUP_LIST_BY, PLANNING_VIEW, SORT_FIELD} from '../../interfaces';
+import {IEventListItemProps, IPlanningContentProfile, GROUP_LIST_BY, PLANNING_VIEW, SORT_FIELD} from '../../interfaces';
 
 import {EVENTS, ICON_COLORS, WORKFLOW_STATE} from '../../constants';
 
@@ -36,6 +36,7 @@ interface IState {
 
 interface IReduxStateProps {
     eventCoveragesEnabled: boolean;
+    eventProfile: IPlanningContentProfile;
 }
 
 interface IProps extends IEventListItemProps, IReduxStateProps {
@@ -58,6 +59,7 @@ class EventItemComponent extends React.Component<IProps, IState> {
             this.state.hover !== nextState.hover ||
             this.state.showCoverageModal !== nextState.showCoverageModal ||
             this.props.eventCoveragesEnabled !== nextProps.eventCoveragesEnabled ||
+            this.props.eventProfile !== nextProps.eventProfile ||
             this.props.minTimeWidth !== nextProps.minTimeWidth ||
             this.props.lockedItems != nextProps.lockedItems ||
             (this.props.relatedEventsUI && this.props.relatedEventsUI.visible != nextProps.relatedEventsUI.visible) ||
@@ -86,7 +88,7 @@ class EventItemComponent extends React.Component<IProps, IState> {
         }
 
         const {gettext} = superdeskApi.localization;
-        const {session, privileges, item, lockedItems, calendars} = this.props;
+        const {session, privileges, item, lockedItems, calendars, eventProfile} = this.props;
         const callBacks = {
             [EVENTS.ITEM_ACTIONS.PREVIEW.actionName]:
                 () => {
@@ -131,6 +133,7 @@ class EventItemComponent extends React.Component<IProps, IState> {
         };
         const itemActions = eventUtils.getEventActionsForUiFrameworkMenu({
             item,
+            eventProfile,
             session,
             privileges,
             lockedItems,
@@ -305,6 +308,7 @@ class EventItemComponent extends React.Component<IProps, IState> {
 
 const mapStateToProps = (state): IReduxStateProps => ({
     eventCoveragesEnabled: selectors.forms.eventProfile(state)?.editor?.coverages?.enabled === true,
+    eventProfile: selectors.forms.eventProfile(state),
 });
 
 export const EventItem = connect(mapStateToProps)(EventItemComponent);

@@ -18,6 +18,7 @@ import {
     IEmbeddedCoverageItem,
     EDITOR_TYPE,
     IPlanningRelatedEventLink,
+    IPlanningContentProfile,
 } from '../interfaces';
 import {planningApi, superdeskApi} from '../superdeskApi';
 import {appConfig} from 'appConfig';
@@ -65,6 +66,7 @@ import {
 import {confirmAddingRelatedItems} from './confirmAddingRelatedItems';
 import {isSameDay} from './../helpers';
 import {getOpenEditorType} from './editor';
+import {isProfileFieldEnabled} from './contentProfiles';
 
 
 function isEventAllDay(item: IEventItem): boolean {
@@ -969,6 +971,7 @@ function getMultiDayPlanningActions(
 
 interface IGetEventActionArgs {
     item: IEventItem;
+    eventProfile: Partial<IPlanningContentProfile>;
     session: ISession;
     privileges: IPrivileges;
     lockedItems: ILockedItems;
@@ -980,6 +983,7 @@ interface IGetEventActionArgs {
 function getEventActions(
     {
         item,
+        eventProfile,
         session,
         privileges,
         lockedItems,
@@ -1060,7 +1064,8 @@ function getEventActions(
         actions = actions.filter((a) => a.actionName !== EVENTS.ITEM_ACTIONS.ASSIGN_TO_CALENDAR.actionName);
     }
 
-    if (!isExpired || privileges[PRIVILEGES.EDIT_EXPIRED]) {
+    if (eventProfile?.editor != null && isProfileFieldEnabled(eventProfile, 'related_plannings', true) &&
+        (!isExpired || privileges[PRIVILEGES.EDIT_EXPIRED])) {
         const CREATE_PLANNING = callBacks[EVENTS.ITEM_ACTIONS.CREATE_PLANNING.actionName];
         const CREATE_AND_OPEN_PLANNING = callBacks[EVENTS.ITEM_ACTIONS.CREATE_AND_OPEN_PLANNING.actionName];
 

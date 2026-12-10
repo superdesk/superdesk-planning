@@ -2,9 +2,10 @@ import React from 'react';
 import {mount} from 'enzyme';
 import {Provider} from 'react-redux';
 import {noop} from 'lodash';
+import {Menu} from 'superdesk-ui-framework/react';
 
 import {GROUP_LIST_BY, SORT_FIELD} from '../../../interfaces';
-import {MAIN} from '../../../constants';
+import {EVENTS, FORMS, MAIN} from '../../../constants';
 import {getTestActionStore} from '../../../utils/testUtils';
 import {createTestStore} from '../../../utils';
 import {EventItem} from '../EventItem';
@@ -67,5 +68,41 @@ describe('<EventItem />', () => {
         expect(renderedCoverageIds(getWrapper({filterLanguage: 'en'}))).toEqual([]);
         expect(renderedCoverageIds(getWrapper({filterLanguage: 'en', planningProps: {date: '2016-10-16'}})))
             .toEqual(['c2']);
+    });
+
+    it('shows planning creation actions only when the event profile includes the field', () => {
+        const callbacks = Object.values(EVENTS.ITEM_ACTIONS).reduce(
+            (result, action) => ({...result, [action.actionName]: noop}),
+            {},
+        );
+        const wrapper = getWrapper({active: true, ...callbacks});
+        const store = wrapper.find(Provider).prop('store');
+        const profile = store.getState().forms.profiles.event;
+        const labels = () => wrapper.find(Menu).prop('items')
+            .map((item) => 'label' in item ? item.label : undefined);
+        const updateField = (field: {enabled: boolean; group?: string}) => {
+            store.dispatch({
+                type: FORMS.ACTIONS.UPDATE_CONTENT_PROFILE,
+                payload: [{...profile, type: 'event', editor: {...profile.editor, related_plannings: field}}],
+            });
+            wrapper.update();
+        };
+
+        expect(labels()).not.toContain('Create Planning Item');
+        expect(labels()).not.toContain('Create and Open Planning Item');
+        expect(labels()).toContain('Duplicate');
+
+        updateField({enabled: true, group: 'related_plannings'});
+        expect(labels()).toContain('Create Planning Item');
+        expect(labels()).toContain('Create and Open Planning Item');
+
+        updateField({enabled: false, group: 'related_plannings'});
+        expect(labels()).not.toContain('Create Planning Item');
+        expect(labels()).not.toContain('Create and Open Planning Item');
+
+        updateField({enabled: true});
+        expect(labels()).not.toContain('Create Planning Item');
+        expect(labels()).not.toContain('Create and Open Planning Item');
+        expect(labels()).toContain('Duplicate');
     });
 });
