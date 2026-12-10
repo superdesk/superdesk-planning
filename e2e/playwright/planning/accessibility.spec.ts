@@ -112,17 +112,21 @@ test.describe('Planning.Planning: list view accessibility', () => {
         const group = page.locator('.sd-list-item-group').first();
 
         await group.focus();
-        page.keyboard.press('ArrowDown'); // group 1, item 1
-        page.keyboard.press('ArrowDown'); // group 1, item 2
-        page.keyboard.press('Tab'); // focus actions button
+        await page.keyboard.press('ArrowDown'); // group 1, item 1
+        await page.keyboard.press('ArrowDown'); // group 1, item 2
+        await expect(group).toHaveAttribute('aria-activedescendant', 'list-panel-0--1');
+        await page.keyboard.press('Tab'); // focus actions button
         await expect(page.getByTestId('menu-button')).toBeFocused();
 
-        page.keyboard.press('Shift+Tab'); // returns to group 1 item 2
+        await page.keyboard.press('Shift+Tab'); // returns to group 1 item 2
+        await expect(group).toBeFocused();
 
-        page.keyboard.press('Enter'); // opens action menu
+        await page.keyboard.press('Enter'); // opens action menu
         await page.getByTestId('menu').waitFor({state: 'visible'});
-        page.keyboard.press('ArrowDown'); // "Edit in popup" is the second option in the menu
-        page.keyboard.press('Enter');
+        await expect(page.getByRole('menuitem', {name: 'Add coverage'})).toBeFocused();
+        await page.keyboard.press('ArrowDown'); // "Edit in popup" is the second option in the menu
+        await expect(page.getByRole('menuitem', {name: 'Edit in popup'})).toBeFocused();
+        await page.keyboard.press('Enter');
 
         await expect(
             page.getByTestId('planning-editor')
