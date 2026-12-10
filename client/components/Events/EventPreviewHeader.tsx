@@ -18,6 +18,7 @@ export class EventPreviewHeaderComponent extends React.PureComponent {
             privileges,
             calendars,
             item,
+            eventProfile,
             lockedItems,
             session,
             itemActionDispatches,
@@ -56,6 +57,7 @@ export class EventPreviewHeaderComponent extends React.PureComponent {
         const itemActions = !hideItemActions ?
             eventUtils.getEventActions({
                 item,
+                eventProfile,
                 session,
                 privileges,
                 lockedItems,
@@ -109,6 +111,7 @@ EventPreviewHeaderComponent.propTypes = {
     hideItemActions: PropTypes.bool,
     duplicateEvent: PropTypes.func,
     calendars: PropTypes.array,
+    eventProfile: PropTypes.object,
 };
 
 const mapStateToProps = (state, ownProps) => ({
@@ -118,6 +121,7 @@ const mapStateToProps = (state, ownProps) => ({
     users: selectors.general.users(state),
     lockedItems: selectors.locks.getLockedItems(state),
     calendars: selectors.events.enabledCalendars(state),
+    eventProfile: selectors.forms.eventProfile(state),
 });
 
 const mapDispatchToProps = (dispatch) => ({
