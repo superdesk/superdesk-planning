@@ -210,6 +210,19 @@ describe('planningApi.locks', () => {
                 });
         });
 
+        it('unlockEmbeddedItem unlocks an Event through the planning endpoint', (done) => {
+            mock_api_lock_unlock_data = testData.lockedEvents[0];
+
+            planningApi.locks.unlockEmbeddedItem(testData.lockedEvents[0], false)
+                .then((unlockedItem) => {
+                    expect(superdeskApi.dataApi.create.callCount).toBe(1);
+                    expect(superdeskApi.dataApi.create.args[0]).toEqual(['planning/e1/unlock', {}]);
+                    expect(unlockedItem.lock_user).toBeNull();
+
+                    done();
+                });
+        });
+
         it('can lock/unlock a Planning item', (done) => {
             mock_api_lock_unlock_data = testData.lockedPlannings[0];
             state = redux.getState();
