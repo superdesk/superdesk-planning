@@ -8,12 +8,16 @@ import eventsApi from '../../../actions/events/api';
 import * as allActions from '../../../actions';
 
 import {ItemActionsMenu} from '../../index';
-import {IEventItem, IEventOrPlanningItem, ILockedItems, IPrivileges, ISession} from 'interfaces';
+import {
+    IEventItem, IEventOrPlanningItem, ILockedItems, IPrivileges, ISession, IPlanningContentProfile,
+} from 'interfaces';
+import * as selectors from '../../../selectors';
 import {ItemManager} from './ItemManager';
 import {AutoSave} from './AutoSave';
 
 interface IProps {
     item: IEventOrPlanningItem;
+    eventProfile: IPlanningContentProfile;
     events: Array<IEventItem>;
     session: ISession;
     privileges: IPrivileges;
@@ -29,6 +33,7 @@ const EditorItemActionsComponent = (props: IProps) => {
     const {gettext} = superdeskApi.localization;
     const {
         item,
+        eventProfile,
         events,
         session,
         privileges,
@@ -119,6 +124,7 @@ const EditorItemActionsComponent = (props: IProps) => {
         };
         actions = eventUtils.getEventActions({
             item,
+            eventProfile,
             session,
             privileges,
             lockedItems,
@@ -183,4 +189,6 @@ const EditorItemActionsComponent = (props: IProps) => {
     );
 };
 
-export const EditorItemActions = connect()(EditorItemActionsComponent);
+export const EditorItemActions = connect((state) => ({
+    eventProfile: selectors.forms.eventProfile(state),
+}))(EditorItemActionsComponent);

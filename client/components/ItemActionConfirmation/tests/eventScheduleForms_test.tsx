@@ -8,6 +8,7 @@ import * as actions from '../../../actions';
 import {createTestStore, timeUtils} from '../../../utils';
 import {getTestActionStore} from '../../../utils/testUtils';
 import {EditorFieldEventSchedule} from '../../fields/editor/EventSchedule';
+import {DateInput} from '../../UI/Form';
 import {
     ConvertToRecurringEventComponent,
     ConvertToRecurringEventForm,
@@ -72,6 +73,13 @@ describe('Event action forms with date-only schedules', () => {
         wrapper.update();
     };
 
+    const changeStartDate = (date: string) => {
+        wrapper.find(DateInput).filterWhere((input) => input.prop('field') === 'dates.start.date')
+            .instance()
+            .onPopupChange(moment.tz(date + ' 12:00', original.dates.tz));
+        wrapper.update();
+    };
+
     const getDiff = () => wrapper.find(EditorFieldEventSchedule).prop('item');
 
     const expectEmptyEndTime = () => {
@@ -84,6 +92,99 @@ describe('Event action forms with date-only schedules', () => {
         expect(enableSave.called).toBe(true);
         expect(disableSave.called).toBe(false);
     };
+
+    it('moves an all-day end date to the new start day when rescheduling', () => {
+        const save = sinon.stub(actions.events.ui, 'rescheduleEvent').returns(() => Promise.resolve());
+
+        try {
+            mountForm(RescheduleEventForm);
+            changeStartDate('2040-01-04');
+
+            expect(getDiff().dates.start.toISOString()).toBe('2040-01-04T00:00:00.000Z');
+            expect(getDiff().dates.end.toISOString()).toBe('2040-01-04T00:00:00.000Z');
+            expect(wrapper.find('[name="dates.end.date"]').prop('value')).toBe('04/01/2040');
+            expect(enableSave.called).toBe(true);
+            wrapper.find(RescheduleEventComponent).instance()
+                .submit();
+            expect(save.firstCall.args[1].dates.end.toISOString()).toBe('2040-01-04T00:00:00.000Z');
+        } finally {
+            save.restore();
+        }
+    });
+
+    it('moves a date-only end without shifting it into the event timezone', () => {
+        original.dates.all_day = false;
+        original.dates.no_end_time = true;
+        original.dates.start = moment.tz('2040-01-02 09:00', original.dates.tz);
+        original._startTime = original.dates.start.clone();
+        mountForm(RescheduleEventForm);
+        changeStartDate('2040-01-04');
+
+        expect(getDiff().dates.start.format('YYYY-MM-DD HH:mm')).toBe('2040-01-04 09:00');
+        expect(getDiff().dates.end.toISOString()).toBe('2040-01-04T00:00:00.000Z');
+        expect(getDiff()._endTime).toBeNull();
+        expect(enableSave.called).toBe(true);
+    });
+
+    it('preserves the end time in the event timezone when moving its day', () => {
+        original.dates.all_day = false;
+        original.dates.start = moment.tz('2040-01-02 09:00', original.dates.tz);
+        original.dates.end = moment.tz('2040-01-03 11:30', original.dates.tz).utc();
+        original._startTime = original.dates.start.clone();
+        original._endTime = original.dates.end.clone();
+        mountForm(RescheduleEventForm);
+        changeStartDate('2040-01-04');
+
+        expect(getDiff().dates.end.toISOString()).toBe('2040-01-04T16:30:00.000Z');
+        expect(getDiff()._endTime.toISOString()).toBe('2040-01-04T16:30:00.000Z');
+        expect(wrapper.find('[name="_endTime"]').prop('value')).toBe('11:30');
+        expect(enableSave.called).toBe(true);
+    });
+
+    it('leaves a later end date unchanged when moving the start date', () => {
+        original.dates.end = moment.utc('2040-01-05');
+        mountForm(RescheduleEventForm);
+        changeStartDate('2040-01-04');
+
+        expect(getDiff().dates.end.toISOString()).toBe('2040-01-05T00:00:00.000Z');
+    });
+
+    it('keeps an earlier end time on the same day for validation', () => {
+        original.dates.all_day = false;
+        original.dates.start = moment.tz('2040-01-02 09:00', original.dates.tz);
+        original.dates.end = moment.tz('2040-01-04 08:00', original.dates.tz);
+        original._startTime = original.dates.start.clone();
+        original._endTime = original.dates.end.clone();
+        mountForm(RescheduleEventForm);
+        changeStartDate('2040-01-04');
+
+        expect(getDiff().dates.end.format('YYYY-MM-DD HH:mm')).toBe('2040-01-04 08:00');
+        expect(disableSave.called).toBe(true);
+    });
+
+    it('does not move a date-only end already on the selected day in a western timezone', () => {
+        original.dates.end = moment.utc('2040-01-04');
+        mountForm(RescheduleEventForm);
+        changeStartDate('2040-01-04');
+
+        expect(getDiff().dates.end.toISOString()).toBe('2040-01-04T00:00:00.000Z');
+        expect(enableSave.called).toBe(true);
+    });
+
+    it('does not move a date-only end already on the selected day in an eastern timezone', () => {
+        original.dates.tz = 'Asia/Tokyo';
+        original.dates.all_day = false;
+        original.dates.no_end_time = true;
+        original.dates.start = moment.tz('2040-01-02 23:30', original.dates.tz);
+        original.dates.end = moment.utc('2040-01-04');
+        original._startTime = original.dates.start.clone();
+        mountForm(RescheduleEventForm);
+        changeStartDate('2040-01-04');
+
+        expect(getDiff().dates.start.format('YYYY-MM-DD HH:mm')).toBe('2040-01-04 23:30');
+        expect(getDiff().dates.end.toISOString()).toBe('2040-01-04T00:00:00.000Z');
+        expect(enableSave.called).toBe(true);
+    });
 
     it('reschedules an all-day event with a start time and no end time', () => {
         const save = sinon.stub(actions.events.ui, 'rescheduleEvent').returns(() => Promise.resolve());

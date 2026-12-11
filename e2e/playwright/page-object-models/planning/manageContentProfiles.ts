@@ -53,6 +53,16 @@ export class ManageContentProfiles extends Modal {
         return this.element.getByTestId(`content-list--field-${fieldName}`);
     }
 
+    async removeField(fieldName: string): Promise<void> {
+        await this.getFieldListItem(fieldName).hover();
+        await this.getFieldListItem(fieldName).getByRole('button', {name: 'Remove field', exact: true})
+            .click();
+        await this.page.getByRole('dialog', {name: 'Delete Item?', exact: true})
+            .getByRole('button', {name: 'Delete', exact: true})
+            .click();
+        await expect(this.getFieldListItem(fieldName)).toHaveCount(0);
+    }
+
     getEditor(): Locator {
         return this.element.getByTestId('content-field--editor');
     }

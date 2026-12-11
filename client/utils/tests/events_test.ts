@@ -6,6 +6,8 @@ import {eventUtils, lockUtils} from '../';
 import lockReducer from '../../reducers/locks';
 import {EVENTS, WORKFLOW_STATE, POST_STATE} from '../../constants';
 import {expectActions, restoreSinonStub} from '../testUtils';
+import {IPlanningContentProfile} from '../../interfaces';
+import {events} from '../testData';
 
 describe('EventUtils', () => {
     let session;
@@ -301,6 +303,51 @@ describe('EventUtils', () => {
         isEventLockRestricted(locks.events.recurring.notLocked, false);
     });
 
+    describe('getEventActions profile filtering', () => {
+        [false, true].forEach((multiDay) => {
+            it(`requires the planning field in ${multiDay ? 'multi-day' : 'single-day'} event menus`, () => {
+                const start = moment().add(1, 'day');
+                const item = {
+                    ...events[0],
+                    _id: 'event-profile-actions',
+                    dates: {
+                        start: start,
+                        end: start.clone().add(multiDay ? 2 : 0, 'days')
+                            .add(1, 'hour'),
+                    },
+                };
+                const getActions = (eventProfile: Partial<IPlanningContentProfile>) => eventUtils.getEventActions({
+                    item: item,
+                    eventProfile: eventProfile,
+                    session: session,
+                    privileges: {planning_planning_management: 1, planning_event_management: 1},
+                    lockedItems: lockedItems,
+                    withMultiPlanningDate: true,
+                    callBacks: {
+                        onDuplicateEvent: () => undefined,
+                        onCreatePlanning: () => undefined,
+                        onCreateAndOpenPlanning: () => undefined,
+                    },
+                });
+
+                expectActions(getActions({
+                    editor: {related_plannings: {enabled: true, group: 'related_plannings'}},
+                }), ['Duplicate', 'Divider', 'Create Planning Item', 'Create and Open Planning Item']);
+
+                const unusedProfiles: Array<Partial<IPlanningContentProfile>> = [
+                    {},
+                    {editor: {}},
+                    {editor: {related_plannings: {enabled: false, group: 'related_plannings'}}},
+                    {editor: {related_plannings: {enabled: true}}},
+                ];
+
+                unusedProfiles.forEach((profile) => {
+                    expectActions(getActions(profile), ['Duplicate']);
+                });
+            });
+        });
+    });
+
     describe('getEventItemActions', () => {
         let actions;
         let locks;
@@ -495,6 +542,29 @@ describe('EventUtils', () => {
             expect(duplicateEvent.duplicate_from).toBe(event._id);
             expect(duplicateEvent.hasOwnProperty('state_reason')).toBe(false);
             expect(duplicateEvent.dates.tz).toBe('Foo');
+        });
+
+        it('removes coverages when duplicating an event without associated Planning items', () => {
+            const evt = {
+                ...cloneDeep(event),
+                coverages: [{coverage_id: 'coverage-1'}],
+            };
+
+            const duplicate = eventUtils.duplicateEvent(evt, 'foo');
+
+            expect(duplicate.coverages).toBeUndefined();
+        });
+
+        it('keeps coverages when duplicating an event with associated Planning items', () => {
+            const evt = {
+                ...cloneDeep(event),
+                planning_ids: ['planning-1'],
+                coverages: [{coverage_id: 'coverage-1'}],
+            };
+
+            const duplicate = eventUtils.duplicateEvent(evt, 'foo');
+
+            expect(duplicate.coverages).toEqual(evt.coverages);
         });
     });
 

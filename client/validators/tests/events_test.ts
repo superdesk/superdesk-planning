@@ -319,8 +319,42 @@ describe('eventValidators', () => {
             event.dates.recurring_rule.count = null;
             event.dates.recurring_rule.until = new Date('2013-10-15');
             testValidate(eventValidators.validateDates, 'dates',
-                {dates: {recurring_rule: {until: 'Must be greater than starting date'}}},
-                ['RECURRING ENDS ON must be greater than START DATE']
+                {dates: {recurring_rule: {until: 'Must be on or after starting date'}}},
+                ['RECURRING ENDS ON must be on or after START DATE']
+            );
+        });
+
+        it('accepts a timed start through the end of the selected day in the event timezone', () => {
+            event.dates.start = moment.tz('2094-10-15 23:59', 'America/New_York');
+            event.dates.tz = 'America/New_York';
+            event.dates.recurring_rule.endRepeatMode = 'until';
+            event.dates.recurring_rule.until = new Date(2094, 9, 15);
+
+            testValidate(eventValidators.validateRecurringRules, 'dates', {});
+        });
+
+        it('rejects a start after the selected day in the event timezone', () => {
+            event.dates.start = moment.tz('2094-10-16 00:00', 'America/New_York');
+            event.dates.tz = 'America/New_York';
+            event.dates.recurring_rule.endRepeatMode = 'until';
+            event.dates.recurring_rule.until = new Date(2094, 9, 15);
+
+            testValidate(eventValidators.validateRecurringRules, 'dates',
+                {recurring_rule: {until: 'Must be on or after starting date'}},
+                ['RECURRING ENDS ON must be on or after START DATE']
+            );
+        });
+
+        it('compares all-day start dates as UTC calendar days', () => {
+            event.dates.start = moment.utc('2094-10-16T00:00:00Z');
+            event.dates.all_day = true;
+            event.dates.tz = 'America/New_York';
+            event.dates.recurring_rule.endRepeatMode = 'until';
+            event.dates.recurring_rule.until = new Date(2094, 9, 15);
+
+            testValidate(eventValidators.validateRecurringRules, 'dates',
+                {recurring_rule: {until: 'Must be on or after starting date'}},
+                ['RECURRING ENDS ON must be on or after START DATE']
             );
         });
 

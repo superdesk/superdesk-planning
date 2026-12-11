@@ -15,6 +15,19 @@ import {
 import {Popup} from '../../../utils/common';
 import {CoverageEditor} from '../planning/coverageEditor';
 
+class RecurrenceDateInput extends Input {
+    async type(value: string | Array<string>): Promise<void> {
+        const date = Array.isArray(value) ? value[0] : value;
+
+        await this.element.click();
+        await this.element.press('ControlOrMeta+A');
+        // The calendar ignores input events that are not preceded by a keydown.
+        await this.element.pressSequentially(date);
+        await this.element.press('Tab');
+        await expect(this.element).toHaveValue(date);
+    }
+}
+
 export class EventEditor extends Editor {
     readonly timezone: SelectMetaTerms;
 
@@ -64,7 +77,7 @@ export class EventEditor extends Editor {
                         getParent,
                         '[data-test-id="field-recurring_rules_toggle"]',
                     ),
-                    until: new Input(
+                    until: new RecurrenceDateInput(
                         page,
                         getParent,
                         '[data-test-id="field-recurring_rules_rules"] [data-test-id="dates.recurring_rule.until"]',
@@ -133,6 +146,18 @@ export class EventEditor extends Editor {
 
     get coveragesContainer(): Locator {
         return this.element.getByTestId('field-coverages');
+    }
+
+    async openRecurrenceEndCalendar(): Promise<void> {
+        await this.getField('dates.recurring.until').element.locator('..').getByRole('button').click();
+    }
+
+    async expectRecurrenceEndCalendarMonth(month: string, year: string): Promise<void> {
+        const title = this.page.locator('.p-datepicker-title');
+
+        await expect(title).toBeVisible();
+        await expect(title).toContainText(month);
+        await expect(title).toContainText(year);
     }
 
     /**

@@ -104,14 +104,14 @@ const validateRecurringRules = ({value, errors, messages}) => {
     const frequency = get(value, 'recurring_rule.frequency');
     const byday = get(value, 'recurring_rule.byday');
     const endRepeatMode = get(value, 'recurring_rule.endRepeatMode');
-    const until = timeUtils.dateToMomentDate(value?.recurring_rule?.until, value?.tz);
+    const until = timeUtils.dateToMomentDate(value?.recurring_rule?.until, value?.all_day ? 'UTC' : value?.tz);
     const startDate = get(value, 'start');
     let count = get(value, 'recurring_rule.count');
     let recurringErrors = {};
 
-    if (until != null && moment.isMoment(startDate) && startDate.isAfter(until)) {
-        recurringErrors.until = gettext('Must be greater than starting date');
-        messages.push(gettext('RECURRING ENDS ON must be greater than START DATE'));
+    if (until != null && moment.isMoment(startDate) && startDate.isAfter(until.clone().endOf('day'))) {
+        recurringErrors.until = gettext('Must be on or after starting date');
+        messages.push(gettext('RECURRING ENDS ON must be on or after START DATE'));
     }
 
     if (frequency === 'WEEKLY' && !byday) {

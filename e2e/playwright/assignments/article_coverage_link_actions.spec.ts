@@ -1,6 +1,6 @@
 import {test, expect} from '@playwright/test';
 
-import {setup, login, addItems} from '../utils/common';
+import {setup, login, addItems, waitForPageLoad} from '../utils/common';
 import {createPlanningFor} from '../utils/fixtures/planning';
 import {Monitoring, AddToPlanningModal} from '../page-object-models/planning';
 
@@ -15,9 +15,13 @@ test.describe('Planning.Assignment: article coverage link actions', () => {
         monitoring = new Monitoring(page);
         addToPlanning = new AddToPlanningModal(page);
 
-        await setup(page, 'planning_prepopulate_data', '/#/workspace/monitoring');
+        await setup(page, 'planning_prepopulate_data', '/#/planning');
         await addItems(page.request, 'planning', [createPlanningFor.today({slugline: PLANNING})]);
         await login(page);
+        await waitForPageLoad.planning(page);
+        await page.goto('/#/workspace/monitoring');
+        await monitoring.waitUntilReady();
+        await monitoring.selectDesk('Politic Desk');
         await monitoring.item(ARTICLE).waitFor({state: 'visible'});
     });
 
