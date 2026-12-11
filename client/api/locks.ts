@@ -377,7 +377,7 @@ function unlockEmbeddedItem<T extends IEventOrPlanningItem>(item: T, softOnly: b
 
         return Promise.resolve(item);
     } else {
-        const endpoint = `${item.type === 'event' ? 'events' : 'planning'}/${item._id}/unlock`;
+        const endpoint = `${getLockResourceName(item.type)}/${item._id}/unlock`;
 
         return superdeskApi.dataApi.create<T>(endpoint, {})
             .then((unlockedItem) => {
