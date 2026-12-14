@@ -18,6 +18,20 @@ export class EmbeddedEventEditor {
         return this.element.getByTestId(`editor--event-item__${index}`);
     }
 
+    // Scoped to the header, as an expanded embedded event renders its own Save button
+    get planningSaveButton(): Locator {
+        return this.element
+            .getByTestId('editor-header')
+            .getByRole('button', {name: 'Save', exact: true});
+    }
+
+    async addNew(): Promise<void> {
+        const count = await this.element.locator('[data-test-id^="editor--event-item__"]').count();
+
+        await this.element.getByTestId('add-related-event').click();
+        await expect(this.getEventItem(count)).toBeVisible();
+    }
+
     // An embedded event renders collapsed with its fields present but not
     // interactable; expand it before touching any field. The editor can
     // remount the card while it finishes loading, collapsing it again, so
