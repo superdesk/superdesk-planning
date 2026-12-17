@@ -4,6 +4,7 @@ import moment from 'moment';
 import {AbsoluteDate} from '../components';
 import {HISTORY_OPERATIONS, POST_STATE} from '../constants';
 import {getItemInArrayById} from './index';
+import {gettext} from './gettext';
 
 const getPlanningItemHistory = (historyItems = []) => {
     let history = [];
@@ -57,6 +58,40 @@ const getGroupedCoverageHistory = (historyItems = []) => {
 
 const getDisplayUser = (userId, users) => get(getItemInArrayById(users, userId), 'display_name');
 
+const AI_SOURCE_LABELS = {
+    authoring: () => gettext('UI'),
+    mcp: () => gettext('MCP'),
+    api: () => gettext('API'),
+};
+
+/**
+ * Who did the change when it was an AI agent, from the `ai` tag core adds to the history entry. Same
+ * order as the article history: what was done, the model, where it came from (and which app), e.g.
+ * "AI: update_event · via MCP (Claude Desktop)".
+ */
+const getAIDescription = (
+    ai?: {source?: string; agent?: string; tool?: string; client?: string; model?: string},
+): string | null => {
+    if (ai?.agent == null) {
+        return null;
+    }
+
+    const source = AI_SOURCE_LABELS[ai.source]?.();
+    let via: string | null = null;
+
+    if (source != null) {
+        via = ai.client ?
+            gettext('via {{ source }} ({{ client }})', {source: source, client: ai.client}) :
+            gettext('via {{ source }}', {source});
+    } else if (ai.client) {
+        via = gettext('via {{ client }}', {client: ai.client});
+    }
+
+    return [gettext('AI: {{ what }}', {what: ai.tool ?? ai.agent}), ai.model, via]
+        .filter((part) => part)
+        .join(' · ');
+};
+
 const getHistoryRowElement = (text, historyItem, users) => {
     if (text) {
         return (
@@ -67,6 +102,15 @@ const getHistoryRowElement = (text, historyItem, users) => {
             </div>
         );
     }
+};
+
+/** The AI line of a history entry, shown last like in the article history; nothing without AI */
+const getAIHistoryLine = (historyItem) => {
+    const description = self.getAIDescription(historyItem.ai);
+
+    return description == null ? null : (
+        <div className="more-description history-list__ai">{description}</div>
+    );
 };
 
 const getPostedHistoryElement = (index, historyItems, users) => {
@@ -93,6 +137,8 @@ const getPostedHistoryElement = (index, historyItems, users) => {
 // eslint-disable-next-line consistent-this
 const self = {
     getDisplayUser,
+    getAIDescription,
+    getAIHistoryLine,
     getHistoryRowElement,
     getPostedHistoryElement,
     getPlanningItemHistory,

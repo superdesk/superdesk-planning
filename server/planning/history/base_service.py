@@ -3,6 +3,8 @@ from typing import Any, Generic, TypeVar
 from bson import ObjectId
 
 from planning.types import HistoryResourceModel
+from superdesk.ai.agents import get_request_agent, record_agent_edit
+from superdesk.ai.models import AIEventItemType
 from superdesk.core import get_current_app
 from superdesk.core.resources import AsyncResourceService
 from superdesk.resource_fields import ID_FIELD
@@ -37,6 +39,20 @@ fields_to_remove = [
     "_reschedule_from_schedule",
     "versioncreated",
 ]
+
+#: Fields of an item that are not what an agent changes, left out of the fields an AI event names
+INTERNAL_FIELDS = frozenset(
+    [
+        *fields_to_remove,
+        "type",
+        "state",
+        "original_creator",
+        "firstcreated",
+        "expired",
+        "languages",
+        "original_coverage_id",
+    ]
+)
 
 
 class HistoryAsyncService(AsyncResourceService[Generic[HistoryResourceModelType]]):
@@ -119,3 +135,21 @@ class HistoryAsyncService(AsyncResourceService[Generic[HistoryResourceModelType]
 
     async def _save_history(self, item: Any, update: dict[str, Any], operation: str | None = None):
         raise NotImplementedError()
+
+    async def _tag_agent_edit(
+        self, history: dict[str, Any], item: dict[str, Any], update: dict[str, Any] | None, user_id: Any
+    ) -> None:
+        """When an AI agent made the change, log it in ``ai_events`` and tag the history entry"""
+        agent = get_request_agent()
+        if agent is None:
+            return
+
+        try:
+            item_type = AIEventItemType(history["item_type"])
+        except ValueError:
+            return
+
+        # Internal fields are left out: a create sends the whole item
+        changed = [name for name in update or {} if not name.startswith("_") and name not in INTERNAL_FIELDS]
+        event_id = await record_agent_edit(agent, item_type, item, history["operation"], changed, user_id)
+        history["ai"] = agent.to_history(event_id)
