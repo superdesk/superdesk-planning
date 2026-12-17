@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
 import {get, isEqual} from 'lodash';
 
-import {getItemInArrayById, gettext} from '../../utils';
+import {getItemInArrayById, gettext, historyUtils} from '../../utils';
 import * as actions from '../../actions';
 import * as selectors from '../../selectors';
 import {ASSIGNMENTS} from '../../constants';
@@ -123,6 +123,7 @@ export class AssignmentHistoryComponent extends React.Component {
                                 {this.transcribedHistoryAction(historyItem)}
                                 <span className="user-name">{getHistoryActionUserName(historyItem.user_id)}</span>
                                 <em> <AbsoluteDate date={historyItem._created} /> </em>
+                                {historyUtils.getAIHistoryLine(historyItem)}
                             </div>
                         </li>
                     ))}

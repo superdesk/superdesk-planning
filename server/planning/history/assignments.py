@@ -58,6 +58,12 @@ class AssignmentsHistoryService(HistoryAsyncService[AssignmentsHistoryResourceMo
             "update": update,
         }
 
+        # An assignment's desk is the one it is assigned to
+        # On create the item holds only its id, so its fields come from the update
+        logged = {**(update or {}), **item}
+        logged["task"] = {"desk": (logged.get("assigned_to") or {}).get("desk")}
+        await self._tag_agent_edit(history, logged, update, user_id)
+
         await self.create([history])
 
     async def on_item_updated(self, updates: dict[str, Any], original: dict[str, Any], operation: str | None = None):

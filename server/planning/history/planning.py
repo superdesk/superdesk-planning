@@ -99,6 +99,8 @@ class UnifiedPlanningHistoryService(HistoryAsyncService[UnifiedPlanningHistoryRe
         elif operation == "create" and update.get("state", "") == "ingested":
             history["operation"] = "ingested"
 
+        await self._tag_agent_edit(history, {**(update or {}), **item}, update, user)
+
         logger.debug(
             "planning:history_save operation=%s item_id=%s item_type=%s user_id=%s update_keys=%s",
             history.get("operation"),
