@@ -13,7 +13,7 @@ AGENT = parse_agent_header(
 )
 
 EVENT = {"_id": "event-1", "type": "event", "name": "Council meeting", "language": "en"}
-PLANNING = {"_id": "plan-1", "type": "planning", "slugline": "council", "language": "en"}
+PLANNING = {"_id": "plan-1", "type": "planning", "slugline": "council", "language": "en", "profile": "planning"}
 
 
 class AgentHistoryTestCase(TestCase):
@@ -68,14 +68,15 @@ class AgentHistoryTestCase(TestCase):
         self.assertEqual(history["ai"]["agent"], "superdesk-mcp")
 
     async def test_a_coverage_added_by_an_agent_is_logged_and_tagged(self):
-        coverage = {"coverage_id": "cov-1", "planning": {"g2_content_type": "text"}}
+        coverage = {"coverage_id": "cov-1", "planning": {"g2_content_type": "text"}, "profile": "coverage"}
         with patch("planning.history.base_service.get_request_agent", return_value=AGENT):
             await self.service._save_history(dict(PLANNING), {"coverage_id": "cov-1", **coverage}, "coverage_created")
 
         [event] = await self._events()
         self.assertEqual(event["item_type"], "planning")
         self.assertEqual(event["operation"], "coverage_created")
-        self.assertEqual(event["item_fields"], ["coverage_id", "planning"])
+        self.assertEqual(event["content_profile"], "planning")
+        self.assertEqual(event["item_fields"], ["coverage_id", "planning", "profile"])
 
         [history] = await self._histories()
         self.assertEqual(history["update"]["coverage_id"], "cov-1")

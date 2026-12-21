@@ -11,7 +11,30 @@ from motor.motor_asyncio import AsyncIOMotorCollection, AsyncIOMotorDatabase
 
 from superdesk.commands.data_updates import BaseDataUpdate
 
+from planning.types import UnifiedPlanningResource
+
 # AI use is logged in ``ai_events`` now. ``extra`` is sent to subscribers, so the old stamp goes.
+
+
+def stamped(prefix: str = "") -> dict:
+    """Documents carrying the stamp or its subject tag, at their root or under ``prefix``"""
+    return {
+        "$or": [
+            {f"{prefix}extra.ai_provenance": {"$exists": True}},
+            {f"{prefix}subject.scheme": "ai_provenance"},
+        ]
+    }
+
+
+async def remove_stamp(collection: AsyncIOMotorCollection, prefix: str = "") -> None:
+    await collection.update_many(
+        {f"{prefix}extra.ai_provenance": {"$exists": True}},
+        {"$unset": {f"{prefix}extra.ai_provenance": ""}},
+    )
+    await collection.update_many(
+        {f"{prefix}subject.scheme": "ai_provenance"},
+        {"$pull": {f"{prefix}subject": {"scheme": "ai_provenance"}}},
+    )
 
 
 class DataUpdate(BaseDataUpdate):
@@ -19,35 +42,18 @@ class DataUpdate(BaseDataUpdate):
     use_async_resources: bool = True
 
     async def forwards(self, collection: AsyncIOMotorCollection, database: AsyncIOMotorDatabase):
-        await collection.update_many(
-            {"extra.ai_provenance": {"$exists": True}},
-            {"$unset": {"extra.ai_provenance": ""}},
-        )
-        await collection.update_many(
-            {"subject.scheme": "ai_provenance"},
-            {"$pull": {"subject": {"scheme": "ai_provenance"}}},
-        )
+        ids = [doc["_id"] async for doc in collection.find(stamped(), projection={"_id": 1})]
+        await remove_stamp(collection)
 
-        # Copies kept of what was published
-        published = database["published_planning"]
-        await published.update_many(
-            {"published_item.extra.ai_provenance": {"$exists": True}},
-            {"$unset": {"published_item.extra.ai_provenance": ""}},
-        )
-        await published.update_many(
-            {"published_item.subject.scheme": "ai_provenance"},
-            {"$pull": {"published_item.subject": {"scheme": "ai_provenance"}}},
-        )
+        # Events and planning items are searched in Elastic: send it the cleaned documents. An update would
+        # merge ``extra`` and keep the stamp, so each document is replaced whole.
+        elastic = UnifiedPlanningResource.get_service().elastic
+        async for doc in collection.find({"_id": {"$in": ids}}):
+            await elastic.replace(str(doc["_id"]), doc)
 
-        # Copies of the stamp kept in the item history
-        await database["planning_history"].update_many(
-            {"update.extra.ai_provenance": {"$exists": True}},
-            {"$unset": {"update.extra.ai_provenance": ""}},
-        )
-        await database["planning_history"].update_many(
-            {"update.subject.scheme": "ai_provenance"},
-            {"$pull": {"update.subject": {"scheme": "ai_provenance"}}},
-        )
+        # Copies kept of what was published, and of each change in the item history
+        await remove_stamp(database["published_planning"], "published_item.")
+        await remove_stamp(database["planning_history"], "update.")
 
     async def backwards(self, collection: AsyncIOMotorCollection, database: AsyncIOMotorDatabase):
         raise NotImplementedError()
