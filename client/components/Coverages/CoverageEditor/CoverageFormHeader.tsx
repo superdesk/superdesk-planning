@@ -84,8 +84,10 @@ export class CoverageFormHeaderComponent extends React.PureComponent<IProps> {
             onRemoveAssignment,
         } = this.props;
 
+        const isScheduledUpdate = (value as ICoverageScheduledUpdate).scheduled_update_id != null;
+
         if (addNewsItemToPlanning != null
-            || (value as ICoverageScheduledUpdate).scheduled_update_id != null
+            || (isScheduledUpdate && value.workflow_status !== 'draft')
             || readOnly === true
         ) {
             return null;
@@ -126,7 +128,7 @@ export class CoverageFormHeaderComponent extends React.PureComponent<IProps> {
                         tooltip={reassignTooltip}
                     />
                 </ListRow>
-                {onRemoveAssignment == null ? null : (
+                {onRemoveAssignment == null || isScheduledUpdate ? null : (
                     <ListRow>
                         <Button
                             text={gettext('Remove')}
