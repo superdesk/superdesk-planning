@@ -6,6 +6,7 @@ import {Row, TextAreaInput} from '../../../UI/Form';
 
 interface IState {
     value: string;
+    userHasModified: boolean;
 }
 
 export class EditorFieldTextArea extends React.PureComponent<IEditorFieldTextAreaProps, IState> {
@@ -16,7 +17,10 @@ export class EditorFieldTextArea extends React.PureComponent<IEditorFieldTextAre
 
         this.node = React.createRef();
 
-        this.state = {value: get(props.item, props.field, props.defaultValue || '')};
+        this.state = {
+            value: get(props.item, props.field, props.defaultValue || ''),
+            userHasModified: false,
+        };
 
         this.onChange = this.onChange.bind(this);
         this.propsOnChange = debounce(
@@ -26,6 +30,34 @@ export class EditorFieldTextArea extends React.PureComponent<IEditorFieldTextAre
         );
     }
 
+    /**
+     * Picks up a value that arrives after mount (like with 'add-to-planning')
+     * unless the user has already typed into the field.
+     */
+    static getDerivedStateFromProps(nextProps: IEditorFieldTextAreaProps, prevState: IState): Partial<IState> | null {
+        const nextValue = get(nextProps.item, nextProps.field, nextProps.defaultValue || '');
+
+        if (nextValue !== prevState.value && !prevState.userHasModified) {
+            return {value: nextValue};
+        }
+
+        return null;
+    }
+
+    componentDidUpdate = (prevProps: Readonly<IEditorFieldTextAreaProps>): void => {
+        if (prevProps.item?._id !== this.props.item?._id) {
+            this.setState({userHasModified: false});
+        }
+
+        // Honor an external clear (e.g. the "Clear" button) when the prop transitions to empty
+        const prevValue = get(prevProps.item, prevProps.field, prevProps.defaultValue || '');
+        const nextValue = get(this.props.item, this.props.field, this.props.defaultValue || '');
+
+        if (prevValue !== nextValue && !nextValue && this.state.value !== '') {
+            this.setState({value: '', userHasModified: false});
+        }
+    }
+
     focus() {
         if (this.node.current != null) {
             this.node.current.getElementsByTagName('textarea')[0]?.focus();
@@ -33,7 +65,7 @@ export class EditorFieldTextArea extends React.PureComponent<IEditorFieldTextAre
     }
 
     onChange(field: string, value: string) {
-        this.setState({value}, () => {
+        this.setState({value: value, userHasModified: true}, () => {
             this.propsOnChange(this.state.value);
         });
     }
