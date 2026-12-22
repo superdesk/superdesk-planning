@@ -170,6 +170,7 @@ export class PlanningHistory extends React.Component {
                                                 </div>
                                             )}
                                         </div>
+                                        {historyUtils.getAIHistoryLine(historyItem)}
                                     </div>
                                 </li>
                             );

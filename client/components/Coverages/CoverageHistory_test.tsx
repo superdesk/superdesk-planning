@@ -101,4 +101,22 @@ describe('<CoverageHistory />', () => {
         expect(wrapper.find('.history-list .item').length).toBe(1);
         expect(wrapper.find('.history-list .item').text()).toContain('Politic Desk');
     });
+
+    it('says when an AI agent added the coverage', () => {
+        const wrapper = getWrapper({
+            desks: desks,
+            historyData: getHistoryData([{
+                _id: 'ch9',
+                operation: 'coverage_created',
+                _created: '2026-07-16T09:39:57+0000',
+                user_id: 'ident1',
+                update: {assigned_to: {desk: 123, user: 'ident1'}, planning: {g2_content_type: 'text'}},
+                ai: {kind: 'agent_edit', source: 'mcp', agent: 'superdesk-mcp', tool: 'add_coverage'},
+            }]),
+        });
+
+        openCollapseBox(wrapper);
+
+        expect(wrapper.find('.history-list__ai').text()).toBe('AI: add_coverage · via MCP');
+    });
 });
