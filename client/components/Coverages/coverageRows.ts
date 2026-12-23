@@ -11,7 +11,7 @@ import {
     IEventOrPlanningItem,
 } from '../../interfaces';
 
-import {gettext, getDesksForUser, getUsersForDesk, planningUtils, getItemInArrayById} from '../../utils';
+import {gettext, getDesksForUser, getUsersForDesk, getItemInArrayById} from '../../utils';
 import {getNewsCoverageStatusPlanned} from '../../utils/vocabularies';
 import {getTranslatedValue} from '../fields';
 import {planningApi} from '../../superdeskApi';
@@ -52,17 +52,7 @@ export function createRow(
     desks: Array<IDesk>,
 ): ICoverageRow {
     const state = planningApi.redux.store.getState();
-    const coverageProfilesMap = selectors.forms.getCoverageProfilesMap(state);
-    const preferredCoverageDesks = selectors.general.preferredCoverageDesks(state)?.desks ?? {};
-    const newCoverage = planningUtils.defaultCoverageValues(
-        selectors.general.newsCoverageStatus(state),
-        item,
-        undefined,
-        g2contentType,
-        selectors.general.defaultDesk(state),
-        preferredCoverageDesks,
-        g2contentType ? coverageProfilesMap[g2contentType] : undefined,
-    );
+    const newCoverage = planningApi.planning.coverages.setDefaultValues(item, undefined, g2contentType);
     const desk = getItemInArrayById(selectors.general.desks(state), newCoverage.assigned_to?.desk);
 
     return {

@@ -1756,14 +1756,14 @@ function getDefaultCoverageDueDate(
 
     if (planningItem.type === 'event') {
         coverageTime = getCoverageTimeFromEvent(planningItem);
+    } else if (eventItem && getPrimaryEventIdForPlanning(planningItem) != null) {
+        coverageTime = getCoverageTimeFromEvent(eventItem);
     } else if (getRelatedEventIdsForPlanning(planningItem, 'primary').length === 0) {
         if (planningItem.all_day && appConfig.planning?.all_day) {
             coverageTime = getCoverageTimeForAllDay(planningItem.planning_date);
         } else if (planningItem.planning_date) {
             coverageTime = moment(planningItem.planning_date);
         }
-    } else if (eventItem) {
-        coverageTime = getCoverageTimeFromEvent(eventItem);
     }
 
     if (!coverageTime) {
@@ -2061,6 +2061,17 @@ export function getRelatedEventIdsForPlanning(
     linkType?: IPlanningRelatedEventLinkType
 ): Array<IEventItem['_id']> {
     return getRelatedEventLinksForPlanning(plan, linkType).map((event) => event._id);
+}
+
+/**
+ * Links that aren't saved yet might not have a type, those are primary unless only secondary links are used
+ */
+export function getPrimaryEventIdForPlanning( // TAG: MULTIPLE_PRIMARY_EVENTS
+    plan: DeepPartial<IPlanningItem>,
+): IEventItem['_id'] | undefined {
+    const defaultLinkType = appConfig.planning_event_link_method === 'many_secondary' ? 'secondary' : 'primary';
+
+    return (plan?.related_events ?? []).find((link) => (link.link_type ?? defaultLinkType) === 'primary')?._id;
 }
 
 export function pickRelatedEventsForPlanning(
