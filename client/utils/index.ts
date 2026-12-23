@@ -20,6 +20,7 @@ import {
 import {IArticle, IUser, IDesk} from 'superdesk-api';
 import {superdeskApi} from '../superdeskApi';
 
+import {getConfiguredStartDate} from './listDefaults';
 import planningApp from '../reducers';
 import {
     POST_STATE,
@@ -719,6 +720,7 @@ export const getSearchDateRange = (
     currentSearch: ICommonSearchParams<any>,
     startOfWeek: number,
     viewInterval?: JUMP_INTERVAL,
+    filterHasDates: boolean = false,
 ): IDateRange => {
     const dates = currentSearch.advancedSearch?.dates ?? {};
     const dateRange = {startDate: null, endDate: null};
@@ -756,7 +758,7 @@ export const getSearchDateRange = (
         dateRange.endDate = moment(dates.end);
         dateRange.startDate = dateRange.endDate.clone().subtract(1, jumpUnit);
     } else {
-        dateRange.startDate = moment().startOf('day');
+        dateRange.startDate = getConfiguredStartDate(currentSearch, filterHasDates) ?? moment().startOf('day');
         dateRange.endDate = dateRange.startDate.clone().add(1, jumpUnit)
             .subtract(1, 'second'); // remove 1s not to display additional day
     }

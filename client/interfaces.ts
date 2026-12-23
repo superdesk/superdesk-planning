@@ -1858,7 +1858,7 @@ interface IMainStateSearch<T> {
     fulltext?: string;
     currentSearch?: T;
     totalItems: number;
-    jumpInterval: JUMP_INTERVAL;
+    jumpInterval?: JUMP_INTERVAL; // `planning_default_interval` is used until the user selects one
 }
 
 export interface IMainState {

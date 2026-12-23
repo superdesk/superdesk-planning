@@ -1303,11 +1303,18 @@ const jumpTo = (direction) => (
     }
 );
 
+/**
+ * Set the date the list starts on, `null` means today
+ */
 const setStartFilter = (start) => (
     (dispatch, getState) => {
+        // Without a date the list starts on `planning_default_start_date`,
+        // so today must be set explicitly if that is another day
+        const today = appConfig.planning_default_start_date === MAIN.DATE_RANGE.TOMORROW ? moment() : null;
+
         dispatch({
             type: MAIN.ACTIONS.JUMP_TO,
-            payload: start,
+            payload: start ?? today,
         });
 
         dispatch(self.search(

@@ -1,6 +1,7 @@
 type IPlanningItem = import('./interfaces').IPlanningItem;
 type IEventItem = import('./interfaces').IEventItem;
 type PLANNING_VIEW = import('./interfaces').PLANNING_VIEW;
+type JUMP_INTERVAL = import('./interfaces').JUMP_INTERVAL;
 
 
 // ------------------------------------------------------------------------------------------------
@@ -209,6 +210,12 @@ declare module 'superdesk-api' {
         planning_auto_close_popup_editor?: boolean;
         start_of_week?: number;
         planning_default_view: PLANNING_VIEW;
+
+        // Date the Events, Planning and Combined lists start on when no date is selected, defaults to 'today'
+        planning_default_start_date?: 'today' | 'tomorrow';
+
+        // Day/week/month option selected by default in the Events, Planning and Combined lists, defaults to 'WEEK'
+        planning_default_interval?: JUMP_INTERVAL;
 
         external_contacts?: {
             create_url: string;
