@@ -34,6 +34,7 @@ import planningApis from '../planning/api';
 import eventsUi from './ui';
 import main from '../main';
 import {eventParamsToSearchParams} from '../../utils/search';
+import {applyConfiguredStartDate, savedFilterHasDates} from '../../utils/listDefaults';
 import {getRelatedEventIdsForPlanning} from '../../utils/planning';
 import {planning} from '../../api/planning';
 import {areEmbeddedItemsDirty} from '../../components/editor-standalone/utils';
@@ -154,10 +155,12 @@ function query(
             }
         }
 
+        const filterId = params.filter_id || selectors.main.currentSearchFilterId(getState());
+
         return planningApi.events.search(eventParamsToSearchParams({
-            ...params,
+            ...applyConfiguredStartDate(params, savedFilterHasDates(getState(), filterId)),
             itemIds: itemIds,
-            filter_id: params.filter_id || selectors.main.currentSearchFilterId(getState()),
+            filter_id: filterId,
         }))
             .then((response) => {
                 if (storeTotal) {

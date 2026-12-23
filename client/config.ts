@@ -1,6 +1,6 @@
 import moment from 'moment-timezone';
 
-import {PLANNING_VIEW} from './interfaces';
+import {JUMP_INTERVAL, PLANNING_VIEW} from './interfaces';
 import {appConfig} from 'appConfig';
 import {ILineConfig} from 'globals';
 
@@ -87,6 +87,14 @@ if (appConfig.coverage == null) {
 
 if (appConfig.planning_default_view == null) {
     appConfig.planning_default_view = PLANNING_VIEW.COMBINED;
+}
+
+if (appConfig.planning_default_start_date == null) {
+    appConfig.planning_default_start_date = 'today';
+}
+
+if (appConfig.planning_default_interval == null) {
+    appConfig.planning_default_interval = JUMP_INTERVAL.WEEK;
 }
 
 export function updateConfigAfterLoad() {

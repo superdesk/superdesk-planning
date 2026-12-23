@@ -17,6 +17,7 @@ import {currentPlanning, storedPlannings} from './planning';
 import {agendas, userPreferences} from './general';
 import {currentItem, currentItemModal} from './forms';
 import {eventUtils, getSearchDateRange} from '../utils';
+import {getDefaultInterval, savedFilterHasDates} from '../utils/listDefaults';
 import {pickRelatedEventsForPlanning} from '../utils/planning';
 import {EVENTS, MAIN, SPIKED_STATE} from '../constants';
 
@@ -25,7 +26,7 @@ function getCurrentListGrouping(state?: IPlanningAppState) {
 }
 
 function getCurrentViewInterval(state?: IPlanningAppState): JUMP_INTERVAL {
-    return state?.main?.search?.EVENTS?.jumpInterval ?? JUMP_INTERVAL.WEEK;
+    return state?.main?.search?.EVENTS?.jumpInterval ?? getDefaultInterval(currentFilterHasDates(state));
 }
 
 export const storedEvents = (state) => get(state, 'events.events', {});
@@ -36,6 +37,7 @@ export const fullText = (state) => get(state, 'main.search.EVENTS.fulltext', '')
 export const eventTemplates = (state:IEventState) => state.events.eventTemplates;
 export const recentTemplates = (state:IEventState) => state.events.recentEventTemplates;
 export const currentEventFilterId = (state: IPlanningAppState) => state?.events?.currentFilterId;
+const currentFilterHasDates = (state: IPlanningAppState) => savedFilterHasDates(state, currentEventFilterId(state));
 const isEventsView = (state) => get(state, 'main.filter', '') === MAIN.FILTERS.EVENTS;
 
 /** Used for the events list */
@@ -51,8 +53,8 @@ export const eventsInList = createSelector(
 * the associated events.
 */
 export const orderedEvents = createSelector(
-    [eventsInList, currentSearch, getCurrentListGrouping, getCurrentViewInterval],
-    (events, search, groupListBy, viewInterval) => {
+    [eventsInList, currentSearch, getCurrentListGrouping, getCurrentViewInterval, currentFilterHasDates],
+    (events, search, groupListBy, viewInterval, filterHasDates) => {
         if (!events?.length) {
             return [];
         } else if (groupListBy === GROUP_LIST_BY.NOT_GROUPED) {
@@ -62,7 +64,7 @@ export const orderedEvents = createSelector(
             }];
         }
 
-        const dateRange = getSearchDateRange(search, appConfig.start_of_week, viewInterval);
+        const dateRange = getSearchDateRange(search, appConfig.start_of_week, viewInterval, filterHasDates);
 
         return eventUtils.getEventsByDate(events, dateRange.startDate, dateRange.endDate);
     }
@@ -76,9 +78,9 @@ export const orderedEventsList = createSelector(
 );
 
 export const flattenedEventsInList = createSelector(
-    [eventsInList, currentSearch],
-    (events, search) => {
-        const dateRange = getSearchDateRange(search, appConfig.start_of_week);
+    [eventsInList, currentSearch, currentFilterHasDates],
+    (events, search, filterHasDates) => {
+        const dateRange = getSearchDateRange(search, appConfig.start_of_week, undefined, filterHasDates);
 
         return eventUtils.getFlattenedEventsByDate(events, dateRange.startDate, dateRange.endDate);
     }

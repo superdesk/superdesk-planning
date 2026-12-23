@@ -8,6 +8,7 @@ import * as selectors from '../../selectors';
 import main from '../main';
 import {planningApis} from '../../api';
 import {combinedParamsToSearchParams} from '../../utils/search';
+import {applyConfiguredStartDate, savedFilterHasDates} from '../../utils/listDefaults';
 
 /**
  * Action Dispatcher for query the api for events and planning combined view
@@ -17,10 +18,12 @@ const query = (
     params: ICombinedSearchParams = {},
     storeTotal = false
 ) => (
-    (dispatch, getState) => (
-        planningApis.combined.search(combinedParamsToSearchParams({
-            ...params,
-            filter_id: params.filter_id || selectors.main.currentSearchFilterId(getState()),
+    (dispatch, getState) => {
+        const filterId = params.filter_id || selectors.main.currentSearchFilterId(getState());
+
+        return planningApis.combined.search(combinedParamsToSearchParams({
+            ...applyConfiguredStartDate(params, savedFilterHasDates(getState(), filterId)),
+            filter_id: filterId,
         }))
             .then((response) => {
                 if (storeTotal) {
@@ -32,8 +35,8 @@ const query = (
                 } else {
                     return Promise.reject('Failed to retrieve items');
                 }
-            }, (error) => Promise.reject(error))
-    )
+            }, (error) => Promise.reject(error));
+    }
 );
 
 /**

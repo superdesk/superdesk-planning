@@ -10,7 +10,6 @@ const search = {
     fulltext: undefined,
     currentSearch: undefined,
     totalItems: 0,
-    jumpInterval: MAIN.JUMP.WEEK,
 };
 
 const initialState: IMainState = {
