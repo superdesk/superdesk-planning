@@ -385,9 +385,9 @@ class JsonPlanningTestCase(TestCase):
                 "email": "sports@example.com",
             }
 
-            # without config
+            # without config, assigned user and desk details are omitted
             output = formatter.format(item, {"name": "Test Subscriber"})[0]
             output_item = json.loads(output[1])
             coverage = output_item["coverages"][0]
-            assert "email" not in coverage["assigned_user"]
-            assert "email" not in coverage["assigned_desk"]
+            assert "assigned_user" not in coverage
+            assert "assigned_desk" not in coverage
