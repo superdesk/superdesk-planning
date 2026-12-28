@@ -103,6 +103,10 @@ Feature: Rewrite content
     @vocabularies
     @link_updates
     Scenario: Updates to a news story linked to an assignment also gets linked
+        Given config update
+        """
+        {"PLANNING_JSON_ASSIGNED_INFO_EXTENDED": true}
+        """
         When we post to "/planning"
         """
         [{
@@ -549,6 +553,10 @@ Feature: Rewrite content
     @vocabularies
     @link_updates
     Scenario: Unlink-as-update will unlink the assignment only to that update
+        Given config update
+        """
+        {"PLANNING_JSON_ASSIGNED_INFO_EXTENDED": true}
+        """
         When we post to "/planning"
         """
         [{

@@ -17,6 +17,7 @@ import {currentEventFilterId, eventsInList, orderedEvents, storedEvents} from '.
 import {currentPlanningFilterId, orderedPlanningList, plansInList, storedPlannings} from './planning';
 import {getEventsPlanningList, orderedEventsPlanning, selectedFilter} from './eventsplanning';
 import {getSearchDateRange} from '../utils';
+import {getDefaultInterval, savedFilterHasDates} from '../utils/listDefaults';
 
 
 export const getCurrentListGrouping = (state?: IPlanningAppState) => (
@@ -101,21 +102,6 @@ export const getCoverageUser = createSelector(
     [currentSearch],
     (params) => params.coverage_user_id
 );
-export const currentJumpInterval = createSelector(
-    [activeFilter, searchParams],
-    (filter, params) => get(params, `${filter}.jumpInterval`) || MAIN.JUMP.WEEK
-);
-
-export const currentAdvancedSearch = createSelector(
-    [activeFilter, searchParams],
-    (filter, params) => get(params, `${filter}.currentSearch.advancedSearch`) || {}
-);
-
-export const currentStartFilter = createSelector(
-    [currentSearch],
-    (search) =>
-        get(getSearchDateRange(search, appConfig.start_of_week), 'startDate') || moment()
-);
 
 export const currentSearchFilterId = createSelector(
     [activeFilter, selectedFilter, currentEventFilterId, currentPlanningFilterId],
@@ -129,6 +115,24 @@ export const currentSearchFilterId = createSelector(
             return planningFilterId;
         }
     }
+);
+
+const currentFilterHasDates = (state: IPlanningAppState) => savedFilterHasDates(state, currentSearchFilterId(state));
+
+export const currentJumpInterval = createSelector(
+    [activeFilter, searchParams, currentFilterHasDates],
+    (filter, params, filterHasDates) => get(params, `${filter}.jumpInterval`) || getDefaultInterval(filterHasDates)
+);
+
+export const currentAdvancedSearch = createSelector(
+    [activeFilter, searchParams],
+    (filter, params) => get(params, `${filter}.currentSearch.advancedSearch`) || {}
+);
+
+export const currentStartFilter = createSelector(
+    [currentSearch, currentFilterHasDates],
+    (search, filterHasDates) =>
+        get(getSearchDateRange(search, appConfig.start_of_week, undefined, filterHasDates), 'startDate') || moment()
 );
 
 export const eventsTotalItems = (state) => get(state, 'main.search.EVENTS.totalItems', 0);

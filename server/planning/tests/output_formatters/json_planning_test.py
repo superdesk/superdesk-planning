@@ -409,11 +409,11 @@ class JsonPlanningTestCase(TestCase):
             "email": "sports@example.com",
         }
 
-        # without config
+        # without config, assigned user and desk details are omitted
         output_item = await self.format(item)
         coverage = output_item["coverages"][0]
-        assert "email" not in coverage["assigned_user"]
-        assert "email" not in coverage["assigned_desk"]
+        assert "assigned_user" not in coverage
+        assert "assigned_desk" not in coverage
 
     async def test_related_primary_event_copies_to_event_item(self):
         item = deepcopy(self.item)
@@ -480,12 +480,16 @@ class JsonPlanningTestCase(TestCase):
             )
             self.app.data.insert("users", [{"_id": user_id, "display_name": "John Doe", "email": "john@example.com"}])
 
-        output_item = await self.format(item)
+        with mock.patch.dict(self.app.config, {"PLANNING_JSON_ASSIGNED_INFO_EXTENDED": True}):
+            output_item = await self.format(item)
         coverage = output_item["coverages"][0]
         assert "assigned_user" in coverage
         assert "assigned_desk" in coverage
 
-        with mock.patch.dict(self.app.config, {"PLANNING_JSON_EXCLUDE_ASSIGNEE_FIELDS": ["desk"]}):
+        with mock.patch.dict(
+            self.app.config,
+            {"PLANNING_JSON_ASSIGNED_INFO_EXTENDED": True, "PLANNING_JSON_EXCLUDE_ASSIGNEE_FIELDS": ["desk"]},
+        ):
             output_item = await self.format(item)
 
         coverage = output_item["coverages"][0]
