@@ -44,8 +44,13 @@ export function getConfiguredStartDate(
 
     const dates = params?.advancedSearch?.dates;
     const hasDates = dates?.range || dates?.start || dates?.end;
-    const hasCreatedDates = params?.created_start_date || params?.created_end_date ||
-        params?.advancedSearch?.created_start_date || params?.advancedSearch?.created_end_date;
+    const createdStartDate = params?.created_start_date !== undefined ?
+        params.created_start_date :
+        params?.advancedSearch?.created_start_date;
+    const createdEndDate = params?.created_end_date !== undefined ?
+        params.created_end_date :
+        params?.advancedSearch?.created_end_date;
+    const hasCreatedDates = createdStartDate || createdEndDate;
     const sortedBySchedule = (params?.sortField ?? SORT_FIELD.SCHEDULE) === SORT_FIELD.SCHEDULE;
 
     if (hasDates || hasCreatedDates || !sortedBySchedule || params?.onlyFuture === false) {
