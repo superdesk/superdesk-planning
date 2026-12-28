@@ -100,6 +100,10 @@ Feature: For posted planning item changes in assignment state post a planning it
 
     @auth @vocabularies @planning_cvs
     Scenario: Publish Planning item on changes to assignment state.
+        Given config update
+        """
+        {"PLANNING_JSON_ASSIGNED_INFO_EXTENDED": true}
+        """
         When we post to "/planning/post"
         """
         {
@@ -616,6 +620,10 @@ Feature: For posted planning item changes in assignment state post a planning it
 
     @auth @vocabularies @planning_cvs
     Scenario: Publish Planning item on linking and unlinking
+        Given config update
+        """
+        {"PLANNING_JSON_ASSIGNED_INFO_EXTENDED": true}
+        """
         When we post to "/planning/post"
         """
         {

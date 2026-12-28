@@ -28,6 +28,7 @@ class BaseJsonFormatter(Formatter):
     include_coverages: bool = True
     include_contacts: bool = True
     include_agendas: bool = True
+    require_extended_assignee_info: bool = False
 
     remove_fields: set[str] | None = {
         "lock_time",
@@ -249,6 +250,7 @@ class BaseJsonFormatter(Formatter):
     async def _expand_coverage_contacts(self, coverage):
         ASIGNEE_FIELDS = get_config(list[str], "PLANNING_JSON_EXCLUDE_ASSIGNEE_FIELDS", [])
         EXTENDED_INFO = get_config(bool, "PLANNING_JSON_ASSIGNED_INFO_EXTENDED", False)
+        include_assignees = EXTENDED_INFO or not self.require_extended_assignee_info
 
         if "contact" not in ASIGNEE_FIELDS and (coverage.get("assigned_to") or {}).get("contact"):
             expanded_contacts = await expand_contact_info([coverage["assigned_to"]["contact"]])
@@ -258,7 +260,7 @@ class BaseJsonFormatter(Formatter):
                     "last_name": expanded_contacts[0]["last_name"],
                 }
 
-        if "user" not in ASIGNEE_FIELDS and (coverage.get("assigned_to") or {}).get("user"):
+        if include_assignees and "user" not in ASIGNEE_FIELDS and (coverage.get("assigned_to") or {}).get("user"):
             user = get_resource_service("users").find_one(req=None, _id=coverage["assigned_to"]["user"])
             if user and not user.get("private"):
                 coverage["assigned_user"] = {
@@ -272,7 +274,7 @@ class BaseJsonFormatter(Formatter):
                         email=user.get("email"),
                     )
 
-        if "desk" not in ASIGNEE_FIELDS and (coverage.get("assigned_to") or {}).get("desk"):
+        if include_assignees and "desk" not in ASIGNEE_FIELDS and (coverage.get("assigned_to") or {}).get("desk"):
             desk = get_resource_service("desks").find_one(req=None, _id=coverage["assigned_to"]["desk"])
             if desk:
                 coverage["assigned_desk"] = {
