@@ -22,6 +22,7 @@ import {
 } from '../../constants';
 import main from '../main';
 import {planningParamsToSearchParams} from '../../utils/search';
+import {applyConfiguredStartDate, getConfiguredStartDate, savedFilterHasDates} from '../../utils/listDefaults';
 import {getRelatedEventIdsForPlanning} from '../../utils/planning';
 import moment from 'moment';
 import planningUi from './ui';
@@ -86,6 +87,16 @@ const cancelAllCoverage = (original, updates) => (
     )
 );
 
+const getFilterId = (params: IPlanningSearchParams, state) => (
+    params.filter_id || selectors.main.currentSearchFilterId(state)
+);
+
+const getListStartDate = (params: IPlanningSearchParams, state) => (
+    params.advancedSearch?.dates?.start ||
+    getConfiguredStartDate(params, savedFilterHasDates(state, getFilterId(params, state))) ||
+    moment()
+);
+
 // Action dispatcher to perform fetch the list of planning items from the server.
 function query(
     params: IPlanningSearchParams = {},
@@ -95,9 +106,9 @@ function query(
 ) {
     return (dispatch, getState) => (
         planningApi.planning.search(planningParamsToSearchParams({
-            ...params,
+            ...applyConfiguredStartDate(params, savedFilterHasDates(getState(), getFilterId(params, getState()))),
             timezoneOffset: timeZoneOffset ?? params.timezoneOffset,
-            filter_id: params.filter_id || selectors.main.currentSearchFilterId(getState()),
+            filter_id: getFilterId(params, getState()),
             includeScheduledUpdates: includeScheduledUpdates || params.includeScheduledUpdates,
         }))
             .then((response) => {
@@ -227,9 +238,7 @@ const fetch = (params: IPlanningSearchParams = {}) => ((dispatch, getState) => (
                         ...params.advancedSearch,
                         dates: {
                             ...(params.advancedSearch?.dates ?? {}),
-                            start: params.advancedSearch?.dates?.start
-                                ? params.advancedSearch.dates.start
-                                : moment(),
+                            start: getListStartDate(params, getState()),
                             end: params.advancedSearch?.dates?.end,
                         },
                     },
@@ -280,9 +289,7 @@ const refetch = (page = 1, plannings = []) => (
                             ...params.advancedSearch,
                             dates: {
                                 ...(params.advancedSearch?.dates ?? {}),
-                                start: params.advancedSearch?.dates?.start
-                                    ? params.advancedSearch.dates.start
-                                    : moment(),
+                                start: getListStartDate(params, getState()),
                                 end: params.advancedSearch?.dates?.end,
                             },
                         },

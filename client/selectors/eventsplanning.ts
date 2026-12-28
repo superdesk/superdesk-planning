@@ -7,6 +7,7 @@ import {IPlanningAppState, JUMP_INTERVAL, GROUP_LIST_BY} from '../interfaces';
 import {storedEvents} from './events';
 import {storedPlannings} from './planning';
 import {eventUtils, getSearchDateRange, planningUtils} from '../utils';
+import {getDefaultInterval, savedFilterHasDates} from '../utils/listDefaults';
 import {EVENTS_PLANNING, SPIKED_STATE} from '../constants';
 import {userPreferences} from './general';
 
@@ -15,7 +16,7 @@ function getCurrentListGrouping(state?: IPlanningAppState) {
 }
 
 function getCurrentViewInterval(state?: IPlanningAppState): JUMP_INTERVAL {
-    return state?.main?.search?.COMBINED?.jumpInterval ?? JUMP_INTERVAL.WEEK;
+    return state?.main?.search?.COMBINED?.jumpInterval ?? getDefaultInterval(currentFilterHasDates(state));
 }
 
 export const getEventsPlanningList = (state) => get(state, 'eventsPlanning.eventsAndPlanningInList', []);
@@ -24,6 +25,7 @@ export const currentSearch = (state) => get(state, 'main.search.COMBINED.current
 export const fullText = (state) => get(state, 'main.search.COMBINED.fulltext', '');
 export const combinedViewFilters = (state) => get(state, 'eventsPlanning.filters', []);
 export const selectedFilter = (state) => get(state, 'eventsPlanning.currentFilter', null);
+const currentFilterHasDates = (state: IPlanningAppState) => savedFilterHasDates(state, selectedFilter(state));
 
 export const usersDefaultFilter = createSelector(
     [combinedViewFilters, userPreferences],
@@ -56,8 +58,9 @@ export const orderedEventsPlanning = createSelector(
         currentSearch,
         getCurrentListGrouping,
         getCurrentViewInterval,
+        currentFilterHasDates,
     ],
-    (events, plannings, eventPlanningList, search, groupListBy, viewInterval) => {
+    (events, plannings, eventPlanningList, search, groupListBy, viewInterval, filterHasDates) => {
         if (!eventPlanningList?.length) {
             return [];
         } else if (groupListBy === GROUP_LIST_BY.NOT_GROUPED) {
@@ -71,7 +74,7 @@ export const orderedEventsPlanning = createSelector(
 
         const eventsList = [];
         const planningList = [];
-        const dateRange = getSearchDateRange(search, appConfig.start_of_week, viewInterval);
+        const dateRange = getSearchDateRange(search, appConfig.start_of_week, viewInterval, filterHasDates);
 
         eventPlanningList.forEach((_id) => {
             if (_id in events) {
