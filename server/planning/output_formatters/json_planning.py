@@ -207,7 +207,7 @@ class JsonPlanningFormatter(BaseJsonFormatter):
                     "last_name": expanded_contacts[0]["last_name"],
                 }
 
-        if "user" not in ASIGNEE_FIELDS and (coverage.get("assigned_to") or {}).get("user"):
+        if EXTENDED_INFO and "user" not in ASIGNEE_FIELDS and (coverage.get("assigned_to") or {}).get("user"):
             user = get_resource_service("users").find_one(req=None, _id=coverage["assigned_to"]["user"])
             if user and not user.get("private"):
                 coverage["assigned_user"] = {
@@ -215,20 +215,16 @@ class JsonPlanningFormatter(BaseJsonFormatter):
                     "last_name": user.get("last_name") or "",
                     "display_name": user.get("display_name"),
                 }
+                coverage["assigned_user"].update(
+                    email=user.get("email"),
+                )
 
-                if EXTENDED_INFO:
-                    coverage["assigned_user"].update(
-                        email=user.get("email"),
-                    )
-
-        if "desk" not in ASIGNEE_FIELDS and (coverage.get("assigned_to") or {}).get("desk"):
+        if EXTENDED_INFO and "desk" not in ASIGNEE_FIELDS and (coverage.get("assigned_to") or {}).get("desk"):
             desk = get_resource_service("desks").find_one(req=None, _id=coverage["assigned_to"]["desk"])
             if desk:
                 coverage["assigned_desk"] = {
                     "name": desk.get("name"),
                 }
-
-                if EXTENDED_INFO:
-                    coverage["assigned_desk"].update(
-                        email=desk.get("email"),
-                    )
+                coverage["assigned_desk"].update(
+                    email=desk.get("email"),
+                )
