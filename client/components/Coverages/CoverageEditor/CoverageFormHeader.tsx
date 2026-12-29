@@ -118,8 +118,10 @@ class CoverageFormHeaderComponent extends React.PureComponent<IProps> {
             lockedItems,
         } = this.props;
 
+        const isScheduledUpdate = (value as ICoverageScheduledUpdate).scheduled_update_id != null;
+
         if (addNewsItemToPlanning != null
-            || (value as ICoverageScheduledUpdate).scheduled_update_id != null
+            || (isScheduledUpdate && value.workflow_status !== 'draft')
             || disabled === true
         ) {
             return null;
@@ -160,17 +162,19 @@ class CoverageFormHeaderComponent extends React.PureComponent<IProps> {
                         tooltip={reassignTooltip}
                     />
                 </ListRow>
-                <ListRow>
-                    <Button
-                        text={gettext('Remove')}
-                        onClick={this.removeAssignment}
-                        style="hollow"
-                        size="small"
-                        expand
-                        disabled={buttonsDisabled}
-                        tooltip={removeTooltip}
-                    />
-                </ListRow>
+                {!isScheduledUpdate && (
+                    <ListRow>
+                        <Button
+                            text={gettext('Remove')}
+                            onClick={this.removeAssignment}
+                            style="hollow"
+                            size="small"
+                            expand
+                            disabled={buttonsDisabled}
+                            tooltip={removeTooltip}
+                        />
+                    </ListRow>
+                )}
             </Column>
         );
     }
