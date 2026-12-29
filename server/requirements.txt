@@ -15,7 +15,7 @@ pytest==9.0.2
 pytest-asyncio==1.3.0
 pytest-env==1.2.0
 black~=25.11
-behave==1.2.6
+behave==1.3.3
 aioresponses==0.7.8
 aiomoto[sqs]==0.5.3
 
