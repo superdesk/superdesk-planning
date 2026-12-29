@@ -14,6 +14,9 @@ class HistoryResourceModel(ResourceModelWithObjectId):
     user_id: Annotated[fields.ObjectId | None, validate_data_relation_async("users")] = None
     update: dict[str, Any] | None = None
 
+    #: Set when an AI agent made the change, see ``superdesk.ai.agents``
+    ai: dict[str, Any] | None = None
+
 
 class UnifiedPlanningHistoryResource(HistoryResourceModel):
     item_id: Annotated[fields.Keyword, validate_data_relation_async("unified_planning")]

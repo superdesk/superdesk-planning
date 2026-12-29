@@ -14,6 +14,7 @@ import {
     IPlanningNewsCoverageStatus,
     ICoverageScheduledUpdate,
     ICoverageType,
+    IPlanningAppState,
 } from '../interfaces';
 import {appConfig} from 'appConfig';
 
@@ -21,7 +22,7 @@ import {arrayToString, convertCommonParams, searchRaw, searchRawGetAll, cvsToStr
 import {planningApi, superdeskApi} from '../superdeskApi';
 import {IRestApiResponse} from 'superdesk-api';
 import {planningUtils, getErrorMessage} from '../utils';
-import {hasDraftCoverages, modifyCoverageForServer} from '../utils/planning';
+import {getPrimaryEventIdForPlanning, hasDraftCoverages, modifyCoverageForServer} from '../utils/planning';
 import {planningProfile, planningSearchProfile} from '../selectors/forms';
 import {featured} from './featured';
 import {EVENTS, PLANNING, WORKFLOW_STATE} from '../constants';
@@ -254,6 +255,22 @@ function createFromEvent(event: IEventItem, updates: Partial<IPlanningItem>): Pr
     );
 }
 
+/**
+ * Get the primary Event of a Planning item, so new coverages can use its dates.
+ */
+function getPrimaryEvent(
+    state: IPlanningAppState,
+    item: DeepPartial<IEventOrPlanningItem>,
+): IEventItem | undefined {
+    if (item == null || item.type === 'event') {
+        return undefined;
+    }
+
+    const eventId = getPrimaryEventIdForPlanning(item as IPlanningItem);
+
+    return eventId == null ? undefined : selectors.events.storedEvents(state)[eventId];
+}
+
 function setDefaultValues(
     item: DeepPartial<IEventOrPlanningItem>,
     event?: IEventItem,
@@ -269,7 +286,7 @@ function setDefaultValues(
     return planningUtils.defaultCoverageValues(
         newsCoverageStatus,
         item,
-        event,
+        event ?? getPrimaryEvent(state, item),
         g2contentType,
         defaultDesk,
         preferredCoverageDesks,

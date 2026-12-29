@@ -116,6 +116,7 @@ export class EditorFieldAssociatedEventComponent extends React.PureComponent<IAs
                             shape="round"
                             size="small"
                             iconOnly={true}
+                            data-test-id="add-related-event"
                             onClick={() => {
                                 this.addNewRelatedEvent();
                             }}

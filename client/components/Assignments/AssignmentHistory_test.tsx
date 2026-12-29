@@ -86,4 +86,21 @@ describe('<AssignmentHistory />', () => {
         expect(wrapper.find('.history-list .item').length).toBe(1);
         expect(wrapper.find('.history-list .item').text()).toContain('Politic Desk');
     });
+
+    it('says when an AI agent reassigned the assignment', () => {
+        const wrapper = getWrapper({
+            desks: desks,
+            assignmentHistoryItems: [{
+                _id: 'ah9',
+                operation: 'reassigned',
+                _created: '2026-07-16T09:39:57+0000',
+                user_id: 'ident1',
+                update: {assigned_to: {desk: 123, user: 'ident1'}},
+                ai: {kind: 'agent_edit', source: 'mcp', agent: 'superdesk-mcp', tool: 'reassign_assignment'},
+            }],
+        });
+
+        expect(wrapper.find('.history-list__ai').text())
+            .toBe('AI: reassign_assignment · via MCP');
+    });
 });

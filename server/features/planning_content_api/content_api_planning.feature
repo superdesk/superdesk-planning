@@ -224,6 +224,10 @@ Feature: Planning Content API
 
     @auth
     Scenario: Test ContentAPIPlanningResource model
+        Given config update
+        """
+        {"PLANNING_JSON_ASSIGNED_INFO_EXTENDED": true}
+        """
         Given empty "planning_capi"
         And "desks"
         """

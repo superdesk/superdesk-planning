@@ -112,9 +112,10 @@ export class AssociatedEventItem extends React.PureComponent<IProps> {
                                 'event',
                                 event as IEventItem,
                                 (item) => {
+                                    // drop the temporary `_id` so the server generates a real one
                                     const itemClean = omit(
                                         eventUtils.modifyForServer(item),
-                                        ['_endTime', '_startTime', '_created', '_etag', '_links', '_updated']
+                                        ['_id', '_endTime', '_startTime', '_created', '_etag', '_links', '_updated']
                                     );
 
                                     return eventsApi.events.create(itemClean).then(([created]) =>

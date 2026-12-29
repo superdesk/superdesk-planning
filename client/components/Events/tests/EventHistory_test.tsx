@@ -71,4 +71,53 @@ describe('<EventHistory />', () => {
         expect(coverageRows.length).toBe(2);
         expect(coverageRows.at(0).text()).toContain('Politic Desk');
     });
+
+    it('says when an AI agent made the change', () => {
+        const wrapper = mount(
+            <EventHistory
+                historyItems={[{
+                    ...historyItems[0],
+                    ai: {
+                        kind: 'agent_edit',
+                        source: 'mcp',
+                        agent: 'superdesk-mcp',
+                        tool: 'create_event',
+                        client: 'Claude Desktop',
+                    },
+                }]}
+                users={users}
+                desks={desks}
+                contentTypes={[]}
+                openItemPreview={noop}
+            />
+        );
+
+        expect(wrapper.find('.history-list__ai').text())
+            .toBe('AI: create_event · via MCP (Claude Desktop)');
+    });
+
+    it('says nothing about AI for a change made by a person', () => {
+        expect(getWrapper().find('.history-list__ai').length).toBe(0);
+    });
+
+    it('shows the AI line last, after the updated fields, as the article history does', () => {
+        const wrapper = mount(
+            <EventHistory
+                historyItems={[{
+                    ...historyItems[0],
+                    operation: 'edited',
+                    update: {name: 'Event 2'},
+                    ai: {kind: 'agent_edit', source: 'mcp', agent: 'superdesk-mcp', tool: 'update_event'},
+                }]}
+                users={users}
+                desks={desks}
+                contentTypes={[]}
+                openItemPreview={noop}
+            />
+        );
+        const text = wrapper.find('ul.history-list--no-padding > li.item').text();
+
+        expect(wrapper.find('.history-list__ai').length).toBe(1);
+        expect(text.indexOf('Updated Fields:')).toBeLessThan(text.indexOf('AI: update_event · via MCP'));
+    });
 });

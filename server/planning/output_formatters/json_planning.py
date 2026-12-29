@@ -23,6 +23,7 @@ class JsonPlanningFormatter(BaseJsonFormatter):
     type = "json_planning"
     resource_type = "planning"
     include_files = None
+    require_extended_assignee_info = True
 
     def __init__(self):
         """

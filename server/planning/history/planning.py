@@ -99,6 +99,11 @@ class UnifiedPlanningHistoryService(HistoryAsyncService[UnifiedPlanningHistoryRe
         elif operation == "create" and update.get("state", "") == "ingested":
             history["operation"] = "ingested"
 
+        # On create the item holds its id and type only, so the rest comes from the update. Elsewhere the
+        # update can be a coverage, whose own fields (``profile``...) are not the item's.
+        created = not set(item) - {ID_FIELD, "type"}
+        await self._tag_agent_edit(history, {**(update or {}), **item} if created else item, update, user)
+
         logger.debug(
             "planning:history_save operation=%s item_id=%s item_type=%s user_id=%s update_keys=%s",
             history.get("operation"),

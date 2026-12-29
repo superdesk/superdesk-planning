@@ -112,13 +112,13 @@ cryptography==48.0.0
     #   moto
 dnspython==2.9.2
     # via pymongo
-draftjs-exporter==5.2.0
+draftjs-exporter==7.3.1
     # via superdesk-core
 elasticsearch==7.17.13
     # via
     #   eve-elastic
     #   superdesk-core
-eve @ git+https://github.com/superdesk/eve@1cc21d9f831479642abd6d060c836b01ff8f0472
+eve @ git+https://github.com/superdesk/eve@3a995df1dae5e950fab7f5151657d5f0af458355
     # via superdesk-core
 eve-elastic @ git+https://github.com/superdesk/eve-elastic@8d1c3c4818a39f3e35037fc4ca723041285da80f
     # via superdesk-core
@@ -314,7 +314,7 @@ six==1.17.0
     #   flask-oidc-ex
     #   oauth2client
     #   python-dateutil
-superdesk-core @ git+https://github.com/superdesk/superdesk-core.git@7435a025dd6bad547912f78bd14915b494d55762#egg=superdesk-core
+superdesk-core @ git+https://github.com/superdesk/superdesk-core.git@b1e1d01baf0440d99d6bb8021f116ef25a9d7e22#egg=superdesk-core
     # via -r core-requirements.in
 types-pytz==2026.2.0.20260506
     # via quart-babel

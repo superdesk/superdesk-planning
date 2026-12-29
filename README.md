@@ -434,6 +434,21 @@ To enable, create a local storage entry called "devtools" with a value `'["redux
 ## Client Config
 Unlike the sections above, these options are defined in `superdesk.config.js`, not in `settings.py`.
 
+### List defaults
+Controls what the Events, Planning and Combined lists show until the user selects something else:
+
+```js
+planning_default_view: 'COMBINED',
+planning_default_start_date: 'today',
+planning_default_interval: 'WEEK',
+```
+
+* `planning_default_view` is `COMBINED` (the default), `EVENTS` or `PLANNING`.
+* `planning_default_start_date` is `today` (the default) or `tomorrow`.
+* `planning_default_interval` is `DAY`, `WEEK` (the default) or `MONTH`.
+
+The date and interval are not applied to saved filters that define their own dates.
+
 ### List item config
 Controls which fields are rendered on Event, Planning and Assignment list rows, and on the entity cards that represent linked items inside item previews. Everything lives under the `planning` key:
 

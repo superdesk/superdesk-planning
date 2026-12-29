@@ -211,6 +211,7 @@ export class EventHistory extends React.Component {
                                             )}
 
                                         </div>
+                                        {historyUtils.getAIHistoryLine(historyItem)}
                                     </div>
                                 </li>
                             );

@@ -32,6 +32,12 @@ declare module 'superdesk-api' {
         start_of_week?: number;
         planning_default_view: PLANNING_VIEW;
 
+        // Date the Events, Planning and Combined lists start on when no date is selected, defaults to 'today'
+        planning_default_start_date?: 'today' | 'tomorrow';
+
+        // Day/week/month option selected by default in the Events, Planning and Combined lists, defaults to 'WEEK'
+        planning_default_interval?: JUMP_INTERVAL;
+
         external_contacts?: {
             create_url: string;
             edit_url: string;
