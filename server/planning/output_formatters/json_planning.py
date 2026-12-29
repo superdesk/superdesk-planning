@@ -210,28 +210,25 @@ class JsonPlanningFormatter(Formatter):
                     "last_name": expanded_contacts[0]["last_name"],
                 }
 
-        if (coverage.get("assigned_to") or {}).get("user"):
-            user = get_resource_service("users").find_one(req=None, _id=coverage["assigned_to"]["user"])
-            if user and not user.get("private"):
-                coverage["assigned_user"] = {
-                    "first_name": user.get("first_name"),
-                    "last_name": user.get("last_name"),
-                    "display_name": user.get("display_name"),
-                }
-
-                if EXTENDED_INFO:
+        if EXTENDED_INFO:
+            if (coverage.get("assigned_to") or {}).get("user"):
+                user = get_resource_service("users").find_one(req=None, _id=coverage["assigned_to"]["user"])
+                if user and not user.get("private"):
+                    coverage["assigned_user"] = {
+                        "first_name": user.get("first_name"),
+                        "last_name": user.get("last_name"),
+                        "display_name": user.get("display_name"),
+                    }
                     coverage["assigned_user"].update(
                         email=user.get("email"),
                     )
 
-        if (coverage.get("assigned_to") or {}).get("desk"):
-            desk = get_resource_service("desks").find_one(req=None, _id=coverage["assigned_to"]["desk"])
-            if desk:
-                coverage["assigned_desk"] = {
-                    "name": desk.get("name"),
-                }
-
-                if EXTENDED_INFO:
+            if (coverage.get("assigned_to") or {}).get("desk"):
+                desk = get_resource_service("desks").find_one(req=None, _id=coverage["assigned_to"]["desk"])
+                if desk:
+                    coverage["assigned_desk"] = {
+                        "name": desk.get("name"),
+                    }
                     coverage["assigned_desk"].update(
                         email=desk.get("email"),
                     )
