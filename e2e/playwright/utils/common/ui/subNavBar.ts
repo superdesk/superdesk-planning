@@ -46,6 +46,13 @@ export class SubNavBar {
             .click();
     }
 
+    async createEventFromTemplate(templateName: string): Promise<void> {
+        await this.plusBtn.click();
+        await this.createMenu
+            .getByRole('button', {name: templateName, exact: true})
+            .click();
+    }
+
     async createPlanning(): Promise<void> {
         await this.plusBtn.click();
         await this.createMenu

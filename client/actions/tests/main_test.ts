@@ -1,5 +1,6 @@
 import sinon from 'sinon';
 import moment from 'moment';
+import {cloneDeep} from 'lodash';
 
 import {planningApi} from '../../superdeskApi';
 import {getTestActionStore, restoreSinonStub} from '../../utils/testUtils';
@@ -51,6 +52,101 @@ describe('actions.main', () => {
             }]);
 
             expect(services.$location.search.callCount).toBe(0);
+        });
+    });
+
+    describe('createEventFromTemplate', () => {
+        const scheduled = '2020-01-01T10:00:00+0000';
+        const getTemplate = (): any => ({
+            _id: 'template1',
+            template_name: 'Example',
+            data: {
+                slugline: 'template slugline',
+                dates: {start: scheduled, end: scheduled, tz: 'Australia/Sydney'},
+                coverages: [{
+                    coverage_id: 'cov1',
+                    workflow_status: 'draft',
+                    assigned_to: {desk: 'desk1'},
+                    planning: {
+                        g2_content_type: 'text',
+                        slugline: 'coverage slugline',
+                        scheduled: scheduled,
+                        _scheduledTime: scheduled,
+                    },
+                    scheduled_updates: [{
+                        scheduled_update_id: 'update1',
+                        planning: {
+                            internal_note: 'update note',
+                            scheduled: scheduled,
+                            _scheduledTime: scheduled,
+                        },
+                    }],
+                }, {
+                    coverage_id: 'cov2',
+                    planning: {g2_content_type: 'picture', scheduled: scheduled},
+                }],
+                embedded_planning: [{
+                    coverages: [{
+                        coverage_id: 'embedded1',
+                        g2_content_type: 'text',
+                        news_coverage_status: 'ncostat:int',
+                        scheduled: scheduled,
+                    }],
+                }],
+            },
+        });
+
+        beforeEach(() => {
+            sinon.stub(main, 'createNew');
+        });
+
+        afterEach(() => {
+            restoreSinonStub(main.createNew);
+        });
+
+        const createEvent = (template) => {
+            main.createEventFromTemplate(template);
+            return (main.createNew as sinon.SinonStub).args[0][1];
+        };
+
+        it('clears the due dates of the coverages and keeps their other fields', () => {
+            const event = createEvent(getTemplate());
+
+            expect(event.dates).toEqual({tz: 'Australia/Sydney'});
+            expect(event.coverages).toEqual([{
+                coverage_id: 'cov1',
+                workflow_status: 'draft',
+                assigned_to: {desk: 'desk1'},
+                planning: {g2_content_type: 'text', slugline: 'coverage slugline'},
+                scheduled_updates: [{
+                    scheduled_update_id: 'update1',
+                    planning: {internal_note: 'update note'},
+                }],
+            }, {
+                coverage_id: 'cov2',
+                planning: {g2_content_type: 'picture'},
+            }]);
+        });
+
+        it('does not change the template', () => {
+            const template = getTemplate();
+            const original = cloneDeep(template);
+
+            createEvent(template);
+            expect(template).toEqual(original);
+        });
+
+        it('keeps the due dates of embedded planning coverages', () => {
+            const event = createEvent(getTemplate());
+
+            expect(event.associated_plannings[0].coverages[0].planning.scheduled).toBe(scheduled);
+        });
+
+        it('does not add coverages if the template has none', () => {
+            const template = getTemplate();
+
+            delete template.data.coverages;
+            expect('coverages' in createEvent(template)).toBe(false);
         });
     });
 

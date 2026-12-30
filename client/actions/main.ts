@@ -1,4 +1,4 @@
-import {get, isEmpty, isEqual, isNil, omit} from 'lodash';
+import {cloneDeep, get, isEmpty, isEqual, isNil, omit} from 'lodash';
 import moment from 'moment';
 
 import {appConfig} from 'appConfig';
@@ -210,9 +210,28 @@ function getEventsAssociatedItems(template: IEventTemplate): IEventItem['associa
         : [];
 }
 
+// The dates in a template are from the original Event. Leave them empty here,
+// so they can default from the dates of the new Event
+function getEventCoveragesFromTemplate(template: IEventTemplate): IEventItem['coverages'] {
+    const removeDueDate = <T extends {planning: any}>(item: T): T => ({
+        ...item,
+        planning: omit(item.planning, ['scheduled', '_scheduledTime']),
+    });
+
+    return cloneDeep(template.data.coverages).map((coverage) => ({
+        ...removeDueDate(coverage),
+        ...(coverage.scheduled_updates == null ? {} : {
+            scheduled_updates: coverage.scheduled_updates.map(removeDueDate),
+        }),
+    }));
+}
+
 function createEventFromTemplate(template: IEventTemplate) {
     return self.createNew(ITEM_TYPE.EVENT, {
         ...template.data,
+        ...(template.data.coverages == null ? {} : {
+            coverages: getEventCoveragesFromTemplate(template),
+        }),
         dates: {
             tz: template.data.dates?.tz
         },
