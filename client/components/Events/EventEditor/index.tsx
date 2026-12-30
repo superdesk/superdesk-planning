@@ -140,7 +140,9 @@ class EventEditorComponent extends React.PureComponent<IProps> {
             no_end_time: value['dates.no_end_time'],
         });
 
-        this.props.onChangeHandler(value);
+        const coverages = editor.item.events.getCoveragesForUpdatedDates(value);
+
+        this.props.onChangeHandler(coverages == null ? value : {...value, coverages});
     }
 
     renderHeader() {

@@ -2429,6 +2429,13 @@ export interface IEditorAPI {
                 scrollOnChange: boolean
             ): Promise<void>;
             onEventDatesChanged(updates: Partial<IEventItem['dates']>): void;
+
+            /**
+             * Get the Event's coverages with due dates defaulted from the changed Event dates
+             * @param changes - Form changes keyed by field path, i.e. `{'dates.start': moment()}`
+             * @returns The updated coverages, or `undefined` if there is nothing to update
+             */
+            getCoveragesForUpdatedDates(changes: {[key: string]: any}): IEventItem['coverages'] | undefined;
         };
         planning: {
             getGroupsForItem(item: Partial<IPlanningItem>): {

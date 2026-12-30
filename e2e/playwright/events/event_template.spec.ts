@@ -1,7 +1,10 @@
 import {test, expect} from '@playwright/test';
+import type {Page} from '@playwright/test';
+import moment from 'moment';
 
-import {setup, login, waitForPageLoad, SubNavBar, UiFrameworkModal} from '../utils/common';
-import {EventEditor} from '../page-object-models/planning';
+import {setup, login, waitForPageLoad, addItems, SubNavBar, UiFrameworkModal, CLIENT_FORMAT} from '../utils/common';
+import {EmbeddedCoverageEditor, EventEditor} from '../page-object-models/planning';
+import {createEventFor} from '../utils/fixtures/events';
 
 test.describe('Planning.Events: event templates', () => {
     let editor: EventEditor;
@@ -165,5 +168,165 @@ test.describe('Planning.Events: event templates', () => {
             'dates.end.time': '',
             'dates.end.date': '',
         }));
+    });
+});
+
+test.describe('Planning.Events: coverage due dates of event templates', () => {
+    const EVENT_ID = 'template_event_1';
+    const TEMPLATE_NAME = 'Coverage template';
+
+    let editor: EventEditor;
+    let subnav: SubNavBar;
+
+    test.beforeEach(async ({page}) => {
+        editor = new EventEditor(page);
+        subnav = new SubNavBar(page);
+
+        await setup(page, 'planning_prepopulate_data', '/#/planning');
+    });
+
+    async function createEventFromTemplate(page: Page, templateData?: {[key: string]: any}): Promise<void> {
+        const event = createEventFor.yesterday({
+            guid: EVENT_ID,
+            name: 'Template event',
+            slugline: 'template-event',
+        });
+
+        await addItems(page.request, 'events', [{
+            ...event,
+            coverages: ['text', 'picture'].map((contentType) => ({
+                workflow_status: 'draft',
+                news_coverage_status: {qcode: 'ncostat:int', name: 'coverage intended', label: 'Planned'},
+                planning: {
+                    g2_content_type: contentType,
+                    language: 'en',
+                    slugline: 'template-event',
+                    scheduled: event.dates.end,
+                },
+            })),
+        }]);
+        await addItems(page.request, 'events_template', [{
+            template_name: TEMPLATE_NAME,
+            based_on_event: EVENT_ID,
+            ...(templateData == null ? {} : {data: templateData}),
+        }]);
+
+        await login(page);
+        await waitForPageLoad.planning(page);
+        await subnav.createEventFromTemplate(TEMPLATE_NAME);
+        await editor.waitTillOpen();
+        await editor.waitLoadingComplete();
+    }
+
+    async function expandCoverages(): Promise<void> {
+        await editor.getCoverageEditor(0).expand();
+        await editor.getCoverageEditor(1).expand();
+    }
+
+    // A future date, otherwise the due date falls back to the current time
+    const getEventDate = () => moment()
+        .add(1, 'day')
+        .format(CLIENT_FORMAT);
+
+    test('default to the event dates once those are entered', async ({page}) => {
+        const eventDate = getEventDate();
+
+        await createEventFromTemplate(page);
+        await expandCoverages();
+
+        await editor.expect({
+            'dates.start.date': '',
+            'dates.start.time': '',
+            'dates.end.date': '',
+            'dates.end.time': '',
+        });
+        for (const index of [0, 1]) {
+            await editor.getCoverageEditor(index).expect({
+                'scheduled.date': '',
+                'scheduled.time': '',
+            });
+        }
+
+        await editor.type({
+            'dates.start.date': eventDate,
+            'dates.start.time': '10:00',
+            'dates.end.time': '12:00',
+        });
+
+        // Due one hour after the event ends
+        for (const index of [0, 1]) {
+            await editor.getCoverageEditor(index).expect({
+                'scheduled.date': eventDate,
+                'scheduled.time': '13:00',
+            });
+        }
+    });
+
+    test('keep a due date that was edited by the user', async ({page}) => {
+        const eventDate = getEventDate();
+
+        await createEventFromTemplate(page);
+        await expandCoverages();
+
+        await editor.type({
+            'dates.start.date': eventDate,
+            'dates.start.time': '10:00',
+            'dates.end.time': '12:00',
+        });
+        await editor.getCoverageEditor(0).expect({'scheduled.time': '13:00'});
+        await editor.getCoverageEditor(1).expect({'scheduled.time': '13:00'});
+
+        await editor.getCoverageEditor(0).type({'scheduled.time': '15:30'});
+        await editor.type({'dates.end.time': '14:00'});
+
+        await editor.getCoverageEditor(1).expect({
+            'scheduled.date': eventDate,
+            'scheduled.time': '15:00',
+        });
+        await editor.getCoverageEditor(0).expect({
+            'scheduled.date': eventDate,
+            'scheduled.time': '15:30',
+        });
+    });
+
+    test('are only changed for coverages of the event itself', async ({page}) => {
+        const embeddedCoverages = new EmbeddedCoverageEditor(editor);
+        const embeddedDueDate = moment()
+            .add(5, 'days')
+            .set({hour: 9, minute: 15, second: 0, millisecond: 0});
+
+        await createEventFromTemplate(page, {
+            embedded_planning: [{
+                coverages: [{
+                    coverage_id: 'embedded_coverage_1',
+                    g2_content_type: 'text',
+                    language: 'en',
+                    news_coverage_status: 'ncostat:int',
+                    scheduled: embeddedDueDate.toISOString(),
+                    slugline: 'embedded-coverage',
+                }],
+            }],
+        });
+
+        const eventDate = getEventDate();
+        const embeddedCoverage = embeddedCoverages.getRelatedCoverage(0, 0);
+        // The embedded planning uses the same test ids for its coverages, so look inside the event's own group
+        const eventCoverage = editor.getFormGroup('coverages').getByTestId('field-coverages[0]');
+
+        await expect(embeddedCoverages.getPlanningItem(0)).toBeVisible();
+        await embeddedCoverages.expand(0);
+        await expect(embeddedCoverage).toContainText(embeddedDueDate.format(`${CLIENT_FORMAT} @ HH:mm`));
+
+        await expect(eventCoverage).toContainText('Not scheduled yet');
+
+        await editor.type({
+            'dates.start.date': eventDate,
+            'dates.start.time': '10:00',
+            'dates.end.time': '12:00',
+        });
+        await expect(eventCoverage).toContainText(`${eventDate} @ 13:00`);
+
+        await expect(embeddedCoverage).toBeVisible();
+        await expect(embeddedCoverage).not.toContainText('13:00');
     });
 });

@@ -1,6 +1,6 @@
 import {createRef, RefObject} from 'react';
 import moment from 'moment';
-import {cloneDeep} from 'lodash';
+import {cloneDeep, omit} from 'lodash';
 
 import {
     BOOKMARK_TYPE,
@@ -16,7 +16,7 @@ import {
 } from '../../interfaces';
 import {planningApi, superdeskApi} from '../../superdeskApi';
 
-import {generateTempId, isTemporaryId} from '../../utils';
+import {generateTempId, isTemporaryId, updateFormValues} from '../../utils';
 import {getBookmarksFromFormGroups, getEditorFormGroupsFromProfile} from '../../utils/contentProfiles';
 
 import {
@@ -31,6 +31,10 @@ import {addRelatedPlannings} from '../../utils/planning';
 import {confirmAddingRelatedItems} from '../../utils/confirmAddingRelatedItems';
 
 export function getEventsInstance(type: EDITOR_TYPE): IEditorAPI['item']['events'] {
+    // Due dates filled in by `getCoveragesForUpdatedDates`, used to tell them apart from dates set by the user
+    let autoFilledEventId: IEventItem['_id'] | undefined;
+    const autoFilledDueDates = new Map<IPlanningCoverageItem['coverage_id'], moment.Moment>();
+
     function getGroupsForItem(_item: Partial<IEventItem>): {
         bookmarks: Array<IEditorBookmark>,
         groups: Array<IEditorFormGroup>
@@ -239,6 +243,73 @@ export function getEventsInstance(type: EDITOR_TYPE): IEditorAPI['item']['events
         }
     }
 
+    function getCoveragesForUpdatedDates(changes: {[key: string]: any}): IEventItem['coverages'] | undefined {
+        const event = cloneDeep(planningApi.editor(type).form.getDiff<IEventItem>()) as IEventItem;
+
+        updateFormValues(event, changes, undefined);
+
+        if (autoFilledEventId !== event._id) {
+            autoFilledEventId = event._id;
+            autoFilledDueDates.clear();
+        }
+
+        if (event.dates?.start == null || event.dates?.end == null) {
+            return undefined;
+        }
+
+        // The start date alone makes the Event all day, and the times are entered afterwards.
+        // So until the Event is saved, due dates we filled in keep following the Event dates
+        const canFollowEvent = isTemporaryId(event._id);
+        let hasChanges = false;
+
+        const coverages = (event.coverages ?? []).map((coverage) => {
+            const currentDueDate = coverage.planning?.scheduled;
+            const autoFilledDueDate = autoFilledDueDates.get(coverage.coverage_id);
+
+            if (currentDueDate != null &&
+                !(canFollowEvent && autoFilledDueDate?.isSame(currentDueDate))
+            ) {
+                return coverage;
+            }
+
+            const dueDate = planningApi.planning.coverages.setDefaultValues(
+                event,
+                undefined,
+                coverage.planning?.g2_content_type
+            ).planning.scheduled as moment.MomentInput;
+
+            if (dueDate == null) {
+                // Long Events have no default due date
+                autoFilledDueDates.delete(coverage.coverage_id);
+
+                if (currentDueDate == null) {
+                    return coverage;
+                }
+
+                hasChanges = true;
+                return {
+                    ...coverage,
+                    planning: omit(coverage.planning, 'scheduled'),
+                } as IPlanningCoverageItem;
+            } else if (currentDueDate != null && moment(dueDate).isSame(currentDueDate)) {
+                return coverage;
+            }
+
+            hasChanges = true;
+            autoFilledDueDates.set(coverage.coverage_id, moment(dueDate));
+
+            return {
+                ...coverage,
+                planning: {
+                    ...coverage.planning,
+                    scheduled: dueDate,
+                },
+            };
+        });
+
+        return hasChanges ? coverages : undefined;
+    }
+
     return {
         getGroupsForItem,
         getRelatedPlanningDomRef,
@@ -246,5 +317,6 @@ export function getEventsInstance(type: EDITOR_TYPE): IEditorAPI['item']['events
         unlinkPlanning,
         updatePlanningItem,
         onEventDatesChanged,
+        getCoveragesForUpdatedDates,
     };
 }
