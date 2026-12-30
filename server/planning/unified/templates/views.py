@@ -33,7 +33,10 @@ async def get_recent_templates_endpoint(args: None, params: RecentTemplateParams
     templates_ids = [item["_id"] async for item in resource_service.mongo_async.aggregate(pipeline)]
 
     templates = [
-        template async for template in await template_service.find({"_id": {"$in": templates_ids}}, use_mongo=True)
+        template
+        async for template in await template_service.find(
+            {"_id": {"$in": templates_ids}}, max_results=0, use_mongo=True
+        )
     ]
 
     # keep `templates_ids` ordering
@@ -42,7 +45,10 @@ async def get_recent_templates_endpoint(args: None, params: RecentTemplateParams
 
     # query not used templates
     templates += [
-        template async for template in await template_service.find({"_id": {"$nin": templates_ids}}, use_mongo=True)
+        template
+        async for template in await template_service.find(
+            {"_id": {"$nin": templates_ids}}, max_results=0, use_mongo=True
+        )
     ]
 
     num_of_templates = len(templates)
