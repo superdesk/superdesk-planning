@@ -134,6 +134,36 @@ class RecentTemplatesTestCase(TestCase):
             ],
         )
 
+    async def test_listing_more_than_25_recent_and_other_templates(self):
+        resource_service = UnifiedPlanningResource.get_service()
+        template_service = PlanningTemplateResource.get_service()
+        event = {**planning_fixtures.events.event1(), "_created": str_to_date("2026-06-10T09:00:00+0000")}
+        await resource_service.mongo_async.insert_one(event)
+
+        templates = await template_service.create(
+            [
+                PlanningTemplateResource(template_name=f"Template {index:02}", based_on_event=event["guid"])
+                for index in range(60)
+            ]
+        )
+        expected_names = {template.template_name for template in templates}
+        self.assertEqual(set(await self._get_template_order(60)), expected_names)
+
+        await resource_service.mongo_async.insert_many(
+            [
+                {
+                    **event,
+                    "_id": f"used-event-{index}",
+                    "guid": f"used-event-{index}",
+                    "template": template.id,
+                }
+                for index, template in enumerate(templates[:30])
+            ]
+        )
+        names = await self._get_template_order(60, limit=30)
+        self.assertEqual(set(names[:30]), {template.template_name for template in templates[:30]})
+        self.assertEqual(set(names[30:]), {template.template_name for template in templates[30:]})
+
     async def test_listing_templates_with_object_ids_in_data(self):
         resource_service = UnifiedPlanningResource.get_service()
         template_service = PlanningTemplateResource.get_service()
