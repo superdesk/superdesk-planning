@@ -1,3 +1,4 @@
+import {noop} from 'lodash';
 import * as actions from '../actions';
 import {currentItem, currentItemType} from '../selectors/forms';
 import React from 'react';
